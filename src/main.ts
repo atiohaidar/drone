@@ -16,6 +16,7 @@ import { CameraController } from './drone/CameraController';
 import { CollisionSystem, CollisionStructure, BeamData, CrateCollider } from './drone/CollisionSystem';
 import { HUD } from './ui/HUD';
 import { showStartScreen, hideAllScreens } from './ui/Screens';
+import { initMenu, setSwitch } from './ui/Menu';
 import { TouchController } from './ui/TouchController';
 import { OrientationGuard } from './ui/OrientationGuard';
 import { createIcons, Rocket, Mountain, Home, TriangleAlert, Trophy } from 'lucide';
@@ -165,7 +166,7 @@ window.addEventListener('DOMContentLoaded', () => {
     console.log("3D Simulator Flight Mode:", physics.flightMode);
     
     const modeEl = document.getElementById('hud-mode');
-    if (modeEl) modeEl.innerText = physics.flightMode + ' MODE';
+    if (modeEl) modeEl.innerText = physics.flightMode + ' mode';
 
     const touchModeLabel = document.getElementById('touch-mode-label');
     if (touchModeLabel) touchModeLabel.innerText = physics.flightMode;
@@ -176,8 +177,6 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // Button Action Bindings
   const btnFullscreen = document.getElementById('btn-fullscreen');
-  const iconEnter = document.getElementById('icon-fullscreen-enter');
-  const iconExit = document.getElementById('icon-fullscreen-exit');
 
   async function toggleFullscreen() {
     try {
@@ -197,34 +196,23 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function updateFullscreenIcons() {
-    const isFS = !!document.fullscreenElement;
-    if (iconEnter) iconEnter.style.display = isFS ? 'none' : 'inline-block';
-    if (iconExit) iconExit.style.display = isFS ? 'inline-block' : 'none';
-    if (btnFullscreen) {
-      btnFullscreen.classList.toggle('active', isFS);
-    }
+  function updateFullscreenSwitch() {
+    setSwitch('btn-fullscreen', !!document.fullscreenElement);
   }
 
   btnFullscreen?.addEventListener('click', () => {
     toggleFullscreen();
   });
 
-  document.addEventListener('fullscreenchange', updateFullscreenIcons);
+  document.addEventListener('fullscreenchange', updateFullscreenSwitch);
   // @ts-ignore
-  document.addEventListener('webkitfullscreenchange', updateFullscreenIcons);
+  document.addEventListener('webkitfullscreenchange', updateFullscreenSwitch);
 
   document.getElementById('btn-toggle-touch')?.addEventListener('click', () => {
     touchController.toggle();
   });
 
-  // Stick Mode Switcher (Top HUD Navigation Button)
-  document.getElementById('btn-control-mode')?.addEventListener('click', () => {
-    const nextMode = ((inputManager.stickMode % 4) + 1) as StickMode;
-    inputManager.setStickMode(nextMode);
-  });
-
-  // Stick Mode Switcher (Start Screen Buttons)
+  // Stick Mode Switcher
   document.querySelectorAll('.stick-mode-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const mode = parseInt(btn.getAttribute('data-mode') || '2', 10) as StickMode;
@@ -232,14 +220,8 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Stick Mode Switcher (Legend Badge Click)
-  document.getElementById('legend-mode-badge')?.addEventListener('click', () => {
-    const nextMode = ((inputManager.stickMode % 4) + 1) as StickMode;
-    inputManager.setStickMode(nextMode);
-  });
-
-  // Mini OSD Battery Unlimited / Normal Drain Toggle
-  document.getElementById('hud-mini-osd')?.addEventListener('click', () => {
+  // Battery Unlimited / Normal Drain Toggle
+  document.getElementById('btn-toggle-battery')?.addEventListener('click', () => {
     const isDrain = physics.toggleBatteryDrain();
     console.log('Battery drain mode:', isDrain ? 'NORMAL DRAIN' : 'INFINITE BATTERY');
   });
@@ -289,11 +271,17 @@ window.addEventListener('DOMContentLoaded', () => {
     updateCheckpointHighlight(activeCheckpoints, 0, stateManager.courseCheckpoints.length);
   }
 
+  initMenu(() => {
+    // On the start screen there is nothing to restart yet
+    const btnRestart = document.getElementById('btn-restart');
+    if (btnRestart) btnRestart.hidden = !stateManager.isPlaying;
+  });
+
   // Show start screen initial state
   startOverlayEl = document.getElementById('screen-start');
   controlDetectedEl = document.getElementById('control-detected');
   timerHudEl = document.getElementById('timer-hud');
-  showStartScreen('Checking connection...', stateManager.activeEnvironment);
+  showStartScreen(stateManager.activeEnvironment);
 
   // 5. Main Render Loop
   let lastTime = performance.now();
@@ -304,14 +292,19 @@ window.addEventListener('DOMContentLoaded', () => {
     lastTime = now;
 
     // Update screen overlays & control text detection
-    let controlText = 'Keyboard controls ready';
+    let controlText = '';
+    let needsPower = false;
     if (inputManager['isControllerActive']) {
-      controlText = 'Controller connected and ready';
+      controlText = 'Remote ready';
     } else if (inputManager['isConnected']) {
-      controlText = 'Controller connected, waiting for remote power';
+      controlText = 'Turn on the remote';
+      needsPower = true;
     }
     if (startOverlayEl && !startOverlayEl.classList.contains('hidden')) {
-      if (controlDetectedEl) controlDetectedEl.innerText = controlText;
+      if (controlDetectedEl && controlDetectedEl.innerText !== controlText) {
+        controlDetectedEl.innerText = controlText;
+        controlDetectedEl.classList.toggle('warn', needsPower);
+      }
     }
 
     // Update timer on HUD
@@ -323,7 +316,6 @@ window.addEventListener('DOMContentLoaded', () => {
     // Update input managers
     inputManager.updateFromKeyboard();
     hud.updateInputs(inputManager.inputs);
-    hud.updateTelemetry(physics.velocity.length(), Math.max(0, physics.position.y), inputManager.inputs.yaw * 8);
     hud.updateMiniOSD(physics.droneBattery, !physics.isBatteryDrainEnabled, physics.getCompassHeadingString());
 
     // Update animated train if in Train Chase environment

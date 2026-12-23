@@ -38,10 +38,10 @@ let stickMode = parseInt(localStorage.getItem('drone_stick_mode') || '2', 10);
 if (![1, 2, 3, 4].includes(stickMode)) stickMode = 2;
 
 const STICK_MODES = {
-    1: { leftV: 'pitch', leftH: 'yaw', rightV: 'throttle', rightH: 'roll', leftTitle: 'LEFT STICK (Pitch / Yaw)', rightTitle: 'RIGHT STICK (Throttle / Roll)', legendL: '<strong>Left Stick:</strong> Pitch / Yaw (W, S / A, D)', legendR: '<strong>Right Stick:</strong> Throttle / Roll (Up, Down / Left, Right)' },
-    2: { leftV: 'throttle', leftH: 'yaw', rightV: 'pitch', rightH: 'roll', leftTitle: 'LEFT STICK (Throttle / Yaw)', rightTitle: 'RIGHT STICK (Pitch / Roll)', legendL: '<strong>Left Stick:</strong> Throttle / Yaw (W, S / A, D)', legendR: '<strong>Right Stick:</strong> Pitch / Roll (Up, Down / Left, Right)' },
-    3: { leftV: 'pitch', leftH: 'roll', rightV: 'throttle', rightH: 'yaw', leftTitle: 'LEFT STICK (Pitch / Roll)', rightTitle: 'RIGHT STICK (Throttle / Yaw)', legendL: '<strong>Left Stick:</strong> Pitch / Roll (W, S / A, D)', legendR: '<strong>Right Stick:</strong> Throttle / Yaw (Up, Down / Left, Right)' },
-    4: { leftV: 'throttle', leftH: 'roll', rightV: 'pitch', rightH: 'yaw', leftTitle: 'LEFT STICK (Throttle / Roll)', rightTitle: 'RIGHT STICK (Pitch / Yaw)', legendL: '<strong>Left Stick:</strong> Throttle / Roll (W, S / A, D)', legendR: '<strong>Right Stick:</strong> Pitch / Yaw (Up, Down / Left, Right)' }
+    1: { leftV: 'pitch', leftH: 'yaw', rightV: 'throttle', rightH: 'roll', leftTitle: 'Pitch / Yaw', rightTitle: 'Throttle / Roll' },
+    2: { leftV: 'throttle', leftH: 'yaw', rightV: 'pitch', rightH: 'roll', leftTitle: 'Throttle / Yaw', rightTitle: 'Pitch / Roll' },
+    3: { leftV: 'pitch', leftH: 'roll', rightV: 'throttle', rightH: 'yaw', leftTitle: 'Pitch / Roll', rightTitle: 'Throttle / Yaw' },
+    4: { leftV: 'throttle', leftH: 'roll', rightV: 'pitch', rightH: 'yaw', leftTitle: 'Throttle / Roll', rightTitle: 'Pitch / Yaw' }
 };
 
 function setDashboardStickMode(mode) {
@@ -55,11 +55,17 @@ function setDashboardStickMode(mode) {
     const selectEl = document.getElementById('dash-stick-mode');
     if (leftTitleEl) leftTitleEl.innerText = cfg.leftTitle;
     if (rightTitleEl) rightTitleEl.innerText = cfg.rightTitle;
-    if (legendLEl) legendLEl.innerHTML = cfg.legendL;
-    if (legendREl) legendREl.innerHTML = cfg.legendR;
+    if (legendLEl) legendLEl.innerText = cfg.leftTitle;
+    if (legendREl) legendREl.innerText = cfg.rightTitle;
     if (selectEl) selectEl.value = mode.toString();
 }
-window.setDashboardStickMode = setDashboardStickMode;
+
+// This file is a module, so the handlers named in dashboard.html have to be put on window
+Object.assign(window, {
+    setDashboardStickMode, switchTab, openMenu, closeMenu, toggleWebSocket, toggleRecording,
+    clearConsoleLog, loadDemoData, importCSVFile, showManualLogForm, closeManualLogForm,
+    saveManualLog, deleteActiveLog
+});
 
 // Keyboard state for demo mode
 let keys = {};
@@ -104,14 +110,13 @@ window.onload = function() {
     initTabs();
     initMap();
     loadLogsFromStorage();
-    initDateTimeUpdater();
     initKeyboardListeners();
     initRealtimeChart(); // Initialize new scrolling visualizer chart
     setDashboardStickMode(stickMode);
     startSimulatorLoop();
     updateAnalytics();
     
-    // Check if logs are empty, load demo logs automatically for first-time premium look!
+    // Check if logs are empty, load demo logs automatically for a first-time look
     if (logs.length === 0) {
         generateDemoFlightLogs();
     } else {
@@ -131,10 +136,10 @@ function switchTab(tabId) {
     
     // Update active nav-item
     document.querySelectorAll('.nav-item').forEach(item => {
-        item.classList.remove('active');
+        const isActive = item.id === `btn-tab-${tabId}`;
+        item.classList.toggle('active', isActive);
+        item.setAttribute('aria-pressed', String(isActive));
     });
-    const activeBtn = document.getElementById(`btn-tab-${tabId}`);
-    if (activeBtn) activeBtn.classList.add('active');
     
     // Update active tab-content
     document.querySelectorAll('.tab-content').forEach(content => {
@@ -142,29 +147,21 @@ function switchTab(tabId) {
     });
     document.getElementById(`tab-${tabId}`).classList.add('active');
     
-    // Update header page-title
-    const pageTitle = document.getElementById('page-title');
     if (tabId === 'simulator') {
-        pageTitle.innerText = "Controller Visualizer & HUD";
         if (map) setTimeout(() => map.invalidateSize(), 100); // Fix Leaflet resize bug if active
     } else if (tabId === 'logbook') {
-        pageTitle.innerText = "DJI Flight Records Logbook";
         renderLogTable();
     } else if (tabId === 'analytics') {
-        pageTitle.innerText = "Flight Telemetry Analytics";
         renderAnalyticsCharts();
     }
 }
 
-function initDateTimeUpdater() {
-    const timeEl = document.getElementById('current-time');
-    function update() {
-        const d = new Date();
-        const options = { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
-        timeEl.innerText = d.toLocaleDateString('en-US', options);
-    }
-    update();
-    setInterval(update, 1000);
+function openMenu() {
+    document.getElementById('menu-dialog').showModal();
+}
+
+function closeMenu() {
+    document.getElementById('menu-dialog').close();
 }
 
 // ==========================================
@@ -173,17 +170,12 @@ function initDateTimeUpdater() {
 function initKeyboardListeners() {
     window.addEventListener('keydown', (e) => {
         if (e.code === 'KeyM' && !keys['KeyM']) {
-            if (flightMode === 'C') { flightMode = 'P'; logAction("Flight Mode Switch -> Positioning (P)", "system"); }
-            else if (flightMode === 'P') { flightMode = 'S'; logAction("Flight Mode Switch -> Sport (S)", "system"); }
-            else { flightMode = 'C'; logAction("Flight Mode Switch -> CineSmooth (C)", "system"); }
+            if (flightMode === 'C') { flightMode = 'P'; logAction("Mode P (Positioning)", "system"); }
+            else if (flightMode === 'P') { flightMode = 'S'; logAction("Mode S (Sport)", "system"); }
+            else { flightMode = 'C'; logAction("Mode C (CineSmooth)", "system"); }
             
             const modeEl = document.getElementById('tele-mode');
-            if (modeEl) {
-                modeEl.innerText = flightMode + ' MODE';
-                if (flightMode === 'S') modeEl.style.color = '#ff4d4d';
-                else if (flightMode === 'C') modeEl.style.color = '#ffcc00';
-                else modeEl.style.color = '#00ffcc';
-            }
+            if (modeEl) modeEl.innerText = flightMode;
         }
         keys[e.code] = true;
     });
@@ -447,7 +439,7 @@ function connectWebSocket() {
         connDot.className = "status-dot connected";
         connText.innerText = "Connected";
         connBtn.innerText = "Disconnect";
-        connBtn.className = "btn btn-secondary";
+        connBtn.className = "btn";
         console.log("WebSocket connection established!");
     };
     
@@ -470,27 +462,27 @@ function connectWebSocket() {
             
             // Check button state transitions for event logging
             if (data.btn_fn === 1 && inputs.btn_fn === 0) {
-                logAction("Fn (C1) Button pressed -> Action: Custom Fn triggered", "success");
+                logAction("Fn (C1) pressed", "success");
             }
             if (data.btn_photo === 1 && inputs.btn_photo === 0) {
-                logAction("Shutter Button pressed -> Action: Shutter command triggered", "success");
+                logAction("Shutter pressed", "success");
             }
             if (data.btn_pause === 1 && inputs.btn_pause === 0) {
-                logAction("Sport/Pause Switch ON -> Action: Pausing / Sport mode toggled", "warning");
+                logAction("Sport/Pause on", "warning");
             }
             if (data.btn_pause === 0 && inputs.btn_pause === 1) {
-                logAction("Sport/Pause Switch OFF -> Action: Return to Normal Flight Mode", "system");
+                logAction("Sport/Pause off", "system");
             }
             
             // Log RC Battery alerts on transitions
             if (data.rc_charging === 1 && inputs.rc_charging === 0) {
-                logAction("Remote Controller connected to charger -> Charging...", "success");
+                logAction("Remote charging", "success");
             }
             if (data.rc_charging === 0 && inputs.rc_charging === 1) {
-                logAction("Remote Controller charger disconnected -> Discharging", "system");
+                logAction("Remote charger unplugged", "system");
             }
             if (data.rc_battery <= 20 && inputs.rc_battery > 20) {
-                logAction(`⚠️ LOW RC BATTERY ALERT: Remote Controller at ${data.rc_battery}%! Please charge!`, "warning");
+                logAction(`Remote battery low (${data.rc_battery}%). Charge it.`, "warning");
             }
 
             inputs.btn_fn = data.btn_fn;
@@ -552,8 +544,8 @@ function cleanupWebSocket() {
     
     connDot.className = "status-dot disconnected";
     connText.innerText = "Disconnected";
-    connPort.innerText = "Port: None";
-    connBtn.innerText = "Connect Bridge";
+    connPort.innerText = "";
+    connBtn.innerText = "Connect";
     connBtn.className = "btn btn-primary";
 }
 
@@ -647,7 +639,7 @@ function updateHUDVisuals() {
         const translationY = pitchVal * 1.5; 
         horizonSkyGround.style.transform = `translateY(${translationY}px) rotate(${-rollVal}deg)`;
     }
-    document.getElementById('val-gyro').innerText = `P: ${Math.round(pitchVal)}° | R: ${Math.round(rollVal)}°`;
+    document.getElementById('val-gyro').innerText = `P ${Math.round(pitchVal)}° R ${Math.round(rollVal)}°`;
     
     // 5. Update CSS 3D Drone orientation
     const drone3D = document.getElementById('drone-3d');
@@ -769,7 +761,7 @@ function stopFlightRecording() {
     timer.style.display = 'none';
     
     if (recordedDataPoints.length < 5) {
-        alert("Flight is too short to save! Must record at least 5 seconds.");
+        alert("Too short to save. Record at least 5 seconds.");
         return;
     }
     
@@ -786,7 +778,7 @@ function stopFlightRecording() {
     });
     
     // Ask user for quick notes or location
-    const notes = prompt("Enter a description or flight notes for this record:", "Simulator Flight near Lake Bratan");
+    const notes = prompt("Flight notes", "Simulator Flight near Lake Bratan");
     
     const newLog = {
         id: Date.now().toString(),
@@ -806,7 +798,7 @@ function stopFlightRecording() {
     renderLogTable();
     updateAnalytics();
     
-    alert("Flight log saved successfully to local logbook!");
+    alert("Flight saved");
 }
 
 // ==========================================
@@ -832,7 +824,7 @@ function renderLogTable() {
     tbody.innerHTML = '';
     
     if (logs.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--text-muted);">No flights logged yet. Add manual entries, import CSV, or record simulator flights!</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="table-empty">No flights yet</td></tr>`;
         return;
     }
     
@@ -849,14 +841,11 @@ function renderLogTable() {
         const durStr = `${Math.floor(log.duration / 60)}m ${log.duration % 60}s`;
         
         tr.innerHTML = `
-            <td>${dateStr}</td>
-            <td><strong>${log.pilot}</strong></td>
+            <td><button class="row-open" type="button">${dateStr}</button></td>
+            <td>${log.pilot}</td>
             <td>${log.location}</td>
-            <td>${durStr}</td>
-            <td>${log.maxAltitude}m</td>
-            <td>
-                <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); selectFlightLog('${log.id}'); switchTab('logbook')">Inspect</button>
-            </td>
+            <td class="mono">${durStr}</td>
+            <td class="mono">${log.maxAltitude}m</td>
         `;
         
         tbody.appendChild(tr);
@@ -878,7 +867,7 @@ function selectFlightLog(logId) {
     
     // Fill stats
     const dateStr = new Date(log.date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-    document.getElementById('detail-date').innerText = `Flight Log: ${dateStr}`;
+    document.getElementById('detail-date').innerText = dateStr;
     document.getElementById('detail-pilot').innerText = log.pilot;
     document.getElementById('detail-location').innerText = log.location;
     document.getElementById('detail-duration').innerText = `${Math.floor(log.duration / 60)}m ${log.duration % 60}s`;
@@ -893,7 +882,7 @@ function selectFlightLog(logId) {
 
 function deleteActiveLog() {
     if (!activeLogId) return;
-    if (confirm("Are you sure you want to delete this flight record?")) {
+    if (confirm("Delete this flight? You can't get it back.")) {
         logs = logs.filter(l => l.id !== activeLogId);
         saveLogsToStorage();
         activeLogId = null;
@@ -912,7 +901,7 @@ function deleteActiveLog() {
 // ==========================================
 function showManualLogForm() {
     const modal = document.getElementById('manual-log-modal');
-    modal.style.display = 'flex';
+    modal.showModal();
     
     // Default today's date
     const local = new Date();
@@ -921,7 +910,7 @@ function showManualLogForm() {
 }
 
 function closeManualLogForm() {
-    document.getElementById('manual-log-modal').style.display = 'none';
+    document.getElementById('manual-log-modal').close();
     document.getElementById('manual-log-form').reset();
 }
 
@@ -975,7 +964,7 @@ function importCSVFile(event) {
 function parseAndSaveCSVLog(text, filename) {
     const lines = text.split('\n');
     if (lines.length < 2) {
-        alert("Invalid CSV: File contains no data lines.");
+        alert("This CSV has no data. Try another file.");
         return;
     }
     
@@ -991,7 +980,7 @@ function parseAndSaveCSVLog(text, filename) {
     const distIdx = headers.findIndex(h => h.toLowerCase().includes('distance') || h.toLowerCase() === 'dist');
     
     if (latIdx === -1 || lngIdx === -1) {
-        alert("Parsing Error: CSV must contain 'latitude' and 'longitude' fields.");
+        alert("No GPS columns found. The CSV needs latitude and longitude.");
         return;
     }
     
@@ -1058,7 +1047,7 @@ function parseAndSaveCSVLog(text, filename) {
     renderLogTable();
     updateAnalytics();
     
-    alert(`Successfully imported flight log with ${telemetry.length} GPS points!`);
+    alert(`Flight imported (${telemetry.length} points)`);
 }
 
 // ==========================================
@@ -1108,8 +1097,8 @@ function renderTelemetryChart(log) {
                 {
                     label: 'Altitude (m)',
                     data: altData,
-                    borderColor: 'rgb(2, 119, 175)',
-                    backgroundColor: 'rgba(2, 119, 175, 0.1)',
+                    borderColor: '#1C1D1B',
+                    backgroundColor: 'rgba(28, 29, 27, 0.08)',
                     borderWidth: 2,
                     tension: 0.3,
                     yAxisID: 'y'
@@ -1117,8 +1106,8 @@ function renderTelemetryChart(log) {
                 {
                     label: 'Speed (km/h)',
                     data: speedData,
-                    borderColor: 'rgb(139, 92, 246)',
-                    backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                    borderColor: '#5E8C7C',
+                    backgroundColor: 'rgba(94, 140, 124, 0.12)',
                     borderWidth: 2,
                     tension: 0.3,
                     yAxisID: 'y1'
@@ -1130,25 +1119,25 @@ function renderTelemetryChart(log) {
             maintainAspectRatio: false,
             plugins: {
                 legend: {
-                    labels: { color: 'hsl(215, 20%, 35%)', font: { family: 'Mulish' } }
+                    labels: { color: '#6B6B64', font: { family: 'Inter' } }
                 }
             },
             scales: {
                 x: {
-                    grid: { color: 'rgba(15, 23, 42, 0.06)' },
-                    ticks: { color: 'hsl(215, 20%, 35%)' }
+                    grid: { color: '#E9E9E4' },
+                    ticks: { color: '#6B6B64' }
                 },
                 y: {
                     position: 'left',
-                    title: { display: true, text: 'Altitude (m)', color: 'rgb(2, 119, 175)' },
-                    grid: { color: 'rgba(15, 23, 42, 0.06)' },
-                    ticks: { color: 'hsl(215, 20%, 35%)' }
+                    title: { display: true, text: 'Altitude (m)', color: '#1C1D1B' },
+                    grid: { color: '#E9E9E4' },
+                    ticks: { color: '#6B6B64' }
                 },
                 y1: {
                     position: 'right',
-                    title: { display: true, text: 'Speed (km/h)', color: 'rgb(139, 92, 246)' },
+                    title: { display: true, text: 'Speed (km/h)', color: '#2E5A4C' },
                     grid: { drawOnChartArea: false }, // Avoid duplicate scales grid lines
-                    ticks: { color: 'hsl(215, 20%, 35%)' }
+                    ticks: { color: '#6B6B64' }
                 }
             }
         }
@@ -1207,8 +1196,8 @@ function renderAnalyticsCharts() {
             datasets: [{
                 label: 'Airtime (Minutes)',
                 data: durations,
-                backgroundColor: 'rgba(2, 119, 175, 0.4)',
-                borderColor: 'rgb(2, 119, 175)',
+                backgroundColor: '#1C1D1B',
+                borderColor: '#1C1D1B',
                 borderWidth: 2,
                 borderRadius: 6
             }]
@@ -1220,8 +1209,8 @@ function renderAnalyticsCharts() {
                 legend: { display: false }
             },
             scales: {
-                x: { grid: { color: 'rgba(15, 23, 42, 0.06)' }, ticks: { color: 'hsl(215, 20%, 35%)' } },
-                y: { grid: { color: 'rgba(15, 23, 42, 0.06)' }, ticks: { color: 'hsl(215, 20%, 35%)' } }
+                x: { grid: { color: '#E9E9E4' }, ticks: { color: '#6B6B64' } },
+                y: { grid: { color: '#E9E9E4' }, ticks: { color: '#6B6B64' } }
             }
         }
     });
@@ -1235,7 +1224,7 @@ function renderAnalyticsCharts() {
                 {
                     label: 'Max Altitude (m)',
                     data: altitudes,
-                    borderColor: 'rgb(2, 119, 175)',
+                    borderColor: '#1C1D1B',
                     backgroundColor: 'transparent',
                     borderWidth: 2,
                     tension: 0.1
@@ -1243,7 +1232,7 @@ function renderAnalyticsCharts() {
                 {
                     label: 'Max Speed (km/h)',
                     data: speeds,
-                    borderColor: 'rgb(139, 92, 246)',
+                    borderColor: '#5E8C7C',
                     backgroundColor: 'transparent',
                     borderWidth: 2,
                     tension: 0.1
@@ -1254,11 +1243,11 @@ function renderAnalyticsCharts() {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: { labels: { color: 'hsl(215, 20%, 35%)' } }
+                legend: { labels: { color: '#6B6B64' } }
             },
             scales: {
-                x: { grid: { color: 'rgba(15, 23, 42, 0.06)' }, ticks: { color: 'hsl(215, 20%, 35%)' } },
-                y: { grid: { color: 'rgba(15, 23, 42, 0.06)' }, ticks: { color: 'hsl(215, 20%, 35%)' } }
+                x: { grid: { color: '#E9E9E4' }, ticks: { color: '#6B6B64' } },
+                y: { grid: { color: '#E9E9E4' }, ticks: { color: '#6B6B64' } }
             }
         }
     });
@@ -1269,7 +1258,7 @@ function renderAnalyticsCharts() {
 // ==========================================
 function loadDemoData() {
     generateDemoFlightLogs();
-    alert("Loaded 2 premium flight logs with realistic telemetry paths into your logbook!");
+    alert("Demo flights loaded");
 }
 
 function generateDemoFlightLogs() {
@@ -1359,7 +1348,7 @@ function logAction(text, type = "action") {
     const timeStr = new Date().toLocaleTimeString();
     const line = document.createElement('div');
     line.className = `console-line ${type}`;
-    line.innerText = `[${timeStr}] ${text}`;
+    line.innerText = `${timeStr} ${text}`;
     logBox.appendChild(line);
     
     // Keep max 100 logs
@@ -1374,7 +1363,7 @@ function logAction(text, type = "action") {
 function clearConsoleLog() {
     const logBox = document.getElementById('console-event-log');
     if (logBox) {
-        logBox.innerHTML = '<div class="console-line system">[SYSTEM] Log cleared.</div>';
+        logBox.innerHTML = '';
     }
     lastActionText = "";
 }
@@ -1393,7 +1382,7 @@ function initRealtimeChart() {
             datasets: [
                 {
                     label: 'Throttle',
-                    borderColor: '#15803d',
+                    borderColor: '#1C1D1B',
                     backgroundColor: 'transparent',
                     borderWidth: 1.5,
                     pointRadius: 0,
@@ -1402,7 +1391,7 @@ function initRealtimeChart() {
                 },
                 {
                     label: 'Yaw',
-                    borderColor: '#ea580c',
+                    borderColor: '#B58938',
                     backgroundColor: 'transparent',
                     borderWidth: 1.5,
                     pointRadius: 0,
@@ -1411,7 +1400,7 @@ function initRealtimeChart() {
                 },
                 {
                     label: 'Pitch',
-                    borderColor: '#0277af',
+                    borderColor: '#2E5A4C',
                     backgroundColor: 'transparent',
                     borderWidth: 1.5,
                     pointRadius: 0,
@@ -1420,7 +1409,7 @@ function initRealtimeChart() {
                 },
                 {
                     label: 'Roll',
-                    borderColor: '#8b5cf6',
+                    borderColor: '#8E9DA6',
                     backgroundColor: 'transparent',
                     borderWidth: 1.5,
                     pointRadius: 0,
@@ -1437,10 +1426,10 @@ function initRealtimeChart() {
                 legend: {
                     display: true,
                     labels: {
-                        color: 'rgba(15, 23, 42, 0.6)',
+                        color: '#555650',
                         boxWidth: 8,
                         boxHeight: 8,
-                        font: { size: 9, family: 'Mulish' }
+                        font: { size: 12, family: 'Inter' }
                     }
                 }
             },
@@ -1452,11 +1441,11 @@ function initRealtimeChart() {
                     min: -1.1,
                     max: 1.1,
                     grid: {
-                        color: 'rgba(15, 23, 42, 0.06)'
+                        color: '#E9E9E4'
                     },
                     ticks: {
-                        color: 'rgba(15, 23, 42, 0.4)',
-                        font: { size: 8 }
+                        color: '#6B6B64',
+                        font: { size: 11 }
                     }
                 }
             }
@@ -1499,35 +1488,35 @@ function updateControllerVisualizerHUD() {
     const rowYaw = document.getElementById('row-yaw');
     
     // Throttle commands
-    let throttleText = "Altitude Hold";
-    let cmdLeftText = "Hovering (Stable Alt)";
+    let throttleText = "Hold";
+    let cmdLeftText = "Hover";
     if (inputs.throttle > 0.15) {
-        throttleText = `Climbing (${Math.round(inputs.throttle * 100)}% power)`;
-        cmdLeftText = "CLIMBING (+altitude)";
+        throttleText = "Climb";
+        cmdLeftText = "Climb";
         rowThrottle?.classList.add('active');
-        logAction(`Throttle up command -> Action: Climb altitude`, "action");
+        logAction("Climb", "action");
     } else if (inputs.throttle < -0.15) {
-        throttleText = `Descending (${Math.round(-inputs.throttle * 100)}% power)`;
-        cmdLeftText = "DESCENDING (-altitude)";
+        throttleText = "Descend";
+        cmdLeftText = "Descend";
         rowThrottle?.classList.add('active');
-        logAction(`Throttle down command -> Action: Descend altitude`, "action");
+        logAction("Descend", "action");
     } else {
         rowThrottle?.classList.remove('active');
     }
     if (actThrottle) actThrottle.innerText = throttleText;
     
     // Yaw commands
-    let yawText = "Heading Lock";
+    let yawText = "Hold";
     if (inputs.yaw > 0.15) {
-        yawText = `Yawing Right (${Math.round(inputs.yaw * 100)}% rate)`;
-        cmdLeftText = "ROTATING RIGHT (Clockwise)";
+        yawText = "Turn right";
+        cmdLeftText = "Turn right";
         rowYaw?.classList.add('active');
-        logAction(`Yaw right command -> Action: Rotate drone clockwise`, "action");
+        logAction("Turn right", "action");
     } else if (inputs.yaw < -0.15) {
-        yawText = `Yawing Left (${Math.round(-inputs.yaw * 100)}% rate)`;
-        cmdLeftText = "ROTATING LEFT (Counter-Clockwise)";
+        yawText = "Turn left";
+        cmdLeftText = "Turn left";
         rowYaw?.classList.add('active');
-        logAction(`Yaw left command -> Action: Rotate drone counter-clockwise`, "action");
+        logAction("Turn left", "action");
     } else {
         rowYaw?.classList.remove('active');
     }
@@ -1542,35 +1531,35 @@ function updateControllerVisualizerHUD() {
     const rowRoll = document.getElementById('row-roll');
     
     // Pitch commands
-    let pitchText = "Pitch Neutral";
-    let cmdRightText = "Hovering (Zero Horizontal Speed)";
+    let pitchText = "Neutral";
+    let cmdRightText = "Hover";
     if (inputs.pitch > 0.15) {
-        pitchText = `Pitch Forward (${Math.round(inputs.pitch * 100)}% tilt)`;
-        cmdRightText = "PITCH FORWARD (Moving Forward)";
+        pitchText = "Forward";
+        cmdRightText = "Forward";
         rowPitch?.classList.add('active');
-        logAction(`Pitch forward command -> Action: Move forward`, "action");
+        logAction("Forward", "action");
     } else if (inputs.pitch < -0.15) {
-        pitchText = `Pitch Backward (${Math.round(-inputs.pitch * 100)}% tilt)`;
-        cmdRightText = "PITCH BACKWARD (Moving Backward)";
+        pitchText = "Backward";
+        cmdRightText = "Backward";
         rowPitch?.classList.add('active');
-        logAction(`Pitch backward command -> Action: Move backward`, "action");
+        logAction("Backward", "action");
     } else {
         rowPitch?.classList.remove('active');
     }
     if (actPitch) actPitch.innerText = pitchText;
     
     // Roll commands
-    let rollText = "Roll Neutral";
+    let rollText = "Neutral";
     if (inputs.roll > 0.15) {
-        rollText = `Roll Right (${Math.round(inputs.roll * 100)}% tilt)`;
-        cmdRightText = "ROLL RIGHT (Strafing Right)";
+        rollText = "Right";
+        cmdRightText = "Right";
         rowRoll?.classList.add('active');
-        logAction(`Roll right command -> Action: Strafe right lateral`, "action");
+        logAction("Right", "action");
     } else if (inputs.roll < -0.15) {
-        rollText = `Roll Left (${Math.round(-inputs.roll * 100)}% tilt)`;
-        cmdRightText = "ROLL LEFT (Strafing Left)";
+        rollText = "Left";
+        cmdRightText = "Left";
         rowRoll?.classList.add('active');
-        logAction(`Roll left command -> Action: Strafe left lateral`, "action");
+        logAction("Left", "action");
     } else {
         rowRoll?.classList.remove('active');
     }
@@ -1582,14 +1571,14 @@ function updateControllerVisualizerHUD() {
     const rowCamera = document.getElementById('row-camera');
     if (cameraPitch < -2 || cameraPitch > 2) {
         if (cameraPitch < 0) {
-            if (actCamera) actCamera.innerText = `Tilting Gimbal Down ${cameraPitch}°`;
+            if (actCamera) actCamera.innerText = "Down";
         } else {
-            if (actCamera) actCamera.innerText = `Tilting Gimbal Up +${cameraPitch}°`;
+            if (actCamera) actCamera.innerText = "Up";
         }
         rowCamera?.classList.add('active');
-        logAction(`Gimbal tilt dial changed -> Action: Pitch camera to ${cameraPitch}°`, "action");
+        logAction(`Gimbal ${cameraPitch}°`, "action");
     } else {
-        if (actCamera) actCamera.innerText = "Gimbal Level (0°)";
+        if (actCamera) actCamera.innerText = "Level";
         rowCamera?.classList.remove('active');
     }
     
@@ -1597,11 +1586,11 @@ function updateControllerVisualizerHUD() {
     const actRth = document.getElementById('act-rth');
     const rowRth = document.getElementById('row-rth');
     if (rthActive) {
-        if (actRth) actRth.innerText = "RTH AUTOPILOT ACTIVE";
+        if (actRth) actRth.innerText = "Returning home";
         rowRth?.classList.add('active-warn');
-        logAction(`Return to Home active -> Action: Autonomous drone navigation initiated`, "warning");
+        logAction("Returning home", "warning");
     } else {
-        if (actRth) actRth.innerText = "Manual Control Mode";
+        if (actRth) actRth.innerText = "Off";
         rowRth?.classList.remove('active-warn');
     }
 
@@ -1610,10 +1599,10 @@ function updateControllerVisualizerHUD() {
     const rowBtnC1 = document.getElementById('row-btn-c1');
     if (btnC1) {
         if (inputs.btn_fn === 1) {
-            btnC1.innerText = "PRESSED";
+            btnC1.innerText = "Pressed";
             rowBtnC1?.classList.add('active');
         } else {
-            btnC1.innerText = "RELEASED";
+            btnC1.innerText = "Released";
             rowBtnC1?.classList.remove('active');
         }
     }
@@ -1622,10 +1611,10 @@ function updateControllerVisualizerHUD() {
     const rowBtnShutter = document.getElementById('row-btn-shutter');
     if (btnShutter) {
         if (inputs.btn_photo === 1) {
-            btnShutter.innerText = "PRESSED";
+            btnShutter.innerText = "Pressed";
             rowBtnShutter?.classList.add('active');
         } else {
-            btnShutter.innerText = "RELEASED";
+            btnShutter.innerText = "Released";
             rowBtnShutter?.classList.remove('active');
         }
     }
@@ -1634,10 +1623,10 @@ function updateControllerVisualizerHUD() {
     const rowBtnSport = document.getElementById('row-btn-sport');
     if (btnSport) {
         if (inputs.btn_pause === 1) {
-            btnSport.innerText = "SPORT MODE (ON)";
+            btnSport.innerText = "On";
             rowBtnSport?.classList.add('active-warn');
         } else {
-            btnSport.innerText = "Normal Mode (OFF)";
+            btnSport.innerText = "Off";
             rowBtnSport?.classList.remove('active-warn');
         }
     }
@@ -1651,12 +1640,12 @@ function updateControllerVisualizerHUD() {
         
         let batText = `${percent}%`;
         if (charging) {
-            batText += " ⚡ (Charging)";
+            batText += " (charging)";
             rowVisRcBat?.classList.add('active');
             rowVisRcBat?.classList.remove('active-warn');
         } else {
-            batText += " (Discharging)";
             if (percent <= 20) {
+                batText += " (low)";
                 rowVisRcBat?.classList.add('active-warn');
                 rowVisRcBat?.classList.remove('active');
             } else {

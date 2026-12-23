@@ -1,8 +1,9 @@
 /**
- * HUD manager for the overlay UI elements (dials, input bars, shield health, etc.).
+ * HUD manager for the overlay UI elements (input bars, shield health, battery, compass).
  */
 import type { InputState } from '../core/InputManager';
 import { StickMode, STICK_MODE_CONFIGS } from '../core/ControlMode';
+import { setSwitch } from './Menu';
 
 export class HUD {
   private barThr: HTMLElement | null;
@@ -14,20 +15,19 @@ export class HUD {
   private barYaw: HTMLElement | null;
   private valYaw: HTMLElement | null;
 
-  private telemetryCards: HTMLElement[];
   private healthFill: HTMLElement | null;
   private healthPct: HTMLElement | null;
 
+  private osdBattery: HTMLElement | null;
+  private osdBatteryLabel: HTMLElement | null;
   private osdBatteryVal: HTMLElement | null;
   private osdBatteryBadge: HTMLElement | null;
   private osdCompassVal: HTMLElement | null;
 
-  private legendModeBadge: HTMLElement | null;
   private legendKeyThrottle: HTMLElement | null;
   private legendKeyYaw: HTMLElement | null;
   private legendKeyPitch: HTMLElement | null;
   private legendKeyRoll: HTMLElement | null;
-  private hudStickModeText: HTMLElement | null;
   private stickModeSummary: HTMLElement | null;
 
   constructor() {
@@ -40,29 +40,20 @@ export class HUD {
     this.barYaw = document.getElementById('bar-yaw');
     this.valYaw = document.getElementById('val-yaw');
 
-    this.telemetryCards = Array.from(document.querySelectorAll('.telemetry-card'));
     this.healthFill = document.getElementById('health-fill');
     this.healthPct = document.getElementById('health-pct');
 
+    this.osdBattery = document.getElementById('osd-battery');
+    this.osdBatteryLabel = document.getElementById('osd-battery-label');
     this.osdBatteryVal = document.getElementById('osd-battery-val');
     this.osdBatteryBadge = document.getElementById('osd-battery-badge');
     this.osdCompassVal = document.getElementById('osd-compass-val');
 
-    this.legendModeBadge = document.getElementById('legend-mode-badge');
     this.legendKeyThrottle = document.getElementById('legend-key-throttle');
     this.legendKeyYaw = document.getElementById('legend-key-yaw');
     this.legendKeyPitch = document.getElementById('legend-key-pitch');
     this.legendKeyRoll = document.getElementById('legend-key-roll');
-    this.hudStickModeText = document.getElementById('hud-stick-mode-text');
     this.stickModeSummary = document.getElementById('stick-mode-summary');
-  }
-
-  private setDialProgress(card: HTMLElement | undefined, value: number, maxValue: number): void {
-    if (!card) return;
-
-    const normalized = Math.max(0, Math.min(1, value / maxValue));
-    const progress = value > 0 ? Math.max(0.08, normalized) : 0;
-    card.style.setProperty('--dial-progress', `${progress * 100}%`);
   }
 
   private setBar(barEl: HTMLElement | null, valEl: HTMLElement | null, val: number): void {
@@ -88,22 +79,20 @@ export class HUD {
     this.setBar(this.barYaw, this.valYaw, inputs.yaw);
   }
 
-  /** Update telemetry dial rings. */
-  public updateTelemetry(speed: number, altitude: number, windForce: number): void {
-    this.setDialProgress(this.telemetryCards[0], speed, 12);
-    this.setDialProgress(this.telemetryCards[1], altitude, 30);
-    this.setDialProgress(this.telemetryCards[2], windForce, 8);
-  }
-
-  /** Update Mini OSD badge (Battery, Infinite Mode Badge, Compass Heading). */
+  /** Update battery, unlimited battery mark and compass heading. */
   public updateMiniOSD(batteryPct: number, isInfiniteBattery: boolean, compassStr: string): void {
     if (this.osdBatteryVal) {
       this.osdBatteryVal.innerText = isInfiniteBattery ? '100%' : `${Math.round(batteryPct)}%`;
     }
 
     if (this.osdBatteryBadge) {
-      this.osdBatteryBadge.style.display = isInfiniteBattery ? 'inline-block' : 'none';
+      this.osdBatteryBadge.style.display = isInfiniteBattery ? 'inline' : 'none';
     }
+
+    const isLow = !isInfiniteBattery && batteryPct < 20;
+    this.osdBattery?.classList.toggle('low', isLow);
+    if (this.osdBatteryLabel) this.osdBatteryLabel.innerText = isLow ? 'Low battery' : 'Battery';
+    setSwitch('btn-toggle-battery', isInfiniteBattery);
 
     if (this.osdCompassVal) {
       this.osdCompassVal.innerText = compassStr;
@@ -121,11 +110,9 @@ export class HUD {
     }
   }
 
-  /** Update Controls Legend and Stick Mode indicators. */
+  /** Update the stick mode choice and the key list in the menu. */
   public updateStickMode(mode: StickMode): void {
     const cfg = STICK_MODE_CONFIGS[mode];
-    if (this.legendModeBadge) this.legendModeBadge.innerText = `MODE ${mode}`;
-    if (this.hudStickModeText) this.hudStickModeText.innerText = `Mode ${mode}`;
     if (this.stickModeSummary) this.stickModeSummary.innerText = cfg.summary;
 
     if (this.legendKeyThrottle) this.legendKeyThrottle.innerText = cfg.legend.throttle;
@@ -133,10 +120,10 @@ export class HUD {
     if (this.legendKeyPitch) this.legendKeyPitch.innerText = cfg.legend.pitch;
     if (this.legendKeyRoll) this.legendKeyRoll.innerText = cfg.legend.roll;
 
-    // Update active class on start screen mode buttons
     document.querySelectorAll('.stick-mode-btn').forEach((el) => {
       const btnMode = parseInt(el.getAttribute('data-mode') || '0', 10);
       el.classList.toggle('active', btnMode === mode);
+      el.setAttribute('aria-pressed', String(btnMode === mode));
     });
   }
 }

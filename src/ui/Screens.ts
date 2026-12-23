@@ -4,22 +4,17 @@
 
 import type { EnvironmentType } from '../core/GameStateManager';
 
-export function showStartScreen(controlMethodText: string, currentEnv: EnvironmentType): void {
-  const controlDetected = document.getElementById('control-detected');
-  if (controlDetected) {
-    controlDetected.innerHTML = controlMethodText;
-    if (controlMethodText.includes('Keyboard')) {
-      controlDetected.style.color = 'var(--text-muted)';
-    } else if (controlMethodText.includes('waiting for remote power')) {
-      controlDetected.style.color = 'var(--warning)';
-    } else {
-      controlDetected.style.color = 'var(--success)';
-    }
+/** Mark the chosen arena card. */
+export function markArena(env: EnvironmentType): void {
+  for (const id of ['outdoor', 'indoor', 'train']) {
+    const card = document.getElementById(`btn-env-${id}`);
+    card?.classList.toggle('active', id === env);
+    card?.setAttribute('aria-pressed', String(id === env));
   }
+}
 
-  document.getElementById('btn-env-outdoor')?.classList.toggle('active', currentEnv === 'outdoor');
-  document.getElementById('btn-env-indoor')?.classList.toggle('active', currentEnv === 'indoor');
-  document.getElementById('btn-env-train')?.classList.toggle('active', currentEnv === 'train');
+export function showStartScreen(currentEnv: EnvironmentType): void {
+  markArena(currentEnv);
 
   document.getElementById('screen-start')?.classList.remove('hidden');
   document.getElementById('screen-gameover')?.classList.add('hidden');

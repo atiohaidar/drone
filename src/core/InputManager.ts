@@ -42,12 +42,10 @@ export class InputManager {
   // DOM references for status display
   private wsDot: HTMLElement | null = null;
   private wsText: HTMLElement | null = null;
-  private controlDetected: HTMLElement | null = null;
 
   constructor() {
     this.wsDot = document.getElementById('ws-dot');
     this.wsText = document.getElementById('ws-text');
-    this.controlDetected = document.getElementById('control-detected');
   }
 
   public setTouchController(tc: TouchController): void {
@@ -98,10 +96,6 @@ export class InputManager {
       this.isConnected = true;
       if (this.wsText) this.wsText.innerText = 'Connected';
       if (this.wsDot) this.wsDot.className = 'status-dot connected';
-      if (this.controlDetected) {
-        this.controlDetected.innerHTML = 'DJI Controller connected. Ready to Fly!';
-        this.controlDetected.style.color = 'var(--success)';
-      }
     };
 
     this.socket.onmessage = (event) => {
@@ -125,10 +119,6 @@ export class InputManager {
 
           if (this.wsText) this.wsText.innerText = 'Active';
           if (this.wsDot) this.wsDot.className = 'status-dot connected';
-          if (this.controlDetected) {
-            this.controlDetected.innerHTML = 'DJI Controller Active. Ready!';
-            this.controlDetected.style.color = 'var(--success)';
-          }
 
           // Button edge detection
           if (data.btn_photo === 1 && this.prevPhotoState === 0) {
@@ -144,7 +134,6 @@ export class InputManager {
           this.isControllerActive = false;
           if (this.wsText) this.wsText.innerText = 'Standalone Mode';
           if (this.wsDot) this.wsDot.className = 'status-dot waiting';
-          this.updateFallbackStatusText();
         }
       } catch (e) {
         console.error('Error reading WebSocket payload', e);
@@ -156,7 +145,6 @@ export class InputManager {
       this.isControllerActive = false;
       if (this.wsText) this.wsText.innerText = 'Standalone Mode';
       if (this.wsDot) this.wsDot.className = 'status-dot';
-      this.updateFallbackStatusText();
 
       // Reconnect loop (every 4s)
       setTimeout(() => this.connectWebSocket(), 4000);
@@ -165,18 +153,6 @@ export class InputManager {
     this.socket.onerror = () => {
       this.socket?.close();
     };
-  }
-
-  private updateFallbackStatusText(): void {
-    if (!this.controlDetected) return;
-
-    if (this.touchController && this.touchController.isEnabled) {
-      this.controlDetected.innerHTML = 'Touch Controls Active (Screen Joysticks)';
-      this.controlDetected.style.color = 'var(--primary)';
-    } else {
-      this.controlDetected.innerHTML = 'Using Keyboard Controls (WSAD + Arrows)';
-      this.controlDetected.style.color = 'var(--text-muted)';
-    }
   }
 
   /** Initialize keyboard event listeners. */

@@ -1,3 +1,4 @@
+import { setSwitch } from './Menu';
 import { StickMode, STICK_MODE_CONFIGS, getSavedStickMode } from '../core/ControlMode';
 
 export interface TouchInputState {
@@ -76,10 +77,7 @@ export class TouchController {
     if (this.container) {
       this.container.style.display = 'block';
     }
-    const toggleBtn = document.getElementById('btn-toggle-touch');
-    if (toggleBtn) {
-      toggleBtn.classList.add('active');
-    }
+    setSwitch('btn-toggle-touch', true);
   }
 
   public disable(): void {
@@ -87,10 +85,7 @@ export class TouchController {
     if (this.container) {
       this.container.style.display = 'none';
     }
-    const toggleBtn = document.getElementById('btn-toggle-touch');
-    if (toggleBtn) {
-      toggleBtn.classList.remove('active');
-    }
+    setSwitch('btn-toggle-touch', false);
     this.resetInputs();
   }
 
@@ -122,7 +117,7 @@ export class TouchController {
           <div class="stick-axis-cross"></div>
           <div class="stick-knob" id="touch-left-knob"></div>
         </div>
-        <div class="stick-label" id="touch-left-label">THROTTLE / YAW</div>
+        <div class="stick-label" id="touch-left-label">Throttle / Yaw</div>
       </div>
 
       <!-- Right Virtual Joystick -->
@@ -131,24 +126,24 @@ export class TouchController {
           <div class="stick-axis-cross"></div>
           <div class="stick-knob" id="touch-right-knob"></div>
         </div>
-        <div class="stick-label" id="touch-right-label">PITCH / ROLL</div>
+        <div class="stick-label" id="touch-right-label">Pitch / Roll</div>
       </div>
 
       <!-- Quick Mobile Action Buttons Bar -->
       <div class="touch-action-bar">
-        <button class="touch-btn" id="touch-btn-cam-up" title="Gimbal Camera Up">
+        <button class="touch-btn" id="touch-btn-cam-up" aria-label="Camera up">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m18 15-6-6-6 6"/></svg>
         </button>
-        <button class="touch-btn" id="touch-btn-cam-down" title="Gimbal Camera Down">
+        <button class="touch-btn" id="touch-btn-cam-down" aria-label="Camera down">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
         </button>
-        <button class="touch-btn touch-btn-primary" id="touch-btn-cam-cycle" title="Camera Mode (Photo/FPV)">
+        <button class="touch-btn" id="touch-btn-cam-cycle" aria-label="Camera view">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
         </button>
-        <button class="touch-btn touch-btn-warning" id="touch-btn-mode" title="Flight Mode (P/S/C)">
+        <button class="touch-btn" id="touch-btn-mode" aria-label="Flight mode">
           <span id="touch-mode-label">P</span>
         </button>
-        <button class="touch-btn touch-btn-danger" id="touch-btn-reset" title="Reset Drone">
+        <button class="touch-btn" id="touch-btn-reset" aria-label="Restart">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
         </button>
       </div>

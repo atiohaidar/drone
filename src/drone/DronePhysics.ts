@@ -265,13 +265,6 @@ export class DronePhysics {
   private updateTelemetryHUD(windSpeed: number, windDir: number, environment: EnvironmentType): void {
     if (this.speedEl) this.speedEl.innerText = this.velocity.length().toFixed(1);
     if (this.altEl) this.altEl.innerText = Math.max(0, this.position.y).toFixed(1);
-    
-    const batEl = document.getElementById('hud-battery');
-    if (batEl) {
-        batEl.innerText = Math.round(this.droneBattery) + '%';
-        if (this.droneBattery < 20) batEl.style.color = '#ff4d4d';
-        else batEl.style.color = '#00ffcc';
-    }
 
     if (environment === 'indoor') {
       if (this.windEl) this.windEl.innerText = '0.0';

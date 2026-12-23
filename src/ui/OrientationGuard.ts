@@ -1,6 +1,6 @@
 /**
  * OrientationGuard — Detects portrait mode on smartphone screens and displays
- * a sleek glassmorphic overlay prompting the user to rotate to landscape.
+ * an overlay prompting the user to rotate to landscape.
  */
 
 export class OrientationGuard {
@@ -20,7 +20,7 @@ export class OrientationGuard {
     this.overlay.style.display = 'none';
 
     this.overlay.innerHTML = `
-      <div class="orientation-modal glass-panel">
+      <div class="orientation-modal">
         <div class="phone-rotate-icon">
           <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect width="14" height="20" x="5" y="2" rx="2" ry="2"/>
@@ -28,12 +28,8 @@ export class OrientationGuard {
             <path d="M19 9l3 3-3 3"/>
           </svg>
         </div>
-        <h2>ROTATE YOUR DEVICE</h2>
-        <p>This 3D FPV Drone Simulator requires <strong>Landscape Mode</strong> for optimal mobile flight controls.</p>
-        <button class="btn btn-primary" id="btn-lock-landscape">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-          Enter Fullscreen & Rotate
-        </button>
+        <h2>Rotate your phone</h2>
+        <button class="btn btn-primary" id="btn-lock-landscape">Fullscreen</button>
       </div>
     `;
 

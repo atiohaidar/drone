@@ -2,6 +2,7 @@
  * Game state machine — manages game flow, checkpoint tracking, timer, and shield health.
  */
 import { initAudio, resumeAudio, setDroneThrottle, playFanfare } from './AudioManager';
+import { markArena } from '../ui/Screens';
 
 export type GameState = 'MENU' | 'PLAYING' | 'GAME_OVER' | 'VICTORY';
 
@@ -135,10 +136,7 @@ export class GameStateManager {
   /** Set the active environment. */
   setEnvironment(env: EnvironmentType): void {
     this.activeEnvironment = env;
-
-    document.getElementById('btn-env-outdoor')?.classList.toggle('active', env === 'outdoor');
-    document.getElementById('btn-env-indoor')?.classList.toggle('active', env === 'indoor');
-    document.getElementById('btn-env-train')?.classList.toggle('active', env === 'train');
+    markArena(env);
   }
 
   /** Check if the game is currently playable. */

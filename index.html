@@ -14,291 +14,161 @@
   <!-- Babylon.js Canvas -->
   <canvas id="renderCanvas"></canvas>
 
-  <!-- Red Screen Flash on Damage -->
+  <!-- Screen flash on damage -->
   <div id="flash-overlay"></div>
 
   <!-- HUD Layer -->
   <div class="hud-layer">
-    <!-- Header HUD -->
-    <header class="hud-header">
-      <!-- Left Ultra-Clean Mini OSD Badge -->
-      <div class="glass-panel mini-osd-panel interactive" id="hud-mini-osd" title="Click battery to toggle Unlimited Battery mode">
-        <div class="osd-badge-item" id="btn-toggle-battery" title="Click to toggle Infinite Battery Mode">
-          <span class="osd-icon">🔋</span>
-          <span class="osd-val" id="osd-battery-val">100%</span>
-          <span class="osd-mode-badge" id="osd-battery-badge">∞</span>
-        </div>
-        <span class="osd-sep">|</span>
-        <div class="osd-badge-item">
-          <span class="osd-val osd-accent" id="hud-mode">P-MODE</span>
-        </div>
-        <span class="osd-sep">|</span>
-        <div class="osd-badge-item">
-          <span class="osd-icon">🧭</span>
-          <span class="osd-val" id="osd-compass-val">000° N</span>
-        </div>
-      </div>
+    <!-- Flight numbers -->
+    <section class="hud-panel hud-flight" aria-label="Flight">
+      <dl class="hud-main">
+        <div><dt>Speed</dt><dd><span class="mono" id="hud-speed">0.0</span> m/s</dd></div>
+        <div><dt>Altitude</dt><dd><span class="mono" id="hud-alt">0.0</span> m</dd></div>
+      </dl>
+      <p class="hud-sub">
+        <span id="osd-battery"><span id="osd-battery-label">Battery</span> <span class="mono" id="osd-battery-val">100%</span><span id="osd-battery-badge" title="Unlimited battery">∞</span></span>
+        <span id="hud-mode">P mode</span>
+        <span class="mono" id="osd-compass-val">000° N</span>
+      </p>
 
-      <!-- Center Game State Tracker -->
-      <div class="glass-panel game-tracker">
-        <span class="checkpoint-title" id="gate-header">Target Checkpoint</span>
-        <span class="checkpoint-value" id="gate-hud">GATE 1 / 10</span>
-        <span class="timer-value" id="timer-hud">00:00.00</span>
-      </div>
-
-      <!-- Right Options/Navigation -->
-      <div class="top-right-panel interactive">
-        <button class="btn" id="btn-fullscreen" title="Toggle Fullscreen Mode">
-          <svg id="icon-fullscreen-enter" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
-          </svg>
-          <svg id="icon-fullscreen-exit" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
-            <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path>
-          </svg>
-          <span class="btn-text">Fullscreen</span>
-        </button>
-        <button class="btn" id="btn-toggle-touch" title="Toggle On-Screen Touch Controls">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
-            <path d="M12 18h.01"></path>
-          </svg>
-          <span class="btn-text">Touch Controls</span>
-        </button>
-        <button class="btn" id="btn-control-mode" title="Change Transmitter Stick Mode (Mode 1, 2, 3, 4)">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="6" width="20" height="12" rx="2"></rect>
-            <circle cx="6" cy="12" r="2"></circle>
-            <circle cx="18" cy="12" r="2"></circle>
-            <path d="M12 10v4"></path>
-          </svg>
-          <span class="btn-text" id="hud-stick-mode-text">Mode 2</span>
-        </button>
-        <button class="btn" id="btn-dashboard" title="Flight Dashboard">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7"></rect>
-            <rect x="14" y="3" width="7" height="7"></rect>
-            <rect x="14" y="14" width="7" height="7"></rect>
-            <rect x="3" y="14" width="7" height="7"></rect>
-          </svg>
-          <span class="btn-text">Dashboard</span>
-        </button>
-        <button class="btn btn-danger" id="btn-restart" title="Restart Simulator">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
-          </svg>
-          <span class="btn-text">Restart</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- Footer HUD -->
-    <footer class="hud-footer">
-      <!-- Left Side Dials & Health Info -->
-      <div class="telemetry-panel">
-        <!-- Mode dial -->
-        <div class="telemetry-card">
-          <span class="telemetry-label">Mode</span>
-          <span class="telemetry-val" id="hud-mode" style="color: #00ffcc;">P MODE</span>
+      <!-- Extra numbers, switched on from the menu -->
+      <div class="flight-data hidden" id="flight-data">
+        <div class="input-row">
+          <span>Wind</span>
+          <span class="mono"><span id="hud-wind">0.0</span> <span id="hud-wind-dir">m/s --</span></span>
         </div>
-
-        <!-- Battery dial -->
-        <div class="telemetry-card">
-          <span class="telemetry-label">Battery</span>
-          <span class="telemetry-val" id="hud-battery" style="color: #00ffcc;">100%</span>
-        </div>
-        
-        <!-- Speed dial -->
-        <div class="telemetry-card">
-          <span class="telemetry-label">Speed</span>
-          <span class="telemetry-val" id="hud-speed">0.0</span>
-          <span class="telemetry-unit">m/s</span>
-        </div>
-
-        <!-- Altitude dial -->
-        <div class="telemetry-card">
-          <span class="telemetry-label">Altitude</span>
-          <span class="telemetry-val" id="hud-alt">0.0</span>
-          <span class="telemetry-unit">meters</span>
-        </div>
-
-        <!-- Wind Disturbance dial -->
-        <div class="telemetry-card">
-          <span class="telemetry-label">Wind Force</span>
-          <span class="telemetry-val" id="hud-wind">0.0</span>
-          <span class="telemetry-unit" id="hud-wind-dir">m/s --</span>
-        </div>
-
-        <!-- Drone Health & Shield -->
-        <div class="glass-panel health-container">
-          <div class="health-header">
-            <span>Shield Integrity</span>
-            <span id="health-pct">100%</span>
+          <div class="input-row">
+            <span>Throttle</span>
+            <div class="input-track"><div class="input-fill" id="bar-thr"></div></div>
+            <span class="mono" id="val-thr">0%</span>
           </div>
-          <div class="health-bar-bg">
-            <div class="health-bar-fill" id="health-fill"></div>
+          <div class="input-row">
+            <span>Pitch</span>
+            <div class="input-track"><div class="input-fill" id="bar-pit"></div></div>
+            <span class="mono" id="val-pit">0%</span>
           </div>
-          <div class="input-bars-panel" style="margin-top:5px;">
-            <div class="input-row">
-              <span class="input-lbl">THR</span>
-              <div class="input-track">
-                <div class="input-fill" id="bar-thr"></div>
-              </div>
-              <span class="input-val" id="val-thr">0%</span>
-            </div>
-            <div class="input-row">
-              <span class="input-lbl">PITCH</span>
-              <div class="input-track">
-                <div class="input-fill" id="bar-pit"></div>
-              </div>
-              <span class="input-val" id="val-pit">0%</span>
-            </div>
-            <div class="input-row">
-              <span class="input-lbl">ROLL</span>
-              <div class="input-track">
-                <div class="input-fill" id="bar-rol"></div>
-              </div>
-              <span class="input-val" id="val-rol">0%</span>
-            </div>
-            <div class="input-row">
-              <span class="input-lbl">YAW</span>
-              <div class="input-track">
-                <div class="input-fill" id="bar-yaw"></div>
-              </div>
-              <span class="input-val" id="val-yaw">0%</span>
-            </div>
+          <div class="input-row">
+            <span>Roll</span>
+            <div class="input-track"><div class="input-fill" id="bar-rol"></div></div>
+            <span class="mono" id="val-rol">0%</span>
           </div>
-        </div>
+          <div class="input-row">
+            <span>Yaw</span>
+            <div class="input-track"><div class="input-fill" id="bar-yaw"></div></div>
+            <span class="mono" id="val-yaw">0%</span>
+          </div>
       </div>
+    </section>
 
-      <!-- Right Controls Legend -->
-      <div class="glass-panel legend-panel">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-          <h2 style="margin: 0; font-size: 0.95rem;">Controls Legend</h2>
-          <span class="legend-mode-badge" id="legend-mode-badge">MODE 2</span>
-        </div>
-        <div class="legend-row">
-          <span id="legend-lbl-throttle">Throttle (Climb/Desc)</span>
-          <span class="legend-key" id="legend-key-throttle">W / S (Left Stick Y)</span>
-        </div>
-        <div class="legend-row">
-          <span id="legend-lbl-yaw">Yaw (Rotate Left/Right)</span>
-          <span class="legend-key" id="legend-key-yaw">A / D (Left Stick X)</span>
-        </div>
-        <div class="legend-row">
-          <span id="legend-lbl-pitch">Pitch (Forward/Back)</span>
-          <span class="legend-key" id="legend-key-pitch">↑ / ↓ (Right Stick Y)</span>
-        </div>
-        <div class="legend-row">
-          <span id="legend-lbl-roll">Roll (Strafe Left/Right)</span>
-          <span class="legend-key" id="legend-key-roll">← / → (Right Stick X)</span>
-        </div>
-        <div class="legend-row">
-          <span>Camera Gimbal Tilt</span>
-          <span class="legend-key">Q / E (Keyboard Only)</span>
-        </div>
-        <div class="legend-row">
-          <span>Cycle Camera View</span>
-          <span class="legend-key">C key (Shutter Button)</span>
-        </div>
-        <div class="legend-row">
-          <span>Restart Course</span>
-          <span class="legend-key">R key (Fn/C1 Button)</span>
-        </div>
+    <!-- Course progress -->
+    <section class="hud-panel hud-course" aria-label="Course">
+      <div class="course-row">
+        <span class="course-gate" id="gate-hud">Gate 1 / 10</span>
+        <span class="mono" id="timer-hud">00:00.00</span>
       </div>
-    </footer>
+      <div class="health-bar-bg"><div class="health-bar-fill" id="health-fill"></div></div>
+      <div class="course-row course-shield">
+        <span>Shield</span>
+        <span class="mono" id="health-pct">100%</span>
+      </div>
+    </section>
+
+    <button class="btn btn-icon interactive" type="button" data-menu aria-label="Menu" aria-haspopup="dialog">
+      <svg class="ico ico-dots" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5h.01M12 12h.01M12 19h.01" /></svg>
+    </button>
   </div>
 
-  <!-- START SCREEN SCREEN -->
+  <!-- START SCREEN -->
   <div class="screen-overlay interactive" id="screen-start">
-    <div class="modal-card">
-      <div class="modal-logo">🚀</div>
-      <h2 class="modal-title">Obstacle <span>Course Challenge</span></h2>
-      <p class="modal-desc">
-        Pilot the 3D quadcopter drone through the sequence of checkpoints. Keyboard fallback uses W/S, A/D,
-        and arrow keys depending on your selected Stick Mode.
-      </p>
-      <div class="modal-stats" style="grid-template-columns: 1fr 1fr; margin-bottom: 14px;">
-        <div class="stat-item"
-          style="text-align: center; border-right: 1px solid rgba(15, 23, 42, 0.05); padding-right: 10px;">
-          <span class="stat-lbl">Control Method</span>
-          <span class="stat-val" id="control-detected" style="font-size: 0.875rem; line-height: 1.3;">Checking
-            Connection...</span>
-        </div>
-        <div class="stat-item"
-          style="text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; padding-left: 10px;">
-          <span class="stat-lbl" style="margin-bottom: 6px;">Select Arena</span>
-          <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
-            <button class="btn active" id="btn-env-outdoor" style="padding: 6px 10px; font-size: 0.75rem;">🏞️ Outdoor</button>
-            <button class="btn" id="btn-env-indoor" style="padding: 6px 10px; font-size: 0.75rem;">🏠 Indoor</button>
-            <button class="btn" id="btn-env-train" style="padding: 6px 10px; font-size: 0.75rem;">🚂 Train Chase</button>
-          </div>
-        </div>
+    <div class="modal-card modal-start">
+      <div class="modal-head">
+        <h1 class="modal-title">Obstacle course challenge</h1>
+        <button class="btn btn-icon btn-plain" type="button" data-menu aria-label="Menu" aria-haspopup="dialog">
+          <svg class="ico ico-dots" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5h.01M12 12h.01M12 19h.01" /></svg>
+        </button>
       </div>
-
-      <!-- Transmitter Stick Mode Selector -->
-      <div class="stat-item stick-mode-selection-item" style="text-align: center; margin-bottom: 18px; padding: 10px 14px; background: rgba(15, 23, 42, 0.03); border-radius: 12px; border: 1px solid rgba(15, 23, 42, 0.06);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-          <span class="stat-lbl" style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Transmitter Stick Mode</span>
-          <span id="stick-mode-summary" style="font-size: 0.75rem; font-weight: 600; color: var(--primary);">Left: Throttle/Yaw | Right: Pitch/Roll</span>
-        </div>
-        <div class="stick-mode-btn-group" id="stick-mode-selector">
-          <button class="btn stick-mode-btn" data-mode="1" title="Mode 1: Left Stick (Pitch/Yaw), Right Stick (Throttle/Roll)">Mode 1</button>
-          <button class="btn stick-mode-btn active" data-mode="2" title="Mode 2 (Default): Left Stick (Throttle/Yaw), Right Stick (Pitch/Roll)">Mode 2</button>
-          <button class="btn stick-mode-btn" data-mode="3" title="Mode 3: Left Stick (Pitch/Roll), Right Stick (Throttle/Yaw)">Mode 3</button>
-          <button class="btn stick-mode-btn" data-mode="4" title="Mode 4: Left Stick (Throttle/Roll), Right Stick (Pitch/Yaw)">Mode 4</button>
-        </div>
+      <div class="arenas" role="group" aria-label="Arena">
+        <button class="arena active" id="btn-env-outdoor" type="button" aria-pressed="true">
+          <svg viewBox="0 0 124 84" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><rect width="124" height="84" fill="#CFE0E6"/><path d="M0 56L34 26 62 50 92 20 124 48V84H0Z" fill="#7B867B"/><rect y="56" width="124" height="28" fill="#5B7F55"/><path d="M26 38L36 62H16ZM98 42L107 64H89Z" fill="#2F5D3A"/></svg>
+          <span class="arena-name">Outdoor<svg class="ico arena-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg></span>
+        </button>
+        <button class="arena" id="btn-env-indoor" type="button" aria-pressed="false">
+          <svg viewBox="0 0 124 84" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><rect width="124" height="84" fill="#E3DDCF"/><path d="M0 84L30 60H94L124 84Z" fill="#B9A582"/><path d="M30 60V16H94V60M30 16L0 0M94 16L124 0" stroke="#A39B88" stroke-width="2" fill="none"/><rect x="48" y="26" width="28" height="20" fill="#CFE0E6" stroke="#8C8571" stroke-width="2"/></svg>
+          <span class="arena-name">Indoor<svg class="ico arena-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg></span>
+        </button>
+        <button class="arena" id="btn-env-train" type="button" aria-pressed="false">
+          <svg viewBox="0 0 124 84" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><rect width="124" height="84" fill="#CFE0E6"/><rect y="58" width="124" height="26" fill="#8C8571"/><path d="M0 66H124" stroke="#4A4840" stroke-width="3"/><path d="M14 34H54V58H14ZM60 34H92Q108 40 110 58H60Z" fill="#7A3527"/><path d="M20 39H30V47H20ZM37 39H47V47H37ZM67 39H77V47H67ZM84 40H94L98 47H84Z" fill="#F4F4F0"/><circle cx="24" cy="61" r="4.500" fill="#292925"/><circle cx="45" cy="61" r="4.500" fill="#292925"/><circle cx="70" cy="61" r="4.500" fill="#292925"/><circle cx="98" cy="61" r="4.500" fill="#292925"/></svg>
+          <span class="arena-name">Train Chase<svg class="ico arena-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg></span>
+        </button>
       </div>
-
-      <button class="btn btn-primary btn-large" id="btn-start">Start Flight</button>
+      <!-- Only filled while a DJI remote is connected -->
+      <p class="status-label" id="control-detected" role="status"></p>
+      <button class="btn btn-primary btn-large" id="btn-start" type="button">Start flight</button>
     </div>
   </div>
 
   <!-- GAME OVER SCREEN -->
   <div class="screen-overlay hidden interactive" id="screen-gameover">
-    <div class="modal-card" style="border-color: var(--danger);">
-      <div class="modal-logo">💥</div>
-      <h2 class="modal-title" style="color: var(--danger);">Drone <span>Crashed!</span></h2>
-      <p class="modal-desc">
-        Shield integrity depleted due to severe collision impacts. Calibrate your flight path and try again.
-      </p>
-      <div class="modal-stats">
-        <div class="stat-item">
-          <span class="stat-lbl">Gates Cleared</span>
-          <span class="stat-val" id="go-gates">0 / 10</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-lbl">Time Elapsed</span>
-          <span class="stat-val" id="go-time">00:00.00</span>
-        </div>
-      </div>
-      <button class="btn btn-primary btn-large btn-danger" id="btn-retry">Try Again</button>
+    <div class="modal-card modal-result">
+      <h2 class="modal-title">Drone crashed</h2>
+      <p class="result-main mono" id="go-gates">0 / 10</p>
+      <p class="result-label">Gates</p>
+      <p class="result-row"><span>Time</span><span class="mono" id="go-time">00:00.00</span></p>
+      <button class="btn btn-primary btn-large" id="btn-retry" type="button">Try again</button>
     </div>
   </div>
 
   <!-- VICTORY SCREEN -->
   <div class="screen-overlay hidden interactive" id="screen-victory">
-    <div class="modal-card" style="border-color: var(--success);">
-      <div class="modal-logo">🏆</div>
-      <h2 class="modal-title" style="color: var(--success);">Course <span>Completed!</span></h2>
-      <p class="modal-desc">
-        Excellent piloting! You navigated all checkpoints successfully and landed safe and sound.
-      </p>
-      <div class="modal-stats">
-        <div class="stat-item">
-          <span class="stat-lbl">Clear Time</span>
-          <span class="stat-val" id="vic-time">00:00.00</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-lbl">Shield Integrity</span>
-          <span class="stat-val" id="vic-shield" style="color: var(--success);">100%</span>
-        </div>
-      </div>
-      <button class="btn btn-primary btn-large" id="btn-fly-again"
-        style="background: var(--success); border-color: var(--success); color: #fff;">Fly Again</button>
+    <div class="modal-card modal-result">
+      <h2 class="modal-title">Course completed</h2>
+      <p class="result-main mono" id="vic-time">00:00.00</p>
+      <p class="result-label">Time</p>
+      <p class="result-row"><span>Shield</span><span class="mono" id="vic-shield">100%</span></p>
+      <button class="btn btn-primary btn-large" id="btn-fly-again" type="button">Fly again</button>
     </div>
   </div>
+
+  <!-- Menu: popover on wide screens, bottom sheet on phones -->
+  <dialog class="menu" id="menu-dialog" aria-label="Menu">
+    <div class="menu-body">
+      <button class="menu-row" id="btn-restart" type="button">Restart</button>
+      <button class="menu-row menu-switch" id="btn-fullscreen" type="button" role="switch" aria-checked="false">Fullscreen</button>
+      <button class="menu-row menu-switch" id="btn-toggle-touch" type="button" role="switch" aria-checked="false">Touch controls</button>
+      <button class="menu-row menu-switch" id="btn-toggle-battery" type="button" role="switch" aria-checked="false">Unlimited battery</button>
+      <button class="menu-row menu-switch" id="btn-flight-data" type="button" role="switch" aria-checked="false">Flight data</button>
+
+      <hr />
+
+      <div class="menu-block">
+        <span class="menu-label" id="stick-mode-label">Stick mode</span>
+        <div class="seg" id="stick-mode-selector" role="group" aria-labelledby="stick-mode-label">
+          <button class="stick-mode-btn" type="button" data-mode="1" aria-label="Mode 1" aria-pressed="false">1</button>
+          <button class="stick-mode-btn active" type="button" data-mode="2" aria-label="Mode 2" aria-pressed="true">2</button>
+          <button class="stick-mode-btn" type="button" data-mode="3" aria-label="Mode 3" aria-pressed="false">3</button>
+          <button class="stick-mode-btn" type="button" data-mode="4" aria-label="Mode 4" aria-pressed="false">4</button>
+        </div>
+        <p class="menu-note" id="stick-mode-summary">Left: Throttle/Yaw, Right: Pitch/Roll</p>
+      </div>
+
+      <details class="menu-keys">
+        <summary class="menu-row">Keys</summary>
+        <dl>
+          <div><dt>Throttle</dt><dd class="mono" id="legend-key-throttle">W / S</dd></div>
+          <div><dt>Yaw</dt><dd class="mono" id="legend-key-yaw">A / D</dd></div>
+          <div><dt>Pitch</dt><dd class="mono" id="legend-key-pitch">↑ / ↓</dd></div>
+          <div><dt>Roll</dt><dd class="mono" id="legend-key-roll">← / →</dd></div>
+          <div><dt>Camera tilt</dt><dd class="mono">Q / E</dd></div>
+          <div><dt>Camera view</dt><dd class="mono">C, Shutter</dd></div>
+          <div><dt>Restart</dt><dd class="mono">R, Fn</dd></div>
+        </dl>
+      </details>
+
+      <hr />
+
+      <button class="menu-row" id="btn-dashboard" type="button">Dashboard</button>
+    </div>
+  </dialog>
 
   <script type="module" src="/src/main.ts"></script>
 </body>

@@ -127,13 +127,10 @@ export function updateCheckpointHighlight(
 
   // Update HUD
   const hud = document.getElementById('gate-hud');
-  const header = document.getElementById('gate-header');
   if (activeIndex < totalCount) {
-    if (hud) hud.innerText = `GATE ${activeIndex + 1} / ${totalCount}`;
-    if (header) header.innerText = 'Target Checkpoint';
+    if (hud) hud.innerText = `Gate ${activeIndex + 1} / ${totalCount}`;
   } else {
-    if (hud) hud.innerText = 'ALL GATES CLEARED';
-    if (header) header.innerText = 'Course Clear';
+    if (hud) hud.innerText = 'All gates cleared';
   }
 }
 
