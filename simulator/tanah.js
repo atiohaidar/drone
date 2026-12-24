@@ -16,7 +16,7 @@ const GLSL_SERAGAM = `uniform vec3 eye,sunDir,kabut;uniform float haze,fogD,fogK
 //   tengah dan puncak langit: [membelakangi, ke arah matahari]. cahaya = lingkar di sekitar matahari. awan: sisi terang, sisi teduh, dan alas.
 const RUPA = {
   siang: { kaki: [[.755, .82, .875], [.87, .895, .915]], tipis: [[.52, .625, .745], [.66, .725, .79]], tengah: [[.52, .68, .83], [.62, .745, .865]], puncak: [[.23, .40, .62], [.30, .47, .68]], naik: [.15, .05, .72], cahaya: [1, .985, .94], lingkar: [.30, .5], awan: [[1, .99, .965], [.665, .725, .81], [.50, .565, .665]], bukit: [.17, .25, .16], dataran: [.36, .42, .24] },
-  sore: { kaki: [[.74, .715, .715], [.985, .83, .64]], tipis: [[.52, .55, .62], [.80, .68, .54]], tengah: [[.58, .645, .735], [.90, .775, .63]], puncak: [[.25, .375, .56], [.38, .48, .62]], naik: [.20, .10, .70], cahaya: [1, .93, .76], lingkar: [.26, .58], awan: [[1, .89, .74], [.60, .575, .615], [.43, .44, .51]], bukit: [.21, .19, .19], dataran: [.40, .36, .22] }
+  sore: { kaki: [[.74, .715, .715], [.95, .84, .71]], tipis: [[.52, .55, .62], [.80, .68, .54]], tengah: [[.58, .645, .735], [.90, .775, .63]], puncak: [[.25, .375, .56], [.38, .48, .62]], naik: [.20, .10, .70], cahaya: [1, .93, .76], lingkar: [.26, .58], awan: [[1, .89, .74], [.60, .575, .615], [.43, .44, .51]], bukit: [.21, .19, .19], dataran: [.40, .36, .22] }
 }, NAMA = window.Suasana ? Suasana.nama : 'asli', RP = RUPA[NAMA] || null;
 const vg = a => 'vec3(' + a.map(v => v.toFixed(4)).join(',') + ')', arahWarna = (nama, [a, b]) => `vec3 ${nama}(float a){return mix(${vg(a)},${vg(b)},smoothstep(-1.,1.,a)*(.35+.65*smoothstep(-.4,1.,a)));}\n`;
 const GLSL_UDARA = (RP ? `
