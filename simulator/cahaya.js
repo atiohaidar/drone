@@ -11,6 +11,7 @@ const B = BABYLON, BUS = `precision highp float;precision highp int;precision hi
 //   caTeduh(p,n)    = teduh: 1 kena matahari, 0 teduh.  n = arah permukaan (vec3(0.) untuk benda tipis)
 //   caRimbun(p,r)   untuk pohon: hanya teduh dari benda lain yang lebih dari r meter ke arah matahari
 //   caTeduhTanah(p,jarak) untuk jaring tanah dan rel: longgar menurut jarak mata, karena jaring yang jauh lebih kasar dari tinggi aslinya
+//   caAwan(xz)      = bayangan awan besar yang bergeser pelan, sudah masuk ke caTeduh. caB.w = geseran menurut waktu
 //   caBuka(p)       = langit: 0..1 bagian langit yang terlihat
 //   caTerang(n,t,l) (tembok sudah menutupi separuh langit dari dirinya sendiri, jadi l diringankan untuk bidang tegak) kuat cahaya; 1 = tanah mendatar kena matahari penuh
 //   caPasang(w,L)   memasang cahaya L ke warna layar w; sinar(w,n,p,t,l) = caPasang(w,caTerang(n,t,l)), w = warna benda itu kalau mendatar dan kena matahari penuh
@@ -24,8 +25,9 @@ const GLSL_INTI = `
 #ifdef CAHAYA
 uniform highp sampler2D caBayang,caLangit;uniform highp vec4 caA,caB;uniform highp vec3 caS;
 float caTepi(vec2 w){vec2 a=abs(w);return smoothstep(caB.y,caB.z,max(a.x,a.y));}
+float caAwan(vec2 w){w=w*.0098+vec2(caB.w+3.4,.9-caB.w*.41);float s=sin(w.x+1.4*sin(w.y*.83+.7))+sin(w.y*1.31+1.2*sin(w.x*.71+2.1));return 1.-.40*smoothstep(.75,1.6,s);}
 float caHitung(vec2 m,float y){float d=y-m.x,v=max(m.y,.012);return d>=0.?1.:clamp((v/(v+d*d)-.12)*1.136,0.,1.);}
-float caTeduh(vec3 p,vec3 n){vec3 q=p+n*.22;float y=q.y-caA.z;return max(caHitung(texture2D(caBayang,(q.xz-caA.xy*y)*caA.w+.5).rg,y+.16),caTepi(p.xz));}
+float caTeduh(vec3 p,vec3 n){vec3 q=p+n*.22;float y=q.y-caA.z;return max(caHitung(texture2D(caBayang,(q.xz-caA.xy*y)*caA.w+.5).rg,y+.16),caTepi(p.xz))*caAwan(p.xz);}
 float caRimbun(vec3 p,float r){return caTeduh(p+caS*r,vec3(0.));}
 float caTeduhTanah(vec3 p,float jarak){return caTeduh(p+caS*min(jarak*.005,1.5),vec3(0.,1.,0.));}
 float caBuka(vec3 p){vec4 k=texture2D(caLangit,p.xz*caB.x+.5);float t=clamp((p.y-caA.z-k.z)/max(k.w-k.z,.4),0.,1.);return mix(.36+.64*mix(k.x,k.y,t*t),1.,caTepi(p.xz));}          // .36: tajuk pohon berlubang dan kolong jembatan terbuka di samping, jadi tempat teduh di rekaman tidak pernah hitam
@@ -88,7 +90,8 @@ async function pasang(scene, { sunDir = ARAH, batas = 480, ukuran = 4096, langit
   const lukis = (nama, r, isi, port) => { engine.bindFramebuffer(r, 0, undefined, undefined, true); const w = r.width; if (port) gl.viewport(...port); else gl.viewport(0, 0, w, w); engine._viewportCached && (engine._viewportCached.x = -1);
     engine.depthCullingState.depthTest = false; engine.depthCullingState.depthMask = false; engine.depthCullingState.cull = false; engine.enableEffect(L[nama]._drawWrapper); pelukis.bindBuffers(L[nama].effect); isi(L[nama].effect); pelukis.draw(); };
 
-  let sibuk = false, laporan = null; const aturMatahari = s => { const v = s.asArray ? s.asArray() : s.x != null ? [s.x, s.y, s.z] : s; S.set(v[0], v[1], v[2]).normalize(); seragam.caA.x = S.x / Math.max(S.y, .15); seragam.caA.y = S.z / Math.max(S.y, .15); }; aturMatahari(sunDir);
+  const awan = scene.onBeforeRenderObservable.add(() => { seragam.caB.w = performance.now() * 3.5e-5 % 6283.18; }); let sibuk = false, laporan = null;   // awan bergeser sekitar 4 m tiap detik
+  const aturMatahari = s => { const v = s.asArray ? s.asArray() : s.x != null ? [s.x, s.y, s.z] : s; S.set(v[0], v[1], v[2]).normalize(); seragam.caA.x = S.x / Math.max(S.y, .15); seragam.caA.y = S.z / Math.max(S.y, .15); }; aturMatahari(sunDir);
   function ikat(b) { const o = b.options; if (!o.defines.includes('#define CAHAYA')) { o.defines = [...o.defines, '#define CAHAYA']; o.samplers = [...o.samplers]; o.uniforms = [...o.uniforms]; }   // define baru memaksa shader disusun ulang walau sudah pernah dipakai
     b.setTexture('caBayang', bayangT); b.setTexture('caLangit', langitT); b.setVector4('caA', seragam.caA); b.setVector4('caB', seragam.caB); b.setVector3('caS', S); terikat.add(b); return b; }
 
@@ -136,7 +139,7 @@ async function pasang(scene, { sunDir = ARAH, batas = 480, ukuran = 4096, langit
     } return laporan;
   }
   return { panggang, ikat, seragam, bayangT, langitT, LUAS, get laporan() { return laporan; }, atur(o) { if (o.sunDir) aturMatahari(o.sunDir); },                                     // sunDir baru berlaku penuh sesudah panggang() lagi
-    buang() { for (const t of [bayangT, langitT]) t.dispose(); akhirB.dispose(); akhirL.dispose(); for (const w of Object.values(L)) w.dispose(); pelukis.dispose(); terikat.clear(); } };
+    buang() { scene.onBeforeRenderObservable.remove(awan); for (const t of [bayangT, langitT]) t.dispose(); akhirB.dispose(); akhirL.dispose(); for (const w of Object.values(L)) w.dispose(); pelukis.dispose(); terikat.clear(); } };
 }
 
 // ---------- kait siap pakai untuk modul yang memilih rincian menurut kamera ----------

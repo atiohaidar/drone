@@ -92,7 +92,11 @@ function buat(opsi) {
       s.bx = bx; s.bz = bz; let nx = s.bx, nz = s.bz, l = Math.hypot(nx, nz);
       if (l < .02) { s.vy = -.3 * Math.abs(s.vy); nx = -s.vx; nz = -s.vz; l = Math.hypot(nx, nz); if (l > .5) { const f = .3 / l; s.vx = nx * f; s.vz = nz * f; } s.ry = Math.min(s.ry, s.py - .3); }                    // langit-langit atau benda bergerak
       else { nx /= l; nz /= l; const vn = s.vx * nx + s.vz * nz; if (vn < 0) { const e = Math.min(1.6, -vn * .3); s.vx += (e - vn) * nx; s.vz += (e - vn) * nz; if (vn < -.4) hentak(-vn, nx, nz); } ingatDinding(nx, nz); s.rx = s.px + nx * .15; s.rz = s.pz + nz * .15; }
-      x = s.px + s.vx * H; z = s.pz + s.vz * H; y = s.py + s.vy * H; if (raba(x, y, z, k)) { x = s.px; z = s.pz; if (raba(x, y, z, k)) { y = s.py; if (raba(x, y, z, k)) bebasOk = false; } }
+      x = s.px + s.vx * H; z = s.pz + s.vz * H; y = s.py + s.vy * H;
+      if (raba(x, y, z, k)) {          // masih terhalang (sudut, atau terjepit dua batang): coba meluncur di satu sumbu. Laju yang tidak terpakai harus hilang, kalau tidak drone menempel sambil lajunya terus naik
+        const X = x, Z = z, vx = s.vx, vz = s.vz; if (Math.abs(vx) > Math.abs(vz) ? !raba(X, y, s.pz, k) : false) { z = s.pz; s.vz = 0; } else if (!raba(s.px, y, Z, k)) { x = s.px; s.vx = 0; } else if (!raba(X, y, s.pz, k)) { z = s.pz; s.vz = 0; } else { x = s.px; z = s.pz; s.vx *= -.2; s.vz *= -.2; if (raba(x, y, z, k)) { y = s.py; if (raba(x, y, z, k)) bebasOk = false; } }
+        const j = Math.hypot(s.vx - vx, s.vz - vz); if (j > .4) hentak(j, (s.vx - vx) / j, (s.vz - vz) / j);
+      }
     }
     if (y - KAKI < s.lantai) {
       y = s.lantai + KAKI; let nx = 0, ny = 1, nz = 0; if (s.tanah >= s.hal) { nx = (tinggi(x - .3, z) - tinggi(x + .3, z)) / .6; nz = (tinggi(x, z - .3) - tinggi(x, z + .3)) / .6; const l = 1 / Math.sqrt(nx * nx + nz * nz + 1); nx *= l; nz *= l; ny = l; }

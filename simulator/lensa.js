@@ -28,6 +28,8 @@ vec2 n=floor(clamp(vec2(v+.5,b),0.,1.)*65535.+.5),h=floor(n/256.);gl_FragColor=v
 // layar penuh. Lunak lensa (3x3) lalu penajaman lebar 1,5 piksel, setelannya dicocokkan ke pita halus frame asli. Butiran: acak bilangan bulat per piksel per bingkai, tidak ada petak yang berulang
 const FL = `precision highp float;precision highp int;varying vec2 vU;varying vec2 vE;uniform sampler2D asal,sorotT,kotorT;uniform vec4 layar,tajam,nada,silau,silauP;uniform vec2 gerak;uniform float bibit;${TERANG}
 #define T(x,y) texture2D(asal,u+vec2(x,y)*layar.zw).rgb
+// warna akhir: kontras lembut di tengah (gelap lebih dalam, terang lebih terang, ujungnya tetap), warna sedikit lebih penuh kecuali yang sudah jenuh, nada tengah hangat. Angkanya dicocokkan ke sebaran terang dan warna dua frame asli
+vec3 warnaAkhir(vec3 c){c+=.40*c*(1.-c)*(c*2.-1.);float l=dot(c,LM),j=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));return max(mix(vec3(l),c,1.11-.2*j)+vec3(.014,.002,-.018)*(l*(1.-l)*4.)*(1.-l*.6),0.);}
 uint aduk(uint v){v=v*747796405u+2891336453u;v=((v>>((v>>28u)+4u))^v)*277803737u;return (v>>22u)^v;}
 void main(){vec2 u=vU,q=vU*2.-1.;float r2=dot(q*vec2(1.,layar.y/layar.x),q*vec2(1.,layar.y/layar.x));
 if(gerak.x>0.)u.x+=gerak.x*sin(vU.y*31.+gerak.y)*layar.z;
@@ -41,7 +43,7 @@ c=clamp(c,0.,1.);c+=vE.x*c*(1.-c);vec3 s=texture2D(sorotT,vU).rgb*nada.x;
 if(silau.w>0.){vec2 g=(q-silauP.xy)*vec2(1.,layar.y/layar.x);float w=silau.w*vE.y*exp(-dot(g,g)*.55);s+=silau.rgb*w;if(silauP.z>0.){float d=texture2D(kotorT,vU).r;s+=silau.rgb*d*silauP.z*vE.y*(.25+w*4.);}}
 c+=s*(1.-c);
 #endif
-vec3 h=max(1.-c*6.25,0.);c+=nada.y*h*h;c*=1.-nada.z*r2;
+c=warnaAkhir(clamp(c,0.,1.));vec3 h=max(1.-c*6.25,0.);c+=nada.y*h*h;c*=1.-nada.z*r2;
 uvec2 g=uvec2(gl_FragCoord.xy);uint z=aduk(g.x+aduk(g.y+aduk(uint(bibit))));float b=float(z&65535u)/65535.+float(z>>16u)/65535.-1.;c+=b*nada.w*(1.-.6*dot(c,LM));
 gl_FragColor=vec4(c,1.);}`;
 
