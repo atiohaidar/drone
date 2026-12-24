@@ -81,8 +81,8 @@ c=warnaAkhir(clamp(c,0.,1.));${BAHU}vec3 h=max(1.-c*6.25,0.);c+=nada.y*h*h;c*=1.
 uvec2 g=uvec2(gl_FragCoord.xy);uint z=aduk(g.x+aduk(g.y+aduk(uint(bibit))));float b=float(z&65535u)/65535.+float(z>>16u)/65535.-1.;c+=b*nada.w*(1.-.6*dot(c,LM));
 gl_FragColor=vec4(c,1.);}`;
 
-// Teduh di sela benda (Ultra), 1/2 layar. Dari tiap titik dicari seberapa tinggi permukaan sekitarnya menutup langit: dua irisan, dua arah, empat langkah (16 ambil + 5 untuk arah permukaan). Yang tipis (helai rumput, pegangan) ditahan: kalau contoh berikutnya lebih rendah, tingginya turun lagi. Benda yang terpisah lebih jauh dari jari-jarinya tidak dihitung, jadi pohon tidak memberi lingkar gelap ke latar.
-// g = bayangan sentuh: delapan langkah pendek ke arah matahari, hanya di bawah 60 m. ba = akar jauh 16 bit, dipakai penghalus
+// Teduh di sela benda (Ultra), 1/2 layar. Dari tiap titik dicari seberapa tinggi permukaan sekitarnya menutup langit: dua irisan, dua arah, tiga langkah (12 ambil + 5 untuk arah permukaan). Yang tipis (helai rumput, pegangan) ditahan: kalau contoh berikutnya lebih rendah, tingginya turun lagi. Benda yang terpisah lebih jauh dari jari-jarinya tidak dihitung, jadi pohon tidak memberi lingkar gelap ke latar.
+// g = bayangan sentuh: empat langkah pendek ke arah matahari, hanya di bawah 30 m; yang lebih lebar sudah dari petak bayangan dekat (cahaya.js). ba = akar jauh 16 bit, dipakai penghalus
 const DALAM = `precision highp float;precision highp int;varying vec2 vU;float buka(vec2 e){float v=(e.x*256.+e.y)*255./65535.;return v*v*400.;}vec2 kemas(float j){float n=floor(sqrt(clamp(j/400.,0.,1.))*65535.+.5),h=floor(n/256.);return vec2(h,n-h*256.)/255.;}\n`;
 const FS = DALAM + `uniform highp sampler2D dalamT;uniform vec4 layar;uniform vec2 kam,tang;uniform vec3 surya;
 float J(vec2 u){return kam.x*kam.y/(kam.y-textureLod(dalamT,u,0.).r*(kam.y-kam.x));}vec3 P(vec2 u){float j=J(u);return vec3((u*2.-1.)*tang*j,-j);}
@@ -91,14 +91,14 @@ void main(){vec2 v=(floor(gl_FragCoord.xy)*2.+.5)*layar.zw;float j=J(v);if(j>200
 vec2 x=vec2(layar.z,0.),y=vec2(0.,layar.w);vec3 p=vec3((v*2.-1.)*tang*j,-j),a=P(v+x)-p,a2=p-P(v-x),b=P(v+y)-p,b2=p-P(v-y),n=normalize(cross(abs(a.z)<abs(a2.z)?a:a2,abs(b.z)<abs(b2.z)?b:b2));
 float g=acak(gl_FragCoord.xy),g2=acak(gl_FragCoord.yx+17.),s=0.,R=min(.35+j*.03,2.5),Rp=min(R/(j*tang.y*2.),.15);
 for(int i=0;i<2;i++){float q=(float(i)+g)*1.5707963;vec2 e=vec2(cos(q)*tang.y/tang.x,sin(q))*Rp;for(int k=0;k<2;k++){float h=0.;
-for(int l=0;l<4;l++){float t=(float(l)+g2)*.25;t=t*t+.02;vec2 u=v+e*t;vec3 d=P(u)-p;float w=length(d);float k1=(dot(d,n)/max(w,1e-4)-.10-.0015*j)*(1.-smoothstep(.35,1.,w/R));h=k1>h?k1:mix(h,max(k1,0.),.25);}s+=h;e=-e;}}
+for(int l=0;l<3;l++){float t=(float(l)+g2)*.3333;t=t*t+.02;vec2 u=v+e*t;vec3 d=P(u)-p;float w=length(d);float k1=(dot(d,n)/max(w,1e-4)-.10-.0015*j)*(1.-smoothstep(.35,1.,w/R));h=k1>h?k1:mix(h,max(k1,0.),.25);}s+=h;e=-e;}}
 float o=1.-clamp((s*.25-.035)*2.,0.,.75),c=1.;
-if(j<60.&&dot(n,surya)>.08){float L=.06+j*.018;for(int l=0;l<8;l++){vec3 q=p+n*(.0012*j+.004)+surya*L*(float(l)+.3+g*.7)*.125;vec2 u=q.xy/(-q.z*tang)*.5+.5;float d=-q.z-J(u);if(d>.0015*j+.004&&d<L*.6){c=float(l)*.1;break;}}c=mix(c,1.,smoothstep(30.,60.,j));}
+if(j<30.&&dot(n,surya)>.08){float L=.05+j*.012;for(int l=0;l<4;l++){vec3 q=p+n*(.0012*j+.004)+surya*L*(float(l)+.3+g*.7)*.25;vec2 u=q.xy/(-q.z*tang)*.5+.5;float d=-q.z-J(u);if(d>.0015*j+.004&&d<L*.6){c=float(l)*.2;break;}}c=mix(c,1.,smoothstep(15.,30.,j));}
 gl_FragColor=vec4(mix(o,1.,smoothstep(70.,200.,j)),c,kemas(j));}`;
-// penghalus menurut kedalaman, sembilan ambil per arah. Kemiringan bidang ikut dihitung supaya tanah landai tidak dianggap tepi
+// penghalus menurut kedalaman, tujuh ambil per arah. Kemiringan bidang ikut dihitung supaya tanah landai tidak dianggap tepi
 const FH = DALAM + `uniform sampler2D asal;uniform vec2 px;
 void main(){vec4 c=texture2D(asal,vU);float j=buka(c.ba);if(j>200.){gl_FragColor=c;return;}float p=buka(texture2D(asal,vU+px).ba)-j,m=j-buka(texture2D(asal,vU-px).ba),g=abs(p)<abs(m)?p:m;vec3 s=vec3(c.rg,1.);
-for(int i=-4;i<=4;i++){if(i==0)continue;vec4 q=texture2D(asal,vU+px*float(i));float w=exp(-abs(buka(q.ba)-j-g*float(i))/(.012*j+.02)-float(i*i)*.07);s+=vec3(q.rg,1.)*w;}gl_FragColor=vec4(s.rg/s.z,c.ba);}`;
+for(int i=-3;i<=3;i++){if(i==0)continue;vec4 q=texture2D(asal,vU+px*float(i));float w=exp(-abs(buka(q.ba)-j-g*float(i))/(.012*j+.02)-float(i*i)*.07);s+=vec3(q.rg,1.)*w;}gl_FragColor=vec4(s.rg/s.z,c.ba);}`;
 
 // Hitungan murni di benang lain (Worker dari Blob), dimulai saat berkas ini dimuat. pakai = fungsi dan angka yang dipakai isi(). Hasilnya diminta lewat ambil(f): langsung kalau sudah ada, kalau belum f dipanggil nanti.
 // Worker ditolak, galat, atau diam 20 detik: dihitung di sini dengan fungsi yang sama, jadi isinya selalu sama
