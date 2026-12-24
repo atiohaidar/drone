@@ -69,10 +69,10 @@ vec3 dataran(vec2 P,vec2 w,float d,float up,float x){float l=log2(max(d*x*(1.+.3
 void lapis(inout vec4 o,vec3 v,float az,float te,float x,float D,float tinggi,int k,float t,float a){float y=eye.y-awan.w+te*D;if(o.a>.995||y<=0.||y>tinggi)return;float u=az+dot(eye.xz,vec2(-v.z,v.x))/D;
  vec4 B=textureLod(bukitT,vec2(u/6.2831853+.5,.5),log2(max(x*652.,1.)));float h=(k==0?B.r:k==1?B.g:B.a)*tinggi,w=D*x*.8;if(y>h+w)return;
  vec4 n=textureLod(awanT,vec2(u*D*.00055,y*.0021-h*.0009),max(log2(D*x*.45),0.));float lk=dot(normalize(vec2(-v.z,v.x)),sunDir.xz),g=.72+.55*(n.g-.35)+.35*(n.b-.5)+lk*(n.r-.5)*.9;
- vec3 b=${vg(RP ? RP.bukit : [.27, .31, .25])}*g*(1.+${RP ? '.35' : '.1'}*lk);t+=(.42+.45*n.r)*exp(-y*.021);vec3 f=mix(udWarna(a,t),${RP ? 'udTipis(a)' : 'kabut*.93'},.62*smoothstep(0.,60.+D*.05,y));o+=vec4(mix(f,b,exp(-t*vec3(.88,1.,1.16))),1.)*smoothstep(-w,w,h-y)*(te<0.?smoothstep(0.,2.*w,y):1.)*(1.-o.a);}
+ vec3 b=${vg(RP ? RP.bukit : [.27, .31, .25])}*g*(1.+${RP ? '.35' : '.1'}*lk);t+=(.10+.16*n.r)*exp(-y*.012);vec3 f=mix(udWarna(a,t),${RP ? 'udTipis(a)' : 'kabut*.93'},.62*smoothstep(0.,60.+D*.05,y));o+=vec4(mix(f,b,exp(-t*vec3(.88,1.,1.16))),1.)*smoothstep(-w,w,h-y)*(te<0.?smoothstep(0.,2.*w,y):1.)*(1.-o.a);}
 vec4 latarDi(vec3 v,float x){float hl=length(v.xz),te=v.y/max(hl,.001);vec4 o=vec4(0.);if(te<.15){float a=udHadap(v),az=atan(v.x,-v.z),k=min(1.,sqrt(haze/.00055)),up=max(eye.y-awan.w,1.);vec3 w=v/max(hl,.001),j=vec3(.62,.62,.86)+vec3(.75,.75,.4)*textureLod(bukitT,vec2(az/6.2831853+.3,.5),6.).gbr;
  lapis(o,w,az,te,x,2400.*j.z,165.,2,.8*k,a);lapis(o,w,az,te,x,5200.*j.y,480.,1,1.35*k,a);lapis(o,w,az,te,x,11000.*j.x,1500.,0,2.05*k,a);
- if(te<0.&&o.a<.995){float d=up/max(-te,2e-4);vec2 P=eye.xz+w.xz*d;float t=d*haze*.8+.2+(.45+.16*sin(P.x*.0021+1.7*sin(P.y*.0013)))*smoothstep(1300.,3200.,d);vec3 g=dataran(P,w.xz,d,up,x);
+ if(te<0.&&o.a<.995){float d=up/max(-te,2e-4);vec2 P=eye.xz+w.xz*d;float t=min(d,3000.)*haze*.5+.08+.08*sin(P.x*.0021+1.7*sin(P.y*.0013))*smoothstep(1300.,3200.,d);vec3 g=dataran(P,w.xz,d,up,x);
   o+=vec4(mix(udWarna(a,t),g,exp(-t*vec3(.88,1.,1.16))),1.)*(1.-o.a);}}return o;}
 vec3 latar(vec3 v,float x){vec4 o=latarDi(v,x);return o.a>.995?o.rgb:o.rgb+langit(v)*(1.-o.a);}
 `;
