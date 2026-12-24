@@ -215,9 +215,12 @@ export class DjiBridge extends EventEmitter {
             // Parse button presses
             // Byte 28 is the C/N/S switch (0x10 = N), byte 29 the buttons, readable in every mode
             const buttons = data[29];
-            this.state.btn_fn = (buttons & 0x60) === 0x60 ? 1 : 0;
-            this.state.btn_photo = (buttons & 0x80) === 0x80 ? 1 : 0;
-            this.state.btn_rtbh = (buttons & 0x04) === 0x04 ? 1 : 0;
+            // Recorded from the owner's controller: 0x20 = photo, 0x40 = record (reported as btn_fn).
+            // Pressing RTH gives 0x80 and then a separate 0x01; only 0x80 is used so one press counts once.
+            // 0x04 is the older RC-N1 mapping.
+            this.state.btn_fn = (buttons & 0x40) === 0x40 ? 1 : 0;
+            this.state.btn_photo = (buttons & 0x60) === 0x20 ? 1 : 0;
+            this.state.btn_rtbh = (buttons & 0x84) !== 0 ? 1 : 0;
             this.state.btn_pause = (buttons & 0x02) === 0x02 ? 1 : 0;
 
             const raw = data.subarray(26, 34).toString('hex');
