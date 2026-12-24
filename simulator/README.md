@@ -22,6 +22,7 @@ Stik kiri naik turun dan putar, stik kanan maju mundur dan geser, roda = arah ka
 - `kendali.js`: fisika dan masukan, angkanya disetel dari catatan laju Mavic Mini asli dan dari rekaman jempol di remote. Dari stik ke drone ada jeda 0,1 detik seperti aslinya: drone miring dulu, baru melaju.
 - `misi.js`: permainan (alas lepas landas, baterai, daftar foto, lomba gerbang, tombol layar).
 - `pemain.js`: sudut pandang pemain di tanah, remote dengan HP yang menampilkan kamera drone (gambarnya terlambat sekitar 0,2 detik, seperti siaran aslinya), dan sosok pilot sederhana.
+- `mutu.js`: layar awal. Perangkat dites sekitar 1 detik, lalu pengguna memilih Ringan, Sedang, Tinggi, atau Ultra sebelum dunia dimuat. Dilewati lewat alamat: `?grafik=tinggi`.
 - `suasana.js`: waktu dan cuaca. Pilih di menu, atau lewat alamat: `?suasana=siang`, `sore`, atau `asli` (berkabut).
 - `orang.js`: hewan sawah dan benda garapan (kerbau, bebek, kuntul, jerami, bendera). Sosok manusia ada di kodenya, tetapi dimatikan.
 - `suara.js`: suara baling-baling dan kereta, dibuat dari hasil ukur rekaman.

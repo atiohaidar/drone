@@ -6,8 +6,8 @@ const B = BABYLON, jepit = (x, a, b) => x < a ? a : x > b ? b : x, halus = (a, b
 // penataan warna per suasana. ukur: batas terang yang dibiarkan [gelap, terang], angkat paling banyak, redup paling banyak. gain: kekuatan per warna lewat bahu lembut 1-(1-c)^gain. kontras, angkat (ujung gelap), jenuh, teduh dan terang: rona nada gelap dan nada terang.
 // berkas: sorot menembus sela, silau: lingkar cahaya matahari. asap: [sisi teduh, sisi terang], kabut: tebal kabut lembah
 const NAMA = (window.Suasana || {}).nama || 'asli', GAYA = {
-  siang: { ukur: [.42, .62, .44, .16], gain: [1.12, 1.10, 1.08], kontras: .52, angkat: [.034, .038, .046], jenuh: 1.24, teduh: [-.010, .000, .020], terang: [.024, .012, -.014], berkas: .10, silau: .13, warna: [1, .985, .945], asap: [[.74, .79, .85], [.97, .97, .96]], kabut: .20 },
-  sore: { ukur: [.38, .58, .44, .14], gain: [1.12, 1.09, 1.14], kontras: .44, angkat: [.048, .046, .064], jenuh: 1.20, teduh: [.004, -.006, .034], terang: [.034, .004, -.022], berkas: .30, silau: .18, warna: [1, .78, .50], asap: [[.66, .58, .60], [1, .86, .70]], kabut: .28 },
+  siang: { ukur: [.42, .60, .40, .18], gain: [1.05, 1.05, 1.05], kontras: .34, angkat: [.030, .032, .036], jenuh: .94, teduh: [-.003, .000, .006], terang: [.008, .004, -.005], berkas: .08, silau: .13, warna: [1, .985, .945], asap: [[.74, .79, .85], [.97, .97, .96]], kabut: .20 },
+  sore: { ukur: [.38, .57, .42, .16], gain: [1.05, 1.05, 1.05], kontras: .32, angkat: [.034, .034, .040], jenuh: .95, teduh: [-.002, .000, .008], terang: [.012, .004, -.008], berkas: .22, silau: .15, warna: [1, .87, .68], asap: [[.64, .62, .63], [.98, .90, .80]], kabut: .28 },
   asli: { ukur: [.40, .66, .24, .26], berkas: 0, silau: .13, warna: [1, .985, .945], asap: [[.76, .80, .84], [.93, .94, .95]], kabut: .22 } }, G = GAYA[NAMA] || GAYA.siang, v3 = a => `vec3(${a.map(v => v.toFixed(4)).join(',')})`;
 
 // ---------- lensa ----------

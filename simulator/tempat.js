@@ -2,7 +2,7 @@
 // Hanya dimuat kalau alamat dimulai #tempat (lihat index.html), setelah sawah.js dan sebelum main.js, lalu menimpa fungsi dunia lama. Satu nama global: Tempat.
 // Cara memakai dan mengukur: referensi/riset/pasang/CARA.md. Format paket: alat/paket.py.
 window.Tempat = (() => {
-  const DASAR = 'aset/peta/', MODUL = 'aset/modul/', LUAS = SIZE, TENGAH = HALF, BATAS = 17, RES_MIN = .7;   // BATAS = waktu bingkai yang masih dianggap lancar (ms)
+  const MU = () => window.Mutu ? Mutu.p : { anak: 2, tanah: 1, bayang: 4096, jauh: 1 }, DASAR = 'aset/peta/', MODUL = 'aset/modul/', LUAS = SIZE, TENGAH = HALF, BATAS = 17, RES_MIN = .7;   // BATAS = waktu bingkai yang masih dianggap lancar (ms)
   const API = { masalah: [], udara: null, paket: null, modul: {}, bagian: {}, siap: null }, kosong = new Float32Array(HN * HN);
   let T = null, Rl = null, Bg = null, Tn = null, K = null, Dr = null, C = null, Ls = null, Su = null, Pm = null, Ms = null, Og = null, mainScene = null, siapOk; API.siap = new Promise(ok => siapOk = ok);
   const catat = (nama, e) => { const t = nama + ': ' + (e && e.message || e); if (!API.masalah.includes(t)) { API.masalah.push(t); console.warn('[tempat]', t); } };
@@ -190,7 +190,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     mainScene = scene; scene.autoClear = true; scene.clearColor = new BABYLON.Color4(...API.udara.kabut, 1);   // alfa kanvas harus 1: tepi daun tidak menulis alfa dan langit digambar terakhir
     scene.getEngine().onEffectErrorObservable.add(e => catat('shader', String(e.errors).slice(0, 300)));
     tex.leaf = noiseTex(scene); const J = API.paket, bar = p => { $('lp').style.width = p * 100 + '%'; }, M = API.modul; bar(.3);
-    T = M.tanah = await blok('tanah', () => ada('Tanah', 'tanah.js').pasang(scene, { dasar: DASAR, mutu: 1 })) || await blok('tanahDarurat', () => tanahDarurat(scene, J));
+    T = M.tanah = await blok('tanah', () => ada('Tanah', 'tanah.js').pasang(scene, { dasar: DASAR, mutu: MU().tanah })) || await blok('tanahDarurat', () => tanahDarurat(scene, J));
     if (T) { T.atur(cahaya()); perbaruan.push(['tanah', (E, t) => T.perbarui(E, t)]); } bar(.55);
     susunRintangan(J); const tinggi = T ? T.tinggi : groundAt;
     Rl = M.rel = await blok('rel', () => { const R = ada('Rel', 'rel.js'), q = J.jalur.filter(j => j.jenis === 'rel'), L = p => Math.max(Math.abs(p[0]), Math.abs(p[2])) > TENGAH - 15 ? 1 : 0; M.jalurRel = q.map(j => R.jalur(j.titik, { tinggi })); const sawah = T && T.kelas ? (x, z) => T.kelas(x, z) === 1 : null; return R.bangun(scene, M.jalurRel, { tinggi, sawah, ...cahaya(), ujung: q.map(j => [L(j.titik[0]), L(j.titik[j.titik.length - 1])]) }); });
@@ -214,7 +214,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
   // bayangan dan gelap sentuh: dipanggang sekali di sini, sesudah semua benda diam ada. Gagal = semua tetap terang seperti tanpa cahaya.js
   async function pasangCahaya(scene) {
     if (!window.Cahaya) return; const kecil = engine.getCaps().maxTextureSize < 8192 || (navigator.deviceMemory || 8) < 4;
-    C = API.modul.cahaya = await blok('cahaya', () => Cahaya.pasang(scene, { sunDir: API.udara.sunDir, ukuran: kecil ? 2048 : 4096, arah: 24, tanah: T ? T.tinggi : null })); if (!C) return;
+    C = API.modul.cahaya = await blok('cahaya', () => Cahaya.pasang(scene, { sunDir: API.udara.sunDir, ukuran: kecil ? 2048 : Math.min(MU().bayang, engine.getCaps().maxTextureSize), arah: 24, tanah: T ? T.tinggi : null })); if (!C) return;
     const ikat = (n, b) => { for (const m of [].concat(b || []).flat()) if (m && m.setTexture && m.options) try { C.ikat(m); } catch (e) { catat('cahaya ' + n, e); } }, M = API.modul;
     ikat('orang', Og && [Og.bahan, Og.bahanB]);
     ikat('tanah', T && T.bahan); ikat('rel', Rl && Rl.bahan); ikat('bangunan', Bg && [Bg.bahan, Bg.bahanLain]); ikat('kereta', M.kereta && M.kereta.bahan && (Array.isArray(M.kereta.bahan) ? M.kereta.bahan : Object.values(M.kereta.bahan)));
@@ -288,7 +288,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
 
   // tanah pengganti kalau tanah.js tidak ada: satu kisi 256 dengan foto, supaya dunia tetap bisa diterbangi
   async function tanahDarurat(scene, J) {
-    const foto = await createImageBitmap(await (await fetch(DASAR + 'tanah.jpg')).blob()), k = document.createElement('canvas'); k.width = k.height = 1024; k.getContext('2d').drawImage(foto, 0, 0, 1024, 1024); const S = BABYLON.Effect.ShadersStore, n = 256, p = [], ix = [], t = new BABYLON.Texture(DASAR + 'tanah.jpg', scene, false, false);
+    const foto = await createImageBitmap(await (await fetch(DASAR + 'tanah.webp')).blob()), k = document.createElement('canvas'); k.width = k.height = 1024; k.getContext('2d').drawImage(foto, 0, 0, 1024, 1024); const S = BABYLON.Effect.ShadersStore, n = 256, p = [], ix = [], t = new BABYLON.Texture(DASAR + 'tanah.jpg', scene, false, false);
     const tinggi = (x, z) => halusLama(World.h, cermin(x), cermin(z)), W = i => (i / n - .5) * LUAS * 3; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) p.push(W(i), tinggi(W(i), W(j)), W(j)); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; ix.push(a, a + 1, a + n + 2, a, a + n + 2, a + n + 1); } t.wrapU = t.wrapV = 2;
     S.tanahDaruratVertexShader = 'precision highp float;attribute vec3 position;uniform mat4 viewProjection;varying vec3 vP;void main(){vP=position;gl_Position=viewProjection*vec4(position,1.);}'; S.tanahDaruratFragmentShader = 'precision highp float;varying vec3 vP;uniform vec3 eye,kabut;uniform float haze,fogD,fogK;uniform sampler2D foto;void main(){float d=length(vP-eye);gl_FragColor=vec4(mix(kabut,texture2D(foto,vP.xz/960.+.5).rgb,exp(-d*(haze+fogD*exp(-fogK*max(vP.y,0.))))),1.);}';
     const b = new BABYLON.ShaderMaterial('tanahDarurat', scene, 'tanahDarurat', { attributes: ['position'], uniforms: ['viewProjection', 'eye', 'kabut', 'haze', 'fogD', 'fogK'], samplers: ['foto'] }), m = new BABYLON.Mesh('tanahDarurat', scene), d = new BABYLON.VertexData(); b.backFaceCulling = false; b.setTexture('foto', t); d.positions = p; d.indices = ix; d.applyToMesh(m); m.material = b; scene.autoClear = true;
@@ -305,30 +305,29 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
 
   // ---------- pengatur kelancaran ----------
   // Turun: rata-rata 2 detik di atas BATAS (dua tingkat kalau berat sekali; satu hentakan dihitung paling banyak 50 ms). Naik: longgar selama "sabar" detik. Kalau setelah naik ternyata berat lagi, sabar digandakan, jadi tidak bolak-balik
-  // Tiap anak tangga: [mutu tanaman, resolusi, mutu lensa (1 penuh, .4 ringan, 0 mati)]
-  const TANGGA = [[1, 1, 1], [.85, 1, 1], [.7, 1, .4], [.55, 1, .4], [.4, 1, .4], [.25, 1, .4], [.25, .92, .4], [.25, .84, .4], [.25, .77, 0], [.25, RES_MIN, 0], [0, RES_MIN, 0]];
-  const Q = { tingkat: 0, kunci: false, jumlah: 0, n: 0, lega: 0, sabar: 10, naik: -1e9, lalu: 0, diam: 0, mutu: 1, lensa: 1, rata: 0, gpu: null }; let kueri = null, kuExt, kuTunggu = false, kuHitung = 0; API.lancar = Q;
+  // Batas atasnya menurut pilihan pengguna (mutu.js): Ultra dua anak di atas Tinggi, Sedang dan Ringan mulai lebih rendah. Tiap anak tangga: [mutu tanaman (2 = Ultra), resolusi, mutu lensa (1 penuh, .4 ringan, 0 mati)]
+  const TANGGA = [[2, 1.25, 1], [2, 1, 1], [1, 1, 1], [.85, 1, 1], [.7, 1, .4], [.55, 1, .4], [.4, 1, .4], [.25, 1, .4], [.25, .92, .4], [.25, .84, .4], [.25, .77, 0], [.25, RES_MIN, 0], [0, RES_MIN, 0]];
+  let atas = 2; const Q = { tingkat: atas, kunci: false, jumlah: 0, n: 0, lega: 0, sabar: 10, naik: -1e9, lalu: 0, diam: 0, mutu: 1, lensa: 1, rata: 0, gpu: null }; let kueri = null, kuExt, kuTunggu = false, kuHitung = 0; API.lancar = Q;
   function terapkan(m, s, l = m >= .75 ? 1 : m > .2 ? .4 : 0) { if (Ls && Ls.mutu && l !== Q.lensa) try { Ls.mutu(l); } catch (e) { catat('lensa', e); } Q.lensa = l; if (Tn && Tn.mutu && m !== Q.mutu) try { Tn.mutu(m); } catch (e) { catat('tanaman', e); } if (Og && m !== Q.mutu) Og.mutu(m); Q.mutu = m; if (s !== res) { res = s; scaling(); } Q.jumlah = Q.n = 0; Q.diam = performance.now() + 700; }
   const pindah = k => { Q.tingkat = k; terapkan(...TANGGA[k]); Q.lega = 0; };
   function jaga() {
     const t = performance.now(), ms = t - Q.lalu; Q.lalu = t; if (Q.kunci || document.hidden || ms > 400 || t < Q.diam) { if (ms > 400) Q.jumlah = Q.n = 0; return; }
     ukurGpu(); Q.jumlah += Math.min(ms, 50); Q.n++; if (Q.jumlah < 2000) return; const a = Q.rata = Q.jumlah / Q.n; Q.jumlah = Q.n = 0;
     if (a > BATAS) { if (t - Q.naik < 15000) Q.sabar = Math.min(300, Q.sabar * 2); if (Q.tingkat < TANGGA.length - 1) pindah(Math.min(TANGGA.length - 1, Q.tingkat + (a > 25 ? 2 : 1))); Q.lega = 0; }
-    else if (Q.tingkat && (Q.lega += 2) >= Q.sabar && (Q.gpu == null || Q.gpu < 12.5)) { pindah(Q.tingkat - 1); Q.naik = t; }
+    else if (Q.tingkat > atas && (Q.lega += 2) >= Q.sabar && (Q.gpu == null || Q.gpu < 12.5)) { pindah(Q.tingkat - 1); Q.naik = t; }
   }
   function ukurGpu() {                                               // satu contoh waktu GPU tiap 30 bingkai, tanpa menunggu hasilnya
     const g = engine._gl; if (kuExt === undefined) { kuExt = g.getExtension('EXT_disjoint_timer_query_webgl2'); if (kuExt) { kueri = g.createQuery(); mainScene.onAfterRenderObservable.add(() => { if (kuTunggu === 1) { g.endQuery(kuExt.TIME_ELAPSED_EXT); kuTunggu = 2; } }); } } if (!kuExt) return;
     if (kuTunggu === 2) { if (g.getQueryParameter(kueri, g.QUERY_RESULT_AVAILABLE)) { if (!g.getParameter(kuExt.GPU_DISJOINT_EXT)) { const v = g.getQueryParameter(kueri, g.QUERY_RESULT) / 1e6; Q.gpu = Q.gpu == null ? v : Q.gpu * .7 + v * .3; } kuTunggu = false; } } else if (!kuTunggu && ++kuHitung % 30 === 0) { g.beginQuery(kuExt.TIME_ELAPSED_EXT, kueri); kuTunggu = 1; }
   }
-  function kunciMutu(m, skala = 1) { if (m == null) { Q.kunci = false; Q.sabar = 10; pindah(0); return; } Q.kunci = true; terapkan(m, skala); }   // kunciMutu() tanpa isi = otomatis lagi
+  function kunciMutu(m, skala = 1) { if (m == null) { Q.kunci = false; Q.sabar = 10; pindah(atas); return; } Q.kunci = true; terapkan(m, skala); }   // kunciMutu() tanpa isi = otomatis lagi
   API.kunciMutu = kunciMutu;
-  // pilihan di layar menu, diingat peramban. Otomatis = turun naik sendiri menurut laju gambar
-  const PILIHAN = { otomatis: ['Otomatis'], tinggi: ['Tinggi', 1, 1], ringan: ['Ringan', .4, .84] }; let tombolMutu = [];
-  API.pilihMutu = n => { const p = PILIHAN[n] || PILIHAN[n = 'otomatis']; kunciMutu(p[1], p[2]); for (const b of tombolMutu) b.setAttribute('aria-pressed', b.dataset.mutu === n); try { localStorage.setItem('drone-mutu', n); } catch { } return n; };
+  // pilihan di layar menu, diingat peramban (kunci yang sama dengan layar awal). Yang dipakai sekali saat memuat (tekstur tanah, peta bayangan) baru ikut di kunjungan berikutnya
+  let tombolMutu = [];
+  API.pilihMutu = n => { if (!window.Mutu) return; if (!Mutu.pilihan[n]) n = 'tinggi'; Mutu.pakai(n); atas = Mutu.p.anak; kunciMutu(); scaling(); for (const b of tombolMutu) b.setAttribute('aria-pressed', b.dataset.mutu === n); Mutu.ingat(n); return n; };
   function pasangPilihanMutu() {
-    const p = document.createElement('div'), s = document.createElement('style'); p.className = 'mutu'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Mutu gambar'); p.append('Mutu gambar'); s.textContent = '#menu .mutu{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 14px;font-size:14px}#menu .mutu button{padding:7px 12px;border:1px solid currentColor;border-radius:6px;background:none;color:inherit;font:inherit;opacity:.7;cursor:pointer}#menu .mutu button[aria-pressed=true]{opacity:1;font-weight:700}'; document.head.append(s);
-    tombolMutu = Object.keys(PILIHAN).map(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = PILIHAN[n][0]; b.dataset.mutu = n; b.setAttribute('aria-pressed', n === 'otomatis'); b.addEventListener('click', () => API.pilihMutu(n)); p.append(b); return b; }); document.querySelector('#menu .ctl').after(p);
-    let n = null; try { n = localStorage.getItem('drone-mutu'); } catch { } if (n && n !== 'otomatis' && !TEST.shot) API.pilihMutu(n);
+    if (!window.Mutu) return; pindah(atas = MU().anak); const p = document.createElement('div'), k = document.createElement('div'); p.className = 'suasana mutu'; k.className = 'pilih'; k.setAttribute('role', 'group'); k.setAttribute('aria-label', 'Mutu grafik'); p.append('Grafik', k);
+    tombolMutu = Object.keys(Mutu.pilihan).map(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = Mutu.pilihan[n].judul; b.dataset.mutu = n; b.setAttribute('aria-pressed', n === Mutu.nama); b.addEventListener('click', () => API.pilihMutu(n)); k.append(b); return b; }); document.querySelector('#menu .ctl').before(p);
   }
 
   // ---------- kamera asli rekaman ----------

@@ -4,8 +4,8 @@
 window.Suasana = (() => {
   const n3 = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
   const D = {
-    siang: { judul: 'Siang cerah', arah: n3([.622, .750, -.225]), matahari: [1.04, .91, .73], langit: [.35, .43, .55], pantul: [.23, .21, .155], kabut: [.71, .81, .91], haze: .00050, fogD: .00022, fogK: .022 },
-    sore: { judul: 'Sore keemasan', arah: n3([-.905, .285, -.325]), matahari: [2.25, 1.50, .80], langit: [.42, .47, .66], pantul: [.31, .27, .24], kabut: [.90, .77, .68], haze: .00070, fogD: .00030, fogK: .022 },
+    siang: { judul: 'Siang cerah', arah: n3([.622, .750, -.225]), matahari: [1.02, .93, .81], langit: [.37, .43, .51], pantul: [.21, .20, .165], kabut: [.76, .82, .875], haze: .00050, fogD: .00022, fogK: .022 },
+    sore: { judul: 'Sore keemasan', arah: n3([-.905, .285, -.325]), matahari: [2.02, 1.55, 1.08], langit: [.43, .48, .58], pantul: [.29, .27, .24], kabut: [.86, .80, .74], haze: .00070, fogD: .00030, fogK: .022 },
     asli: { judul: 'Berkabut, seperti rekaman', arah: n3([.622, .750, -.225]), matahari: [.880, .787, .707], langit: [.34, .41, .47], pantul: [.135, .122, .105], kabut: [.78, .81, .84], haze: .00085, fogD: .0001, fogK: .03 }
   };
   let n = null; try { n = new URLSearchParams(location.search).get('suasana') || localStorage.getItem('drone-suasana'); } catch (e) { }

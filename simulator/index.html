@@ -95,12 +95,15 @@ b{font-weight:600}.n{font-variant-numeric:tabular-nums}
 </div>
 <nav id="proto" aria-label="Pilih opsi"><button data-o="1">1 Diorama</button><button data-o="2">2 Lembah pagi</button><button data-o="3">3 Sinematik sore</button><button data-a="menu">Menu awal</button><button data-a="touch">Joystick</button><span id="perf" class="n"></span></nav>
 <div id="load"><b>Menyiapkan lembah</b><i><i id="lp"></i></i></div>
+<script src="mutu.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"></script>
 <script src="world.js"></script><script src="sawah.js"></script>
 <script>{ // dunia tempat asli (tempat.js) dimuat kalau alamat tanpa #opsi-. Sekarang bawaan; opsi lama tetap lewat #opsi-1, 2, 3
 const TEMPAT_BAWAAN = true, tempat = () => /^#tempat/.test(location.hash) || TEMPAT_BAWAAN && !/^#opsi-/.test(location.hash), aktif = tempat();
 addEventListener('hashchange', () => { if (tempat() !== aktif) location.reload(); });
 document.documentElement.classList.toggle('tempat', aktif);
+// berkas gambar dan peta diminta sekarang juga, berbarengan. Modul memintanya lagi satu per satu nanti dan langsung dapat dari simpanan peramban
+if (aktif) for (const f of ['peta/peta.json', 'peta/tinggi.bin', 'peta/tanah.webp', 'peta/kelas.png', 'peta/petak.png', 'modul/atlas.jpg', 'modul/atlas-tanaman2.webp', 'modul/kereta-lok.jpg', 'modul/kereta-gerbong.jpg', 'modul/drone.json', 'modul/drone.bin']) fetch('aset/' + f).then(r => r.arrayBuffer()).catch(() => { });
 if (aktif) for (const s of ['suasana.js', 'cahaya.js', 'lensa.js', 'suara.js', 'aset/modul/kereta.js', 'aset/modul/bangunan.js', 'aset/modul/tanaman.js', 'tanah.js', 'rel.js', 'kendali.js', 'remote.js', 'drone.js', 'pemain.js', 'misi.js', 'orang.js', 'tempat.js']) document.write('<script src="' + s + '"><\/script>');
 }</script>
 <script src="main.js"></script>
