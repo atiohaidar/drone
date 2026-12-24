@@ -2,7 +2,7 @@
 // Hanya dimuat kalau alamat dimulai #tempat (lihat index.html), setelah sawah.js dan sebelum main.js, lalu menimpa fungsi dunia lama. Satu nama global: Tempat.
 // Cara memakai dan mengukur: referensi/riset/pasang/CARA.md. Format paket: alat/paket.py.
 window.Tempat = (() => {
-  const MU = () => window.Mutu ? Mutu.p : { anak: 2, tanah: 1, bayang: 4096, jauh: 1 }, DASAR = 'aset/peta/', MODUL = 'aset/modul/', LUAS = SIZE, TENGAH = HALF, BATAS = 17, RES_MIN = .55;   // BATAS = waktu bingkai yang masih dianggap lancar (ms)
+  const MU = () => window.Mutu ? Mutu.p : { anak: 2, tanah: 1, bayang: 4096, dekat: 2048, jauh: 1 }, DASAR = 'aset/peta/', MODUL = 'aset/modul/', LUAS = SIZE, TENGAH = HALF, BATAS = 17, RES_MIN = .55;   // BATAS = waktu bingkai yang masih dianggap lancar (ms)
   const API = { masalah: [], udara: null, paket: null, modul: {}, bagian: {}, siap: null }, kosong = new Float32Array(HN * HN);
   let T = null, Rl = null, Bg = null, Tn = null, K = null, Dr = null, C = null, Ls = null, Su = null, Pm = null, Ms = null, Og = null, mainScene = null, siapOk; API.siap = new Promise(ok => siapOk = ok);
   const catat = (nama, e) => { const t = nama + ': ' + (e && e.message || e); if (!API.masalah.includes(t)) { API.masalah.push(t); console.warn('[tempat]', t); } };
@@ -215,12 +215,13 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
   // bayangan dan gelap sentuh: dipanggang sekali di sini, sesudah semua benda diam ada. Gagal = semua tetap terang seperti tanpa cahaya.js
   async function pasangCahaya(scene) {
     if (!window.Cahaya) return; const kecil = engine.getCaps().maxTextureSize < 8192 || (navigator.deviceMemory || 8) < 4;
-    C = API.modul.cahaya = await blok('cahaya', () => Cahaya.pasang(scene, { sunDir: API.udara.sunDir, ukuran: kecil ? 2048 : Math.min(MU().bayang, engine.getCaps().maxTextureSize), arah: 24, tanah: T ? T.tinggi : null })); if (!C) return;
+    C = API.modul.cahaya = await blok('cahaya', () => Cahaya.pasang(scene, { sunDir: API.udara.sunDir, ukuran: kecil ? 2048 : Math.min(MU().bayang, engine.getCaps().maxTextureSize), arah: 24, dekat: kecil ? 0 : MU().dekat || 0, tanah: T ? T.tinggi : null })); if (!C) return;
     const ikat = (n, b) => { for (const m of [].concat(b || []).flat()) if (m && m.setTexture && m.options) try { C.ikat(m); } catch (e) { catat('cahaya ' + n, e); } }, M = API.modul;
     ikat('orang', Og && [Og.bahan, Og.bahanB]);
     ikat('tanah', T && T.bahan); ikat('rel', Rl && Rl.bahan); ikat('bangunan', Bg && [Bg.bahan, Bg.bahanLain]); ikat('kereta', M.kereta && M.kereta.bahan && (Array.isArray(M.kereta.bahan) ? M.kereta.bahan : Object.values(M.kereta.bahan)));
     if (Tn) await blok('cahaya', () => { if (Tn.ikat) Tn.ikat(C); else { ikat('tanaman', ['inti', 'jauh', 'kartu'].map(k => Tn.material[k])); Tn.sembunyi('bayang'); } });
     await blok('cahaya', () => C.panggang([], [Bg && Bg.mesh && Cahaya.kait.bangunan(Bg, cam), Tn && Tn.mesh && Cahaya.kait.tanaman(Tn, cam)].filter(Boolean)));
+    perbaruan.unshift(['cahaya', () => C.perbarui(cam)]);            // petak bayangan dekat; paling dulu, karena daftar pohon dipinjam sebentar lalu disusun ulang oleh 'tanaman' di bingkai yang sama
   }
   // suara drone, angin, dan kereta. Baru berbunyi setelah pengguna menekan sesuatu. Galat = simulator jalan tanpa suara
   function pasangSuara() {
