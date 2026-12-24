@@ -91,7 +91,7 @@ function pasang(scene, kamera, o = {}) {
   }
   // kotoran lensa: bintik dan usapan kabur, dibuat dari kode. Hanya tampak saat menghadap matahari
   function buatKotor() {
-    const n = 256, m = 144, k = document.createElement('canvas'); k.width = n; k.height = m; const g = k.getContext('2d'); let a = 7; const r = () => (a = a * 16807 % 2147483647) / 2147483647; g.fillStyle = '#000'; g.fillRect(0, 0, n, m); g.globalCompositeOperation = 'lighter';
+    const n = 256, m = 144, k = document.createElement('canvas'); k.width = n; k.height = m; const g = k.getContext('2d', { willReadFrequently: true }); let a = 7; const r = () => (a = a * 16807 % 2147483647) / 2147483647; g.fillStyle = '#000'; g.fillRect(0, 0, n, m); g.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 46; i++) { const x = r() * n, y = r() * m, R = 1.5 + r() ** 3 * 13, v = .05 + r() * .16, q = g.createRadialGradient(x, y, 0, x, y, R); q.addColorStop(0, `rgba(255,255,255,${v})`); q.addColorStop(.7, `rgba(255,255,255,${v * .7})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); }
     g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = r() * n, y = r() * m, s = r() * 6.3, l = 14 + r() * 40; g.strokeStyle = `rgba(255,255,255,${.02 + r() * .035})`; g.lineWidth = 3 + r() * 7; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(s) * l, y + Math.sin(s) * l, x + Math.cos(s + .5) * l * 1.8, y + Math.sin(s + .5) * l * 1.8); g.stroke(); }
     const d = new Uint8Array(g.getImageData(0, 0, n, m).data.buffer); return eng.createRawTexture(d, n, m, Cn.TEXTUREFORMAT_RGBA, false, false, Cn.TEXTURE_BILINEAR_SAMPLINGMODE);

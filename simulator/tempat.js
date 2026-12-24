@@ -2,7 +2,7 @@
 // Hanya dimuat kalau alamat dimulai #tempat (lihat index.html), setelah sawah.js dan sebelum main.js, lalu menimpa fungsi dunia lama. Satu nama global: Tempat.
 // Cara memakai dan mengukur: referensi/riset/pasang/CARA.md. Format paket: alat/paket.py.
 window.Tempat = (() => {
-  const MU = () => window.Mutu ? Mutu.p : { anak: 2, tanah: 1, bayang: 4096, jauh: 1 }, DASAR = 'aset/peta/', MODUL = 'aset/modul/', LUAS = SIZE, TENGAH = HALF, BATAS = 17, RES_MIN = .7;   // BATAS = waktu bingkai yang masih dianggap lancar (ms)
+  const MU = () => window.Mutu ? Mutu.p : { anak: 2, tanah: 1, bayang: 4096, jauh: 1 }, DASAR = 'aset/peta/', MODUL = 'aset/modul/', LUAS = SIZE, TENGAH = HALF, BATAS = 17, RES_MIN = .55;   // BATAS = waktu bingkai yang masih dianggap lancar (ms)
   const API = { masalah: [], udara: null, paket: null, modul: {}, bagian: {}, siap: null }, kosong = new Float32Array(HN * HN);
   let T = null, Rl = null, Bg = null, Tn = null, K = null, Dr = null, C = null, Ls = null, Su = null, Pm = null, Ms = null, Og = null, mainScene = null, siapOk; API.siap = new Promise(ok => siapOk = ok);
   const catat = (nama, e) => { const t = nama + ': ' + (e && e.message || e); if (!API.masalah.includes(t)) { API.masalah.push(t); console.warn('[tempat]', t); } };
@@ -306,14 +306,15 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
   // ---------- pengatur kelancaran ----------
   // Turun: rata-rata 2 detik di atas BATAS (dua tingkat kalau berat sekali; satu hentakan dihitung paling banyak 50 ms). Naik: longgar selama "sabar" detik. Kalau setelah naik ternyata berat lagi, sabar digandakan, jadi tidak bolak-balik
   // Batas atasnya menurut pilihan pengguna (mutu.js): Ultra dua anak di atas Tinggi, Sedang dan Ringan mulai lebih rendah. Tiap anak tangga: [mutu tanaman (2 = Ultra), resolusi, mutu lensa (1 penuh, .4 ringan, 0 mati)]
-  const TANGGA = [[2, 1.25, 1], [2, 1, 1], [1, 1, 1], [.85, 1, 1], [.7, 1, .4], [.55, 1, .4], [.4, 1, .4], [.25, 1, .4], [.25, .92, .4], [.25, .84, .4], [.25, .77, 0], [.25, RES_MIN, 0], [0, RES_MIN, 0]];
+  // Urutannya menurut hasil ukur di Radeon 680M: resolusi paling berpengaruh, rumput dan lensa hampir tidak, jadi lensa dipertahankan selama mungkin
+  const TANGGA = [[2, 1.25, 1], [2, 1, 1], [1, 1, 1], [1, .92, 1], [.85, .85, 1], [.7, .79, 1], [.55, .74, 1], [.4, .7, .4], [.25, .7, .4], [.25, .62, 0], [0, RES_MIN, 0]];
   let atas = 2; const Q = { tingkat: atas, kunci: false, jumlah: 0, n: 0, lega: 0, sabar: 10, naik: -1e9, lalu: 0, diam: 0, mutu: 1, lensa: 1, rata: 0, gpu: null }; let kueri = null, kuExt, kuTunggu = false, kuHitung = 0; API.lancar = Q;
   function terapkan(m, s, l = m >= .75 ? 1 : m > .2 ? .4 : 0) { if (Ls && Ls.mutu && l !== Q.lensa) try { Ls.mutu(l); } catch (e) { catat('lensa', e); } Q.lensa = l; if (Tn && Tn.mutu && m !== Q.mutu) try { Tn.mutu(m); } catch (e) { catat('tanaman', e); } if (Og && m !== Q.mutu) Og.mutu(m); Q.mutu = m; if (s !== res) { res = s; scaling(); } Q.jumlah = Q.n = 0; Q.diam = performance.now() + 700; }
   const pindah = k => { Q.tingkat = k; terapkan(...TANGGA[k]); Q.lega = 0; };
   function jaga() {
     const t = performance.now(), ms = t - Q.lalu; Q.lalu = t; if (Q.kunci || document.hidden || ms > 400 || t < Q.diam) { if (ms > 400) Q.jumlah = Q.n = 0; return; }
     ukurGpu(); Q.jumlah += Math.min(ms, 50); Q.n++; if (Q.jumlah < 2000) return; const a = Q.rata = Q.jumlah / Q.n; Q.jumlah = Q.n = 0;
-    if (a > BATAS) { if (t - Q.naik < 15000) Q.sabar = Math.min(300, Q.sabar * 2); if (Q.tingkat < TANGGA.length - 1) pindah(Math.min(TANGGA.length - 1, Q.tingkat + (a > 25 ? 2 : 1))); Q.lega = 0; }
+    if (a > BATAS + 2.2 || a > BATAS && (Q.gpu == null || Q.gpu > 15)) { if (t - Q.naik < 15000) Q.sabar = Math.min(300, Q.sabar * 2); if (Q.tingkat < TANGGA.length - 1) pindah(Math.min(TANGGA.length - 1, Q.tingkat + (a > 25 ? 2 : 1))); Q.lega = 0; }
     else if (Q.tingkat > atas && (Q.lega += 2) >= Q.sabar && (Q.gpu == null || Q.gpu < 12.5)) { pindah(Q.tingkat - 1); Q.naik = t; }
   }
   function ukurGpu() {                                               // satu contoh waktu GPU tiap 30 bingkai, tanpa menunggu hasilnya

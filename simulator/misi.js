@@ -13,7 +13,7 @@ window.Misi = { pasang(o) {
   }
   M.alas = alas; {
     // kain nilon oranye 0,8 m bertepi pipa: gambar 1024 (warna, debu, noda, cap kaki), relief 512 (lipatan bekas dilipat, kerut, anyaman), cahaya sama dengan dunia
-    const N = 1024, R = N / 2, g = new B.DynamicTexture('alas-gambar', N, scene, true), c = g.getContext(); let s = 9; const r = () => (s = s * 16807 % 2147483647) / 2147483647; c.fillStyle = '#d2611f'; c.fillRect(0, 0, N, N);
+    const N = 1024, R = N / 2, kv = document.createElement('canvas'), c = (kv.width = kv.height = N, kv.getContext('2d', { willReadFrequently: true })), g = new B.DynamicTexture('alas-gambar', kv, scene, true); let s = 9; const r = () => (s = s * 16807 % 2147483647) / 2147483647; c.fillStyle = '#d2611f'; c.fillRect(0, 0, N, N);
     for (let i = 0; i < 60; i++) { const x = r() * N, y = r() * N, q = 60 + r() * 190, d = c.createRadialGradient(x, y, 0, x, y, q), k = r() < .5 ? '236,128,62' : '160,66,20'; d.addColorStop(0, `rgba(${k},${.05 + r() * .12})`); d.addColorStop(1, `rgba(${k},0)`); c.fillStyle = d; c.fillRect(x - q, y - q, 2 * q, 2 * q); }
     c.lineWidth = 27; c.strokeStyle = '#ece7da'; c.beginPath(); c.arc(R, R, 404, 0, 7); c.stroke(); c.lineWidth = 66; c.beginPath(); c.moveTo(372, 318); c.lineTo(372, 706); c.moveTo(652, 318); c.lineTo(652, 706); c.moveTo(372, 512); c.lineTo(652, 512); c.stroke();
     c.lineWidth = 2.2; c.strokeStyle = 'rgba(70,28,10,.55)'; c.setLineDash([9, 6]); c.beginPath(); c.arc(R, R, 478, 0, 7); c.stroke(); c.setLineDash([]);          // jahitan tepi

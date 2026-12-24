@@ -5,8 +5,8 @@
 window.Mutu = (() => {
   // anak = batas atas di tangga kelancaran tempat.js. beban = kerja gambar dibanding Tinggi. dpr = rapat piksel layar paling tinggi yang dipakai. tanah, bayang, jauh = dipakai sekali saat memuat
   const PILIHAN = {
-    ringan: { judul: 'Ringan', ket: 'Untuk HP dan laptop lama. Rumput jarang, gambar sedikit lebih kasar.', anak: 8, beban: .42, dpr: 1, tanah: .6, bayang: 2048, jauh: .7 },
-    sedang: { judul: 'Sedang', ket: 'Seimbang. Efek kamera dikurangi supaya tetap lancar.', anak: 4, beban: .72, dpr: 1.25, tanah: 1, bayang: 4096, jauh: .85 },
+    ringan: { judul: 'Ringan', ket: 'Untuk HP dan laptop lama. Rumput jarang, gambar lebih kasar.', anak: 7, beban: .55, dpr: 1, tanah: .6, bayang: 2048, jauh: .7 },
+    sedang: { judul: 'Sedang', ket: 'Seimbang. Sedikit kurang tajam, efeknya tetap lengkap.', anak: 4, beban: .78, dpr: 1.25, tanah: 1, bayang: 4096, jauh: .85 },
     tinggi: { judul: 'Tinggi', ket: 'Semua efek nyala: rumput rapat, awan, cahaya lensa.', anak: 2, beban: 1, dpr: 1.5, tanah: 1, bayang: 4096, jauh: 1 },
     ultra: { judul: 'Ultra', ket: 'Untuk kartu grafis kencang. Detail lebih jauh dan tepi lebih halus.', anak: 0, beban: 2.1, dpr: 2, tanah: 1, bayang: 8192, jauh: 1.5 }
   }, NAMA = Object.keys(PILIHAN), KUNCI = 'drone-grafik';
@@ -37,7 +37,7 @@ window.Mutu = (() => {
     return { nilai: a[a.length * .6 | 0], kartu, ada: true, cpu: /swiftshader|llvmpipe|basic render|software/i.test(kartu) };
   }
   // waktu gambar yang diperkirakan (ms) untuk satu pilihan di layar ini
-  function perkiraan(n, h = M.hasil) { if (!h || !h.nilai) return null; const p = PILIHAN[n], d = Math.min(devicePixelRatio || 1, p.dpr), px = innerWidth * innerHeight * d * d / 1e6 * (n === 'ringan' ? .85 : 1); return (TETAP + PER_MPX * px) * p.beban * ACUAN / h.nilai; }
+  function perkiraan(n, h = M.hasil) { if (!h || !h.nilai) return null; const p = PILIHAN[n], d = Math.min(devicePixelRatio || 1, p.dpr), px = innerWidth * innerHeight * d * d / 1e6 ; return (TETAP + PER_MPX * px) * p.beban * ACUAN / h.nilai; }
   function saran(h = M.hasil) {
     if (!h || !h.ada || h.cpu) return 'ringan'; let n = 'ringan'; for (const k of NAMA) if (perkiraan(k, h) <= SASARAN) n = k;
     const batas = (navigator.deviceMemory || 8) < 4 ? 'ringan' : kecil ? 'sedang' : 'ultra'; return NAMA[Math.min(NAMA.indexOf(n), NAMA.indexOf(batas))];      // HP cepat panas dan memorinya kecil: paling tinggi Sedang
