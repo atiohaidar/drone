@@ -11,7 +11,7 @@ const B = BABYLON, BUS = `precision highp float;precision highp int;precision hi
 //   caTeduh(p,n)    = teduh: 1 kena matahari, 0 teduh.  n = arah permukaan (vec3(0.) untuk benda tipis)
 //   caRimbun(p,r)   untuk pohon: hanya teduh dari benda lain yang lebih dari r meter ke arah matahari
 //   caTeduhTanah(p,jarak) untuk jaring tanah dan rel: longgar menurut jarak mata, karena jaring yang jauh lebih kasar dari tinggi aslinya
-//   caAwan(xz)      = bayangan awan besar 100-220 m bertepi jelas, satu gumpal per petak 345 m, tanpa tekstur; xz = titik yang sudah digeser searah matahari ke bidang y0. Sudah masuk ke caTeduh. caB.w = geseran menurut waktu
+//   caAwan(xz)      = bayangan awan besar 100-220 m bertepi lunak, matahari masih 60 %, satu gumpal per petak 345 m, tanpa tekstur; xz = titik yang sudah digeser searah matahari ke bidang y0. Sudah masuk ke caTeduh. caB.w = geseran menurut waktu
 //   caBuka(p)       = langit: 0..1 bagian langit yang terlihat
 //   caTerang(n,t,l) (tembok sudah menutupi separuh langit dari dirinya sendiri, jadi l diringankan untuk bidang tegak) kuat cahaya; 1 = tanah mendatar kena matahari penuh
 //   caPasang(w,L)   memasang cahaya L ke warna layar w; sinar(w,n,p,t,l) = caPasang(w,caTerang(n,t,l)), w = warna benda itu kalau mendatar dan kena matahari penuh
@@ -27,7 +27,7 @@ const GLSL_INTI = `
 uniform highp sampler2D caBayang,caLangit;uniform highp vec4 caA,caB;uniform highp vec3 caS;
 float caTepi(vec2 w){vec2 a=abs(w);return smoothstep(caB.y,caB.z,max(a.x,a.y));}
 float caAwan(vec2 w){vec2 q=w*.0029+vec2(caB.w+0.26,0.52-caB.w*.41);float b=floor(q.y);q.x+=fract(b*.618)*1.7;vec2 i=vec2(floor(q.x),b),f=q-i-.5;vec3 h=fract(sin(vec3(dot(i,vec2(12.99,78.23)),dot(i,vec2(39.35,11.14)),dot(i,vec2(73.16,52.24))))*437.585);
-f-=(h.xy-.5)*vec2(.16,.2);float a=h.z*6.28;vec2 g=vec2(cos(a)*.17,sin(a)*.13),k=q*vec2(13.,12.)+a;float d=min(length(f-g),length(f+g)*1.35)+.045*sin(k.x+1.6*sin(k.y*.6))+.022*sin(k.y*2.3+1.3*sin(k.x*1.4))+.012*sin(k.x*3.9+k.y*3.1),r=h.z<.08?-1.:.20+.10*h.x;return mix(.33,1.,smoothstep(r-.05,r+.03,d));}
+f-=(h.xy-.5)*vec2(.16,.2);float a=h.z*6.28;vec2 g=vec2(cos(a)*.17,sin(a)*.13),k=q*vec2(13.,12.)+a;float d=min(length(f-g),length(f+g)*1.35)+.045*sin(k.x+1.6*sin(k.y*.6))+.022*sin(k.y*2.3+1.3*sin(k.x*1.4))+.012*sin(k.x*3.9+k.y*3.1),r=h.z<.08?-1.:.20+.10*h.x;return mix(.60,1.,smoothstep(r-.10,r+.07,d));}
 float caHitung(vec2 m,float y){float d=y-m.x,v=max(m.y,.012);return d>=0.?1.:clamp((v/(v+d*d)-.12)*1.136,0.,1.);}
 float caTeduh(vec3 p,vec3 n){vec3 q=p+n*.22;float y=q.y-caA.z;vec2 w=q.xz-caA.xy*y,e=abs(w*caA.w);return max(caHitung(texture2D(caBayang,w*caA.w+.5).rg,y+.16),max(caTepi(p.xz),smoothstep(.485,.498,max(e.x,e.y))))*caAwan(w);}
 float caRimbun(vec3 p,float r){return caTeduh(p+caS*r,vec3(0.));}

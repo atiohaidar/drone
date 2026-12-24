@@ -306,11 +306,11 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
 
   // ---------- pengatur kelancaran ----------
   // Turun: rata-rata 2 detik di atas BATAS (dua tingkat kalau berat sekali; satu hentakan dihitung paling banyak 50 ms). Naik: longgar selama "sabar" detik. Kalau setelah naik ternyata berat lagi, sabar digandakan, jadi tidak bolak-balik
-  // Batas atasnya menurut pilihan pengguna (mutu.js): Ultra dua anak di atas Tinggi, Sedang dan Ringan mulai lebih rendah. Tiap anak tangga: [mutu tanaman (2 = Ultra), resolusi, mutu lensa (1 penuh, .4 ringan, 0 mati)]
+  // Batas atasnya menurut pilihan pengguna (mutu.js): Ultra dua anak di atas Tinggi, Sedang dan Ringan mulai lebih rendah. Tiap anak tangga: [mutu tanaman (2 = Ultra), resolusi, mutu lensa (2 penuh + teduh sela, 1 penuh, .4 ringan, 0 mati)]
   // Urutannya menurut hasil ukur di Radeon 680M: resolusi paling berpengaruh, rumput dan lensa hampir tidak, jadi lensa dipertahankan selama mungkin
-  const TANGGA = [[2, 1.25, 1], [2, 1, 1], [1, 1, 1], [1, .92, 1], [.85, .85, 1], [.7, .79, 1], [.55, .74, 1], [.4, .7, .4], [.25, .7, .4], [.25, .62, 0], [0, RES_MIN, 0]];
+  const TANGGA = [[2, 1.25, 2], [2, 1, 2], [1, 1, 1], [1, .92, 1], [.85, .85, 1], [.7, .79, 1], [.55, .74, 1], [.4, .7, .4], [.25, .7, .4], [.25, .62, 0], [0, RES_MIN, 0]];
   let atas = 2; const Q = { tingkat: atas, kunci: false, jumlah: 0, n: 0, lega: 0, sabar: 10, naik: -1e9, lalu: 0, diam: 0, mutu: 1, lensa: 1, rata: 0, gpu: null }; let kueri = null, kuExt, kuTunggu = false, kuHitung = 0; API.lancar = Q;
-  function terapkan(m, s, l = m >= .75 ? 1 : m > .2 ? .4 : 0) { if (Ls && Ls.mutu && l !== Q.lensa) try { Ls.mutu(l); } catch (e) { catat('lensa', e); } Q.lensa = l; if (Tn && Tn.mutu && m !== Q.mutu) try { Tn.mutu(m); } catch (e) { catat('tanaman', e); } if (Og && m !== Q.mutu) Og.mutu(m); Q.mutu = m; if (s !== res) { res = s; scaling(); } Q.jumlah = Q.n = 0; Q.diam = performance.now() + 700; }
+  function terapkan(m, s, l = m >= 2 ? 2 : m >= .75 ? 1 : m > .2 ? .4 : 0) { if (Ls && Ls.mutu && l !== Q.lensa) try { Ls.mutu(l); } catch (e) { catat('lensa', e); } Q.lensa = l; if (Tn && Tn.mutu && m !== Q.mutu) try { Tn.mutu(m); } catch (e) { catat('tanaman', e); } if (Og && m !== Q.mutu) Og.mutu(m); Q.mutu = m; if (s !== res) { res = s; scaling(); } Q.jumlah = Q.n = 0; Q.diam = performance.now() + 700; }
   // Taksiran waktu kartu grafis di anak tangga k, dihitung dari waktu terukur sekarang: seperempat tetap, sisanya sebanding jumlah piksel
   const biaya = (m, r) => (.25 + .75 * r * r) * (1 + .12 * m), taksir = k => Q.gpu * biaya(...TANGGA[k]) / biaya(Q.mutu, res), INGAT = 'drone-tangga', layarnya = () => (window.Mutu ? Mutu.nama : '') + ' ' + innerWidth + 'x' + innerHeight + 'x' + devicePixelRatio;
   const pindah = k => { const g = Q.gpu == null ? null : taksir(k); Q.tingkat = k; terapkan(...TANGGA[k]); Q.gpu = g; Q.lega = 0; };
