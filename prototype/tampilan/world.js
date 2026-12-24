@@ -1,6 +1,7 @@
 // Dunia: bentuk tanah, bayangan yang dipanggang sekali, dan semua bentuk 3D.
 // Tidak ada file model atau foto: semuanya dihitung saat halaman dibuka.
-const SIZE = 960, HALF = SIZE / 2, HN = 1024, TRACK_Z = -170, DECK = 31;
+const SIZE = 960, HALF = SIZE / 2, HN = 1024, TRACK_Z = -170;
+let DECK = 31, trackZ = () => TRACK_Z;   // diganti sawah.js untuk opsi 2
 
 // ---------- noise ----------
 const hash2 = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -98,7 +99,8 @@ async function bakeLight(sun, progress) {
   };
   for (const t of World.pine) { const s = t[3]; stamp(t[0], t[1] + 13 * s, t[2], 3.6 * s, .8); stamp(t[0], t[1] + 9.5 * s, t[2], 3 * s, .7); stamp(t[0], t[1] + 3 * s, t[2], .8, .5); }
   for (const t of World.leaf) stamp(t[0], t[1] + 4 * t[3], t[2], 4 * t[3], .85);
-  for (let x = -190; x < 190; x += 1.6) stamp(x, DECK - 1, TRACK_Z, 2.6, .55);
+  for (let x = -190; x < 190; x += 1.6) stamp(x, DECK - 1, trackZ(x), 2.6, .55);
+  for (const t of World.extra || []) stamp(...t);
   for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) {
     const k = j * HN + i, a = h[k - (i ? 1 : 0)], b = h[k + (i < HN - 1 ? 1 : 0)], c = h[k - (j ? HN : 0)], d = h[k + (j < HN - 1 ? HN : 0)];
     let nx = (a - b) / (2 * px), nz = (c - d) / (2 * px); const l = 1 / Math.sqrt(nx * nx + nz * nz + 1); nx *= l; nz *= l;

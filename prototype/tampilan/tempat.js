@@ -1,0 +1,282 @@
+// Dunia "tempat asli" dari paket peta: menyatukan tanah.js, rel.js, dan modul di aset/modul/ jadi satu dunia yang bisa diterbangi.
+// Hanya dimuat kalau alamat dimulai #tempat (lihat index.html), setelah sawah.js dan sebelum main.js, lalu menimpa fungsi dunia lama. Satu nama global: Tempat.
+// Cara memakai dan mengukur: referensi/riset/pasang/CARA.md. Format paket: alat/paket.py.
+window.Tempat = (() => {
+  const DASAR = 'aset/peta/', MODUL = 'aset/modul/', LUAS = SIZE, TENGAH = HALF, BATAS = 17, RES_MIN = .7;   // BATAS = waktu bingkai yang masih dianggap lancar (ms)
+  const API = { masalah: [], udara: null, paket: null, modul: {}, bagian: {}, siap: null }, kosong = new Float32Array(HN * HN);
+  let T = null, Rl = null, Bg = null, Tn = null, K = null, Dr = null, mainScene = null, siapOk; API.siap = new Promise(ok => siapOk = ok);
+  const catat = (nama, e) => { const t = nama + ': ' + (e && e.message || e); if (!API.masalah.includes(t)) { API.masalah.push(t); console.warn('[tempat]', t); } };
+  const hitungMs = {}, blok = async (nama, fn) => { const t0 = performance.now(); try { return await fn(); } catch (e) { catat(nama, e); return null; } finally { bagi(nama); hitungMs[nama] = Math.round((hitungMs[nama] || 0) + performance.now() - t0); } };
+  let nMesh = 0; const dikenal = new WeakSet(), bagi = nama => { if (!mainScene) return; for (const m of mainScene.meshes) if (!dikenal.has(m)) { dikenal.add(m); (API.bagian[nama] ||= []).push(m); } nMesh = mainScene.meshes.length; };   // mesh baru dicatat sebagai milik modul yang baru saja berjalan
+  const ada = (nama, berkas) => { if (!window[nama]) throw Error(berkas + ' belum ada atau gagal dimuat'); return window[nama]; };
+
+  // ---------- paket ----------
+  const cermin = a => { a = ((a + TENGAH) % (2 * LUAS) + 2 * LUAS) % (2 * LUAS); return (a >= LUAS ? 2 * LUAS - a : a) - TENGAH; }, halusLama = bilinear;
+  bakeHeight = async progress => {                                   // peta.json dan tinggi.bin ke World.h; modul tanah memuat berkas yang sama dari simpanan peramban
+    const ambil = async f => { const r = await fetch(DASAR + f); if (!r.ok) throw Error('Paket peta tidak lengkap: ' + f); progress(f === 'peta.json' ? .1 : .25); return r; };
+    const [J, b] = await Promise.all([ambil('peta.json').then(r => r.json()), ambil('tinggi.bin').then(r => r.arrayBuffer())]), v = new Uint16Array(b), k = (J.tinggi.max - J.tinggi.min) / 65535, h = new Float32Array(HN * HN);
+    if (v.length !== h.length) throw Error('tinggi.bin salah ukuran'); for (let i = 0; i < h.length; i++) h[i] = J.tinggi.min + v[i] * k;
+    World.h = h; World.forest = World.tea = kosong; World.field = new Uint8Array(HN * HN * 4); API.paket = J;
+    API.udara = { sunDir: J.matahari.slice(), kabut: [.78, .81, .84], haze: .00085, fogD: .0001, fogK: .03, udaraArah: 1 }; World.opt.sun = J.matahari.slice();
+    World.pulang = pilihPulang(J); COURSE.splice(0, 10, ...geserGerbang(J)); START.splice(0, 3, ...J.mulai); World.peta = bingkaiPeta(J);
+  };
+  bilinear = (A, x, z) => A === World.h ? (T ? T.tinggi(x, z) : halusLama(A, x, z)) : halusLama(A, x, z);   // groundAt() jadi sama persis dengan tanah yang digambar
+  H = (x, z) => T ? T.tinggi(x, z) : halusLama(World.h, cermin(x), cermin(z));
+  placeTrees = () => Object.assign(World, { pine: [], leaf: [], shrub: [], extra: [] });
+  bakeLight = async () => new Uint8Array(HN * HN * 4);
+  // titik pulang dipakai hanya kalau memang menuju awal: yang menempel di awal atau memutar jauh dilewati
+  function pilihPulang(J) {
+    const a = J.gerbang[9], b = J.mulai, d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), u = J.pulang.filter(p => d(p, b) > 35 && d(p, a) > 35), L = q => { let s = 0, p = a; for (const e of [...q, b]) { s += d(p, e); p = e; } return s; };
+    return [...(u.length > 1 ? [u, [u[1], u[0]]] : []), ...u.map(p => [p])].filter(q => L(q) < 1.35 * d(a, b) + 30).sort((p, q) => q.length - p.length || L(p) - L(q))[0] || [];
+  }
+
+  // arah lintasan di tiap titik: rata-rata arah datang dan pergi, yang dekat lebih berpengaruh. P = [[x, z], ...] melingkar
+  const arahTitik = (P, i) => { const n = P.length, p = P[i], a = P[(i + n - 1) % n], b = P[(i + 1) % n], la = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1, lb = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1, x = (p[0] - a[0]) / la / la + (b[0] - p[0]) / lb / lb, z = (p[1] - a[1]) / la / la + (b[1] - p[1]) / lb / lb, l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
+  // gerbang digeser seperlunya (paling jauh 14 m) supaya tiang dan talinya tidak berdiri di rel, tol, atau jalan. Boleh mengangkangi rel. LEBAR = jarak bersih dari garis tengah
+  const LEBAR = { rel: 2.6, tol: 17, jalan: 4.5 };
+  function geserGerbang(J) {
+    const G = J.gerbang.map(g => g.slice()), R = J.jalur.filter(j => LEBAR[j.jenis]).map(j => [j.titik, LEBAR[j.jenis]]), jarak = (x, z) => { let m = 1e9; for (const [t, w] of R) for (let i = 1; i < t.length; i++) { const [ax, , az] = t[i - 1], [bx, , bz] = t[i], ux = bx - ax, uz = bz - az, f = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1))); m = Math.min(m, Math.hypot(ax + ux * f - x, az + uz * f - z) - w); } return m; }, C = [];   // jarak di luar lebar bersih, minus = di dalam
+    for (let a = -14; a <= 14; a++) for (let b = -14; b <= 14; b++) if (Math.hypot(a, b) <= 14) C.push([a, b, Math.hypot(a, b)]); C.sort((a, b) => a[2] - b[2]);
+    G.forEach((g, i) => { if (jarak(g[0], g[1]) > 9) return; for (const [a, b] of C) { const x = g[0] + a, z = g[1] + b, [tx, tz] = arahTitik([J.mulai, ...G.map((q, k) => k === i ? [x, z] : q), ...World.pulang], i + 1); let ok = true; for (const s of [-1, 1]) for (const r of [2.85, 2.85 + g[2] * .14, 2.85 + g[2] * .28]) if (jarak(x - tz * s * r, z + tx * s * r) < 0) ok = false; if (ok) { g[0] = x; g[1] = z; return; } } catat('jalur', `tiang gerbang ${i + 1} berdiri di rel atau jalan, tidak ada tempat kosong dalam 14 m`); }); return G;
+  }
+
+  // ---------- dunia lama: dibuat sekecil mungkin lalu dimatikan ----------
+  const titik = () => { const g = new Geo(); g.beam([0, 0, 0], [0, .01, 0], .01, [0, 0, 0, 0], .01, 3); return g; };
+  pineGeo = leafGeo = shrubGeo = conePine = ballTree = viaductGeo = trainGeo = rockGeo = titik;
+  gridMesh = (nama, scene) => { const m = titik().mesh(nama, scene); m.setEnabled(false); dikenal.add(m); return m; };
+  noiseTex = scene => BABYLON.RawTexture.CreateRGBATexture(new Uint8Array([128, 128, 128, 255]), 1, 1, scene, false, false, 1);
+  World.lod = () => { }; World.warnaPeta = null; World.gerbangJembatan = -1; World.tint = null; World.batu = 0;
+
+  // ---------- drone dan gerbang memakai cahaya dan kabut yang sama ----------
+  const linear = v => { const y = Math.min(.97, v ** 2.2), a = 2.51 - 2.43 * y, b = .03 - .59 * y, c = -.14 * y; return (-b + Math.sqrt(b * b - 4 * a * c)) / (2 * a) / .68; };   // kebalikan tone() di main.js
+  World.opt = { sun: [.4, .8, -.4], sunCol: [2.9, 2.7, 2.35], top: [.80, .82, .84].map(linear), hor: [.86, .87, .88].map(linear), glow: [.12, .11, .09], amb: .62, fogD: .0001, fogK: .03, haze: .00085, expo: .68, flat: 0, mesh: 1, grass: 0 };
+  World.shaders = (S, COMMON) => {
+    const arah = window.Tanah && Tanah.GLSL_UDARA;                   // rumus kabut tanah.js kalau ada, kalau tidak rumus KONTRAK
+    const UDARA = 'uniform vec3 kabut;\n' + (arah ? '#define udaraArah 1.\n' + arah : 'vec3 udara(vec3 c,vec3 p){float d=length(p-eye);return mix(kabut,c,exp(-d*(haze+fogD*exp(-fogK*max(p.y,0.)))));}');
+    S.objFragmentShader = COMMON + UDARA + `varying vec3 vP,vN;varying vec4 vC,vT;varying vec2 vU;uniform vec3 paint;
+void main(){vec3 n=normalize(vN),v=normalize(eye-vP),alb=vC.rgb*paint*vT.rgb;if(dot(n,v)<0.)n=-n;float g=vC.a,l=max(dot(n,sunDir),0.);
+vec3 c=lit(alb,n,1.,.9)+alb*sunCol*pow(max(dot(-v,sunDir),0.),2.)*max(dot(-n,sunDir),0.)*.5,h=normalize(sunDir+v);float f=.04+.96*pow(1.-max(dot(n,v),0.),5.);
+c+=sunCol*pow(max(dot(n,h),0.),mix(8.,260.,g*g))*g*g*mix(.25,2.2,g)*l;vec3 r=reflect(-v,n);c=mix(c,r.y>0.?sky(r):vec3(.09,.12,.05),clamp(f*g*1.1,0.,.75));
+gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
+  };
+
+  // ---------- rintangan: kisi 1 m untuk jalur otomatis, tabrakan, dan larangan tanam ----------
+  const N = 960, RINTANG = new Float32Array(N * N).fill(-1e9), GEDUNG = new Float32Array(N * N).fill(-1e9), LARANG = new Uint8Array(N * N), REL = 1, TOL = 2, GERBANG = 4;
+  const sel = (x, z) => { const i = Math.floor(x + TENGAH), j = Math.floor(z + TENGAH); return i < 0 || j < 0 || i >= N || j >= N ? -1 : j * N + i; };
+  const cakram = (x, z, r, f) => { for (let b = Math.ceil(z - r); b <= z + r; b++) for (let a = Math.ceil(x - r); a <= x + r; a++) if ((a - x) ** 2 + (b - z) ** 2 <= r * r) { const k = sel(a, b); if (k >= 0) f(k); } };
+  const naik = (A, k, y) => { if (y > A[k]) A[k] = y; };
+  function susunRintangan(J) {
+    for (const j of J.jalur) { const r = j.jenis === 'rel' ? 3.4 : j.jenis === 'tol' ? 17 : 4, t = j.jenis === 'rel' ? 6.5 : 5.5, b = j.jenis === 'rel' ? REL : TOL; for (let i = 1; i < j.titik.length; i++) { const p = j.titik[i - 1], q = j.titik[i], l = Math.hypot(q[0] - p[0], q[2] - p[2]); for (let s = 0; s <= l; s += 1) { const f = s / l, x = p[0] + (q[0] - p[0]) * f, y = p[1] + (q[1] - p[1]) * f + t, z = p[2] + (q[2] - p[2]) * f; if (Math.max(Math.abs(x), Math.abs(z)) < TENGAH + 15) cakram(x, z, r, k => { naik(RINTANG, k, y); LARANG[k] |= b; }); } } }
+    for (const g of COURSE) cakram(g[0], g[1], 6.5, k => { LARANG[k] |= GERBANG; });
+    for (const g of J.bangunan) {                                    // hanya cadangan kalau modul bangunan tidak ada. putar: lebar searah (cos,sin), panjang searah (-sin,cos) di [x,z]
+      if (g.jenis === 'pabrik' || g.jenis === 'gugusRumah') continue; const c = Math.cos(g.putar), s = Math.sin(g.putar), a = g.lebar / 2 + .6, b = g.panjang / 2 + .6, r = Math.hypot(a, b), y = g.y + g.tinggi + .3;
+      for (let z = Math.ceil(g.z - r); z <= g.z + r; z++) for (let x = Math.ceil(g.x - r); x <= g.x + r; x++) { const u = (x - g.x) * c + (z - g.z) * s, v = (z - g.z) * c - (x - g.x) * s, k = sel(x, z); if (k >= 0 && Math.abs(u) < a && Math.abs(v) < b) naik(GEDUNG, k, y); }
+    }
+    for (const p of J.pohon) if (!ditutup(p[0], p[1])) cakram(p[0], p[1], p[3] / 2 + .5, k => naik(RINTANG, k, World.h ? groundAt(p[0], p[1]) + p[2] : p[2]));
+  }
+  const halangan = (x, z, y) => { if (Bg && Bg.halangan) { const v = Bg.halangan(x, z, y); return typeof v === 'number' && v === v ? v : -1e9; } const k = sel(x, z); return k < 0 ? -1e9 : GEDUNG[k]; };   // puncak bangunan di titik ini (y dunia), -1e9 kalau kosong. y opsional = tinggi pencari, supaya bisa lewat di bawah jembatan
+  const ditutup = (x, z) => { const k = sel(x, z); return k >= 0 && LARANG[k] > 0; };                             // rel, tol, dan ruang gerbang
+  const ditutupTanam = (x, z) => ditutup(x, z) || halangan(x, z) > -1e8;
+  // tanaman tambahan (hutan, tepi rel, pematang) tidak ada di paket: letaknya dicatat saat modul tanaman bertanya, tingginya ditaksir dari kelas tanah
+  const catatTanam = J => { let n = 0; return (x, z) => { const t = ditutupTanam(x, z); if (n++ >= J.pohon.length && !t) { const c = T ? T.kelas(x, z) : 0, h = c === 4 ? 15 : c === 2 ? 5 : 7, y = groundAt(x, z) + h; cakram(x, z, c === 4 ? 5 : 2.5, k => naik(RINTANG, k, y)); } return t; }; };
+
+  // drone tangan tidak menembus bangunan: dari atas mendarat di atap, dari samping meluncur di dinding
+  const R0 = .2, lalu = { x: 0, y: 1e9, z: 0 }, tertabrak = (x, y, z) => y < Math.max(halangan(x + R0, z), halangan(x - R0, z), halangan(x, z + R0), halangan(x, z - R0)) + .12;
+  World.tabrak = D => {
+    const p = D.p, v = D.v, jauh = Math.hypot(p.x - lalu.x, p.z - lalu.z) > 5;
+    if (!jauh && tertabrak(p.x, p.y, p.z)) {
+      const a = Math.max(halangan(p.x + R0, p.z), halangan(p.x - R0, p.z), halangan(p.x, p.z + R0), halangan(p.x, p.z - R0)) + .13;
+      if (a - lalu.y < .35) { p.y = Math.max(p.y, a); v.y = Math.max(0, v.y); }
+      else if (!tertabrak(p.x, p.y, lalu.z)) { p.z = lalu.z; v.z = 0; } else if (!tertabrak(lalu.x, p.y, p.z)) { p.x = lalu.x; v.x = 0; } else { p.x = lalu.x; p.z = lalu.z; v.x = v.z = 0; if (tertabrak(p.x, p.y, p.z)) { p.y = lalu.y; v.y = 0; } }
+    }
+    lalu.x = p.x; lalu.y = p.y; lalu.z = p.z;
+  };
+
+  // ---------- jalur otomatis ----------
+  const aman = (X, Z) => { let a = -1e9; for (let u = -3.5; u <= 3.5; u += 1.75) for (let v = -3.5; v <= 3.5; v += 1.75) { const x = X + u, z = Z + v, c = sel(x, z); a = Math.max(a, groundAt(x, z) + 3.5, (c < 0 ? -1e9 : RINTANG[c]) + 2.2, halangan(x, z) + 2.5); } return a; };   // tinggi terendah yang lapang di sekitar titik ini
+  // gerbang dan titik mulai yang terhalang pohon, rel, atau atap dinaikkan secukupnya, dilihat 9 m sebelum dan sesudahnya
+  function naikkanGerbang() {
+    const P = [START, ...COURSE, ...World.pulang]; P.slice(0, 11).forEach((g, i) => { const [tx, tz] = arahTitik(P, i), y = groundAt(g[0], g[1]); let a = -1e9; for (let d = -9; d <= 9; d += 1.5) a = Math.max(a, aman(g[0] + tx * d, g[1] + tz * d)); if (a - y > g[2] + 16) catat('jalur', (i ? 'gerbang ' + i : 'titik mulai') + ' ada di dalam rintangan tinggi'); else g[2] = Math.max(g[2], a - y); });
+  }
+  // Mendatar: lengkung Hermite, tegak lurus lewat tengah gerbang. Tegak: halus lewat gerbang, dinaikkan lebih dulu dan landai sebelum rintangan. Hasil ditulis kembali ke path milik main.js
+  World.jalur = path => {
+    const G = COURSE.map(g => g.p), awal = { x: START[0], y: groundAt(START[0], START[1]) + START[2], z: START[1] }, P = [awal, ...G, ...World.pulang.map(p => ({ x: p[0], y: groundAt(p[0], p[1]) + p[2], z: p[1] }))], n = P.length, X = [], Z = [], S = [0], sg = [], LK = 1.5;
+    const PD = P.map(p => [p.x, p.z]), arah = PD.map((_, i) => arahTitik(PD, i));
+    for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], [ax, az] = arah[i], [bx, bz] = arah[(i + 1) % n], l = Math.hypot(b.x - a.x, b.z - a.z) * 1.15, m = Math.max(8, Math.ceil(l * 2)); sg.push(X.length); for (let k = 0; k < m; k++) { const t = k / m, t2 = t * t, t3 = t2 * t, h0 = 2 * t3 - 3 * t2 + 1, h1 = t3 - 2 * t2 + t, h2 = 3 * t2 - 2 * t3, h3 = t3 - t2; X.push(h0 * a.x + h1 * l * ax + h2 * b.x + h3 * l * bx); Z.push(h0 * a.z + h1 * l * az + h2 * b.z + h3 * l * bz); } }
+    const m = X.length; for (let i = 0; i < m; i++) S.push(S[i] + Math.hypot(X[(i + 1) % m] - X[i], Z[(i + 1) % m] - Z[i])); const L = S[m], sp = sg.map(k => S[k]);
+    // tinggi dasar: kubik satu arah antar titik, jadi tidak pernah melambung melewati kedua ujungnya
+    const d = P.map((p, i) => (P[(i + 1) % n].y - p.y) / ((i + 1 < n ? sp[i + 1] : L) - sp[i])), mt = P.map((_, i) => { const a = d[(i + n - 1) % n], b = d[i]; return a * b <= 0 ? 0 : 2 * a * b / (a + b); });
+    const nn = Math.round(L / LK), ls = L / nn, qx = new Float64Array(nn), qz = new Float64Array(nn), y0 = new Float64Array(nn); let e = new Float64Array(nn), e2 = new Float64Array(nn);
+    for (let k = 0, i = 0, j = 0; k < nn; k++) {
+      const s = k * ls; while (S[i + 1] <= s) i++; const f = (s - S[i]) / (S[i + 1] - S[i]); qx[k] = X[i] + (X[(i + 1) % m] - X[i]) * f; qz[k] = Z[i] + (Z[(i + 1) % m] - Z[i]) * f;
+      while (j + 1 < n && sp[j + 1] <= s) j++; const w = (j + 1 < n ? sp[j + 1] : L) - sp[j], t = (s - sp[j]) / w, t2 = t * t, t3 = t2 * t; y0[k] = (2 * t3 - 3 * t2 + 1) * P[j].y + (t3 - 2 * t2 + t) * w * mt[j] + (3 * t2 - 2 * t3) * P[(j + 1) % n].y + (t3 - t2) * w * mt[(j + 1) % n];
+      e[k] = aman(qx[k], qz[k]);
+    }
+    // rintangan dilebarkan (datar 9 m, lalu landai .42) dan dihaluskan dengan jendela yang lebih sempit dari pelebarannya, jadi hasilnya selalu di atas aslinya
+    const w = Math.ceil(9 / ls), hf = Math.floor(w / 2), putar = i => (i % nn + nn) % nn; for (let k = 0; k < nn; k++) { let a = -1e9; for (let u = -w; u <= w; u++) a = Math.max(a, e[putar(k + u)]); e2[k] = a; }
+    for (let u = 0; u < 2; u++) { for (let k = 0; k < nn; k++) e2[k] = Math.max(e2[k], e2[putar(k - 1)] - .42 * ls); for (let k = nn - 1; k >= 0; k--) e2[k] = Math.max(e2[k], e2[putar(k + 1)] - .42 * ls); }
+    for (let u = 0; u < 2; u++) { const a = new Float64Array(nn); for (let k = 0; k < nn; k++) { let t = 0; for (let v = -hf; v <= hf; v++) t += e2[putar(k + v)]; a[k] = t / (2 * hf + 1); } e2 = a; }
+    const Y = y0.map((y, k) => { const b = e2[k], h = Math.max(4 - Math.abs(y - b), 0) / 4; return Math.max(y, b) + h * h; });
+    P.forEach((p, i) => { const k = Math.round(sp[i] / ls) % nn, s = p.y - Y[k], r = Math.ceil(24 / ls); if (i > 10) return; if (s < -2.4) catat('jalur', i ? `gerbang ${i} terhalang ${(-s).toFixed(1)} m, jalur lewat di atasnya` : 'titik mulai terhalang'); else for (let u = -r; u <= r; u++) Y[putar(k + u)] += s * .5 * (1 + Math.cos(Math.PI * u / r)); });
+    path.length = 0; for (let k = 0; k < nn; k++) path.push(new BABYLON.Vector3(qx[k], Y[k], qz[k]));
+    COURSE.forEach((g, i) => { const k = Math.round(sp[i + 1] / ls) % nn, a = path[putar(k - 2)], b = path[putar(k + 2)]; if (g.m) g.m.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); }); API.perlu = e; lalu.y = 1e9;
+    // laju: pelan di tikungan (percepatan samping 3 m/s2), berubah paling cepat 1,6 m/s2
+    const V = path.laju = path.map((p, k) => { const a = path[putar(k - 3)], b = path[putar(k + 3)], ux = p.x - a.x, uz = p.z - a.z, wx = b.x - p.x, wz = b.z - p.z, t = Math.abs(Math.atan2(ux * wz - uz * wx, ux * wx + uz * wz)) / (3 * ls); return Math.max(4, Math.min(10, Math.sqrt(3 / Math.max(t, 1e-4)))); });
+    for (let u = 0; u < 2; u++) { for (let k = 0; k < nn; k++) V[k] = Math.min(V[k], Math.sqrt(V[putar(k - 1)] ** 2 + 3.2 * ls)); for (let k = nn - 1; k >= 0; k--) V[k] = Math.min(V[k], Math.sqrt(V[putar(k + 1)] ** 2 + 3.2 * ls)); }
+  };
+
+  // ---------- terbang dengan kendali.js (kalau tidak ada, fisika lama di main.js dipakai) ----------
+  // Nama aksi dari gamepad; tombol papan tik C dan R sudah ditangani main.js, jadi dilewati di sini
+  function aksi(n) { if (window.event && window.event.type === 'keydown') return true; if (n === 'kamera') act('cam'); else if (n === 'ulang') { D.auto = true; reset(); } return true; }
+  let bab = 0; const tuju = { x: 0, y: 0, z: 0 }, tuju2 = { x: 0, y: 0, z: 0 }, tuju3 = { x: 0, y: 0, z: 0 }, letak = (s, o) => {     // titik jalur di jarak s, tanpa alokasi
+    const n = path.length, d = path.d; s = (s % path.L + path.L) % path.L; if (bab >= n || d[bab] > s) bab = 0; while (bab + 1 < n && d[bab + 1] <= s) bab++; const a = path[bab], b = path[(bab + 1) % n], f = (s - d[bab]) / ((bab + 1 < n ? d[bab + 1] : path.L) - d[bab]); o.x = a.x + (b.x - a.x) * f; o.y = a.y + (b.y - a.y) * f; o.z = a.z + (b.z - a.z) * f; return bab;
+  };
+  World.terbang = dt => {
+    if (!K || TEST.shot) return false; if (D.s === 0 && D.t === 0) K.ulang(D); K.tongkat(stick.l[0], -stick.l[1], stick.r[0], -stick.r[1]);
+    if (D.auto) {                                                    // pesawat mengejar titik yang berjalan di jalur, dengan fisika yang sama seperti terbang tangan. Titik menunggu kalau pesawat tertinggal
+      const i = letak(D.s, tuju), v = path.laju[i] * Math.max(0, Math.min(1, 1.6 - Math.hypot(tuju.x - D.p.x, tuju.y - D.p.y, tuju.z - D.p.z) / 5)); letak(D.s + 7, tuju2); const yaw = Math.atan2(tuju2.x - tuju.x, tuju.z - tuju2.z); letak(D.s + v * .6, tuju3); letak(D.s + v * .6 + 1, tuju2);   // arah laju diambil 0,6 detik di depan supaya tidak melebar di tikungan
+      const x = tuju2.x - tuju3.x, y = tuju2.y - tuju3.y, z = tuju2.z - tuju3.z, l = v / (Math.hypot(x, y, z) || 1); K.sasaran(tuju.x, tuju.y, tuju.z, x * l, y * l, z * l, yaw); D.s += v * dt;
+    }
+    K.langkah(dt, D); return true;
+  };
+  const lihat = { position: null, rotation: { x: 0, y: 0, z: 0 }, fov: .92, sasaran: { x: 0, y: 0, z: 0 } };   // arah diambil dari titik sasaran, lalu ditulis dengan aturan rotasi kamera Babylon (tangan kanan: x + = turun, y = PI - hadap)
+  World.kamera = dt => {
+    if (!K || TEST.shot) return; if (D.menu) { cam.fov = .92; return; } const p = lihat.position = cam.position, a = lihat.sasaran; K.kamera(D, dt, lihat, D.fpv ? 'fpv' : 'kejar'); cam.fov = lihat.fov;
+    const x = a.x - p.x, z = a.z - p.z; cam.rotation.set(-Math.atan2(a.y - p.y, Math.hypot(x, z)), Math.PI - Math.atan2(x, -z), 0);
+  };
+
+  // ---------- peta kecil ----------
+  function bingkaiPeta(J) {                                          // pusat dan lebar dari lintasan, dijepit supaya tetap di dalam peta
+    const q = [...J.gerbang, J.mulai], x = q.map(p => p[0]), z = q.map(p => p[1]), l = Math.min(LUAS, Math.max(Math.max(...x) - Math.min(...x), Math.max(...z) - Math.min(...z)) + 90), t = v => Math.max(l / 2 - TENGAH, Math.min(TENGAH - l / 2, (Math.max(...v) + Math.min(...v)) / 2)), P = { cx: t(x), cz: t(z), lx: l, lz: l };
+    P.dasar = n => {
+      const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), k = T && T.kanvasPeta, s = v => (v + TENGAH) / LUAS * k.width, X = p => ((p[0] - P.cx) / l + .5) * n, Z = p => ((p[2] - P.cz) / l + .5) * n; g.fillStyle = '#7d8a5e'; g.fillRect(0, 0, n, n);
+      if (k) { g.imageSmoothingQuality = 'high'; g.drawImage(k, s(P.cx - l / 2), s(P.cz - l / 2), l / LUAS * k.width, l / LUAS * k.width, 0, 0, n, n); }
+      g.lineJoin = g.lineCap = 'round'; for (const [jenis, tebal, warna] of [['tol', 24 / l * n, '#8b8d8f'], ['rel', 5, '#3b3a37'], ['rel', 2.4, '#eceae2']]) for (const j of J.jalur) if (j.jenis === jenis) { g.beginPath(); j.titik.forEach((p, i) => i ? g.lineTo(X(p), Z(p)) : g.moveTo(X(p), Z(p))); g.strokeStyle = warna; g.lineWidth = tebal; g.stroke(); }
+      return c;
+    }; return P;
+  }
+
+  // ---------- memasang modul, masing-masing dalam blok sendiri ----------
+  // kereta.js dan tanaman.js memakai rumus kabut polos. Sebelum dikompilasi shadernya diganti rumus tanah.js (lebih tebal dan putih ke arah matahari), supaya tidak ada benda yang tampak lebih jernih dari tanahnya
+  function samakanKabut(awalan) {
+    const G = window.Tanah && Tanah.GLSL_UDARA, S = BABYLON.Effect.ShadersStore, U = '\n#define udaraArah 1.\n' + G; if (!G) return;
+    for (const k in S) if (k.startsWith(awalan) && !/udHadap/.test(S[k])) {
+      if (/VertexShader$/.test(k)) S[k] = S[k].replace(/float jernih\(vec3 p\)\{[^}]*\}/, () => U + 'varying vec3 vKabut;float jernih(vec3 p){vec3 g=udara(vec3(0.),p);float e=udara(vec3(1.),p).x-g.x;vKabut=g/max(1.-e,.0001);return e;}').replace(/kabut\*\(1\.-kb\)/g, 'vKabut*(1.-kb)');
+      else if (/float jernih|vec3 udara\(/.test(S[k])) S[k] = S[k].replace(/vec3 udara\(vec3 c,vec3 p\)\{[^}]*\}/, () => U); else if (/vKabut/.test(S[k.replace('Fragment', 'Vertex')] || '')) S[k] = S[k].replace('uniform vec3 kabut;', '\nvarying vec3 vKabut;\n#define kabut vKabut\n');
+    }
+  }
+  const cahaya = () => Object.assign({}, API.udara), perbaruan = [];
+  World.muat = async scene => {
+    mainScene = scene; scene.autoClear = true; scene.clearColor = new BABYLON.Color4(...API.udara.kabut, 1);   // alfa kanvas harus 1: tepi daun tidak menulis alfa dan langit digambar terakhir
+    scene.getEngine().onEffectErrorObservable.add(e => catat('shader', String(e.errors).slice(0, 300)));
+    tex.leaf = noiseTex(scene); const J = API.paket, bar = p => { $('lp').style.width = p * 100 + '%'; }, M = API.modul; bar(.3);
+    T = M.tanah = await blok('tanah', () => ada('Tanah', 'tanah.js').pasang(scene, { dasar: DASAR, mutu: 1 })) || await blok('tanahDarurat', () => tanahDarurat(scene, J));
+    if (T) { T.atur(cahaya()); perbaruan.push(['tanah', (E, t) => T.perbarui(E, t)]); } bar(.55);
+    susunRintangan(J); const tinggi = T ? T.tinggi : groundAt;
+    Rl = M.rel = await blok('rel', () => { const R = ada('Rel', 'rel.js'), q = J.jalur.filter(j => j.jenis === 'rel'), L = p => Math.max(Math.abs(p[0]), Math.abs(p[2])) > TENGAH - 15 ? 1 : 0; M.jalurRel = q.map(j => R.jalur(j.titik, { tinggi })); return R.bangun(scene, M.jalurRel, { tinggi, ...cahaya(), ujung: q.map(j => [L(j.titik[0]), L(j.titik[j.titik.length - 1])]) }); });
+    if (M.jalurRel) perbaruan.push(['rel', (E, t) => window.Rel.perbarui(t, E)]); bar(.65);
+    M.kereta = await blok('kereta', () => { const k = ada('Kereta', 'kereta.js').pasang(scene, { dasar: MODUL, ...cahaya() }); samakanKabut('kereta'); return k; });
+    if (M.kereta && M.jalurRel) M.jadwal = await blok('kereta', () => window.Rel.kereta(scene, M.jalurRel[0], { kereta: M.kereta, rangkaian: ['foto', 'merah', 'foto', 'ungu', 'foto', 'hitam', 'foto', 'oranye'], jeda: [60, 90], kecepatan: 16 })); bar(.72);
+    Bg = M.bangunan = await blok('bangunan', () => { const B = ada('Bangunan', 'bangunan.js'); if (!B.dariPaket) throw Error('dariPaket belum ada'); return B.dariPaket(scene, J, { tinggi, tertutup: ditutup, udara: cahaya(), sunDir: API.udara.sunDir, dasar: MODUL }); });
+    if (Bg) perbaruan.push(['bangunan', (E, t) => Bg.perbarui(t, E)]); bar(.85);
+    Tn = M.tanaman = await blok('tanaman', async () => {
+      const X = ada('Tanaman', 'tanaman.js'), atlas = await X.muat(scene, MODUL), t = X.buat(scene, { atlas, sunDir: API.udara.sunDir }); if (!t.dariPaket) { t.buang(); throw Error('dariPaket belum ada'); } samakanKabut('tanaman_'); await t.dariPaket(J, tinggi, catatTanam(J), { kelas: T && T.kelas });
+      if (T && T.petakT) t.padi({ tinggi: T.tinggiT, petak: T.petakT, size: LUAS, arahBaris: T.arahBaris, baris: T.jarakBaris }); t.atur(cahaya()); return t;
+    });
+    if (Tn) perbaruan.push(['tanaman', (E, t) => Tn.perbarui(cam, t)]); bar(.92);
+    Dr = M.drone = await blok('drone', () => ada('Drone', 'drone.js').pasang(scene, { dasar: MODUL, ...cahaya(), urutan: [1, 0, 3, 2], bayangan: tinggi }));   // urutan motor kendali.js: kiri depan, kanan depan, kiri belakang, kanan belakang
+    K = M.kendali = await blok('kendali', () => ada('Kendali', 'kendali.js').buat({ tinggi, halangan: (x, z, y) => { const v = halangan(x, z, y); return v > -1e8 ? v : undefined; }, batas: 430, aksi })); bar(.96); naikkanGerbang();
+  };
+  World.pasang = () => {                                             // dipanggil main.js setelah semua mesh lama ada
+    for (const k of ['sky', 'far', 'water', 'via', 'train', 'rock', 'sh', 'pc', 'lc', 'p0', 'p1', 'l0', 'l1']) M[k].setEnabled(false); M.sh = M.pc = M.lc = M.p0 = M.p1 = M.l0 = M.l1 = { setEnabled() { } };
+    for (const k of ['h', 'field']) tex[k]?.dispose(); World.field = null; const dl = [M.dr, ...[0, 1, 2, 3].map(i => mainScene.getMeshByName('q' + i))]; dl.forEach(m => dikenal.add(m));
+    if (Dr) { for (const m of dl) m.isVisible = false; let y = true; M.dr = { setEnabled(v) { if (v !== y) Dr.tampak(y = v); } }; let t0 = 0; perbaruan.push(['drone', (E, t) => { Dr.perbarui(D, t - t0); t0 = t; }]); if (Dr.langsung) Dr.langsung(); } else API.bagian.drone = dl;
+    API.bagian.gerbang = COURSE.map(g => g.m).filter(Boolean); API.bagian.gerbang.forEach(m => dikenal.add(m)); bagi('lama'); delete API.bagian.lama; sebar();
+    document.querySelector('.map').firstChild.data = 'Tempat asli '; const nav = $('proto'), b = document.createElement('button'); b.textContent = 'Tempat asli'; b.setAttribute('aria-pressed', 'true'); nav.insertBefore(b, nav.querySelector('[data-a]'));
+    nav.addEventListener('click', e => { const o = e.target.closest('[data-o]'); if (o) { e.stopPropagation(); location.hash = '#opsi-' + o.dataset.o; } }, true);   // index.html memuat ulang halaman saat pindah dunia
+    if (K) {                                                         // tulisan HUD: mode, angin, dan keadaan dari kendali.js. Elemen diganti salinan supaya tidak ikut ditulis hud()
+      const a = document.querySelector('#h2 .bar b'), l = document.querySelector('#h2 [data-v=w]'), w = l.cloneNode(); w.removeAttribute('data-v'); l.replaceWith(w); let ta = '', tw = '';
+      const NAMA = { tenang: 'Mode tenang', normal: 'Mode normal', cepat: 'Mode cepat' }, KET = { otomatis: 'Terbang otomatis', pulang: 'Pulang', mendarat: 'Mendarat', rem: 'Rem' };
+      perbaruan.push(['hud', () => { const k = K.keadaan, x = KET[k.status] || NAMA[k.mode] || k.mode, y = k.angin.toFixed(1).replace('.', ','); if (x !== ta) a.textContent = ta = x; if (time - tulis > .5 || time < tulis) { tulis = time; if (y !== tw) w.textContent = tw = y; } }]); let tulis = -1;
+      document.querySelector('#menu .ctl').innerHTML = '<b>Papan tik siap.</b> W S naik turun, A D putar, panah maju mundur dan geser. 1 2 3 mode, Shift cepat, Spasi rem, Q E arah kamera, C ganti pandangan, H pulang, R ulang. Remote DJI dan gamepad terbaca otomatis.';
+    }
+    engine.runRenderLoop(sekali);
+  };
+  const sekali = async () => {
+    if (!$('load').hidden) return; engine.stopRenderLoop(sekali); document.querySelectorAll('#proto [data-o]').forEach(b => b.setAttribute('aria-pressed', 'false')); const bukaMenu = () => { if (/^#tempat-menu/.test(location.hash) && !D.menu) act('menu'); }; bukaMenu(); addEventListener('hashchange', bukaMenu); if (TEST.shot) kunciMutu(1, 1);
+    const belum = () => mainScene.meshes.filter(m => m.isEnabled() && m.isVisible && m.material && !m.material.isReady(m, !!m.hasThinInstances)); for (let i = 0; i < 300 && belum().length; i++) await tidur(100); for (const m of belum()) catat('shader', m.name + ' belum siap'); siapOk(API);   // Tempat.siap selesai saat semua yang tampak sudah bisa digambar
+  };
+  // satu sumber cahaya dan kabut untuk semua modul, drone, dan gerbang
+  function sebar() {
+    const u = API.udara, v = BABYLON.Vector3.FromArray(u.sunDir).normalize(), kb = new BABYLON.Color3(...u.kabut); for (const [n, f] of [['tanah', () => T && T.atur(cahaya())], ['rel', () => Rl && Rl.atur(cahaya())], ['kereta', () => API.modul.kereta && API.modul.kereta.set(cahaya())], ['bangunan', () => Bg && Bg.atur(cahaya())], ['tanaman', () => Tn && Tn.atur(cahaya())], ['drone', () => Dr && Dr.atur(cahaya())]]) try { f(); } catch (e) { catat(n, e); }
+    for (const m of mats) { m.setColor3('kabut', kb); m.setVector3('sunDir', v); for (const k of ['haze', 'fogD', 'fogK']) m.setFloat(k, u[k]); } Object.assign(OPT[2], { sun: u.sunDir, haze: u.haze, fogD: u.fogD, fogK: u.fogK });
+  }
+  API.atur = u => { Object.assign(API.udara, u); sebar(); };
+
+  // tanah pengganti kalau tanah.js tidak ada: satu kisi 256 dengan foto, supaya dunia tetap bisa diterbangi
+  async function tanahDarurat(scene, J) {
+    const foto = await createImageBitmap(await (await fetch(DASAR + 'tanah.jpg')).blob()), k = document.createElement('canvas'); k.width = k.height = 1024; k.getContext('2d').drawImage(foto, 0, 0, 1024, 1024); const S = BABYLON.Effect.ShadersStore, n = 256, p = [], ix = [], t = new BABYLON.Texture(DASAR + 'tanah.jpg', scene, false, false);
+    const tinggi = (x, z) => halusLama(World.h, cermin(x), cermin(z)), W = i => (i / n - .5) * LUAS * 3; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) p.push(W(i), tinggi(W(i), W(j)), W(j)); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; ix.push(a, a + 1, a + n + 2, a, a + n + 2, a + n + 1); } t.wrapU = t.wrapV = 2;
+    S.tanahDaruratVertexShader = 'precision highp float;attribute vec3 position;uniform mat4 viewProjection;varying vec3 vP;void main(){vP=position;gl_Position=viewProjection*vec4(position,1.);}'; S.tanahDaruratFragmentShader = 'precision highp float;varying vec3 vP;uniform vec3 eye,kabut;uniform float haze,fogD,fogK;uniform sampler2D foto;void main(){float d=length(vP-eye);gl_FragColor=vec4(mix(kabut,texture2D(foto,vP.xz/960.+.5).rgb,exp(-d*(haze+fogD*exp(-fogK*max(vP.y,0.))))),1.);}';
+    const b = new BABYLON.ShaderMaterial('tanahDarurat', scene, 'tanahDarurat', { attributes: ['position'], uniforms: ['viewProjection', 'eye', 'kabut', 'haze', 'fogD', 'fogK'], samplers: ['foto'] }), m = new BABYLON.Mesh('tanahDarurat', scene), d = new BABYLON.VertexData(); b.backFaceCulling = false; b.setTexture('foto', t); d.positions = p; d.indices = ix; d.applyToMesh(m); m.material = b; scene.autoClear = true;
+    return { paket: J, tinggi, kelas: () => 0, kanvasPeta: k, atur(u) { b.setColor3('kabut', new BABYLON.Color3(...u.kabut)); scene.clearColor.set(...u.kabut, 1); for (const e of ['haze', 'fogD', 'fogK']) b.setFloat(e, u[e]); }, perbarui(E) { b.setVector3('eye', E); }, buang() { m.dispose(false, true); } };
+  }
+
+  // ---------- tiap bingkai ----------
+  World.tiapFrame = E => {
+    slow = 0; if (!asli) jaga();                                     // slow = 0: penurun resolusi lama di hud() tidak ikut campur
+    for (let i = 0; i < perbaruan.length; i++) { const p = perbaruan[i]; if (p[2]) continue; try { p[1](E, time); } catch (e) { p[2] = true; catat(p[0] + ' (berhenti diperbarui)', e); } if (mainScene.meshes.length !== nMesh) bagi(p[0]); }
+  };
+
+  // ---------- pengatur kelancaran ----------
+  // Turun: rata-rata 2 detik di atas BATAS (dua tingkat kalau berat sekali; satu hentakan dihitung paling banyak 50 ms). Naik: longgar selama "sabar" detik. Kalau setelah naik ternyata berat lagi, sabar digandakan, jadi tidak bolak-balik
+  const TANGGA = [[1, 1], [.85, 1], [.7, 1], [.55, 1], [.4, 1], [.25, 1], [.25, .92], [.25, .84], [.25, .77], [.25, RES_MIN], [0, RES_MIN]];
+  const Q = { tingkat: 0, kunci: false, jumlah: 0, n: 0, lega: 0, sabar: 10, naik: -1e9, lalu: 0, diam: 0, mutu: 1, rata: 0, gpu: null }; let kueri = null, kuExt, kuTunggu = false, kuHitung = 0; API.lancar = Q;
+  function terapkan(m, s) { if (Tn && Tn.mutu && m !== Q.mutu) try { Tn.mutu(m); } catch (e) { catat('tanaman', e); } Q.mutu = m; if (s !== res) { res = s; scaling(); } Q.jumlah = Q.n = 0; Q.diam = performance.now() + 700; }
+  const pindah = k => { Q.tingkat = k; terapkan(...TANGGA[k]); Q.lega = 0; };
+  function jaga() {
+    const t = performance.now(), ms = t - Q.lalu; Q.lalu = t; if (Q.kunci || document.hidden || ms > 400 || t < Q.diam) { if (ms > 400) Q.jumlah = Q.n = 0; return; }
+    ukurGpu(); Q.jumlah += Math.min(ms, 50); Q.n++; if (Q.jumlah < 2000) return; const a = Q.rata = Q.jumlah / Q.n; Q.jumlah = Q.n = 0;
+    if (a > BATAS) { if (t - Q.naik < 15000) Q.sabar = Math.min(300, Q.sabar * 2); if (Q.tingkat < TANGGA.length - 1) pindah(Math.min(TANGGA.length - 1, Q.tingkat + (a > 25 ? 2 : 1))); Q.lega = 0; }
+    else if (Q.tingkat && (Q.lega += 2) >= Q.sabar && (Q.gpu == null || Q.gpu < 12.5)) { pindah(Q.tingkat - 1); Q.naik = t; }
+  }
+  function ukurGpu() {                                               // satu contoh waktu GPU tiap 30 bingkai, tanpa menunggu hasilnya
+    const g = engine._gl; if (kuExt === undefined) { kuExt = g.getExtension('EXT_disjoint_timer_query_webgl2'); if (kuExt) { kueri = g.createQuery(); mainScene.onAfterRenderObservable.add(() => { if (kuTunggu === 1) { g.endQuery(kuExt.TIME_ELAPSED_EXT); kuTunggu = 2; } }); } } if (!kuExt) return;
+    if (kuTunggu === 2) { if (g.getQueryParameter(kueri, g.QUERY_RESULT_AVAILABLE)) { if (!g.getParameter(kuExt.GPU_DISJOINT_EXT)) { const v = g.getQueryParameter(kueri, g.QUERY_RESULT) / 1e6; Q.gpu = Q.gpu == null ? v : Q.gpu * .7 + v * .3; } kuTunggu = false; } } else if (!kuTunggu && ++kuHitung % 30 === 0) { g.beginQuery(kuExt.TIME_ELAPSED_EXT, kueri); kuTunggu = 1; }
+  }
+  function kunciMutu(m, skala = 1) { if (m == null) { Q.kunci = false; Q.sabar = 10; pindah(0); return; } Q.kunci = true; terapkan(m, skala); }   // kunciMutu() tanpa isi = otomatis lagi
+  API.kunciMutu = kunciMutu;
+
+  // ---------- kamera asli rekaman ----------
+  let asli = null; const tampil = y => { for (const m of [...API.bagian.drone, ...API.bagian.gerbang]) m.layerMask = y ? 0x0FFFFFFF : 0; $('ui').style.visibility = y ? '' : 'hidden'; };
+  function gambarkan() { const E = cam.position; cam.computeWorldMatrix(true); World.tiapFrame(E); for (const m of mats) { m.setVector3('eye', E); m.setFloat('time', time); } mainScene.render(); }
+  function pasangKamera(k, w, h) {
+    if (!asli) { asli = { fov: cam.fov, skala: engine.getHardwareScalingLevel() }; engine.stopRenderLoop(); tampil(false); }
+    if (w) { engine.setHardwareScalingLevel(1); engine.setSize(w, h); } const p = BABYLON.Vector3.FromArray(k.posisi), f = k.ke ? k.ke.map((v, i) => v - k.posisi[i]) : k.maju; cam.fov = k.fovY || .92; cam.position.copyFrom(p); cam.upVector = BABYLON.Vector3.FromArray(k.atas || [0, 1, 0]); cam.setTarget(p.add(BABYLON.Vector3.FromArray(f)));
+  }
+  // nama kamera di paket atau { posisi, maju atau ke, atas, fovY }. Hasil dataURL JPEG; pandangan tetap di kamera itu sampai lepas()
+  API.kamera = (nama, w = 1600, h = 900, ulang = 3) => { const k = typeof nama === 'string' ? API.paket.kamera.find(e => e.nama === nama) : nama; if (!k) throw Error('Kamera tidak ada: ' + nama); pasangKamera(k, w, h); for (let i = 0; i < ulang; i++) gambarkan(); return $('c').toDataURL('image/jpeg', .92); };
+  API.lepas = () => { if (!asli) return; cam.fov = asli.fov; cam.upVector = BABYLON.Vector3.Up(); engine.setHardwareScalingLevel(asli.skala); engine.resize(true); asli = null; tampil(true); first = true; last = performance.now(); Q.lalu = last; engine.runRenderLoop(frame); };
+
+  // ---------- pengukuran ----------
+  function hitung() {                                                // jumlah panggilan gambar dan segitiga satu bingkai, dihitung langsung di WebGL
+    const g = engine._gl, h = { draw: 0, segitiga: 0 }, asl = {}; for (const [n, i] of [['drawElements', 1], ['drawArrays', 2], ['drawElementsInstanced', 1], ['drawArraysInstanced', 2]]) { asl[n] = g[n]; g[n] = function (...a) { h.draw++; if (a[0] === g.TRIANGLES) h.segitiga += a[i] / 3 * (n.endsWith('Instanced') ? a[a.length - 1] : 1); return asl[n].apply(g, a); }; }
+    try { gambarkan(); } finally { for (const n in asl) delete g[n]; } return h;
+  }
+  const tidur = ms => new Promise(ok => setTimeout(ok, ms)), median = a => a.length ? a.sort((x, y) => x - y)[a.length >> 1] : null;
+  async function waktu(n) {                                          // median n bingkai: gpu (ms, kalau ada penghitung), cpu (ms menyiapkan), penuh (ms sampai GPU selesai)
+    const g = engine._gl, x = g.getExtension('EXT_disjoint_timer_query_webgl2'), G = [], C = [], F = [], px = new Uint8Array(4);
+    for (let i = 0; i < n; i++) { const q = x && g.createQuery(); if (q) g.beginQuery(x.TIME_ELAPSED_EXT, q); const t = performance.now(); gambarkan(); C.push(performance.now() - t); if (q) g.endQuery(x.TIME_ELAPSED_EXT); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); F.push(performance.now() - t); if (q) { for (let k = 0; k < 300 && !g.getQueryParameter(q, g.QUERY_RESULT_AVAILABLE); k++) await tidur(1); if (!g.getParameter(x.GPU_DISJOINT_EXT)) G.push(g.getQueryParameter(q, g.QUERY_RESULT) / 1e6); g.deleteQuery(q); } }
+    const b = v => v == null ? null : +v.toFixed(2); return { gpu: b(median(G)), cpu: b(median(C)), penuh: b(median(F)) };
+  }
+  // ukur({ kamera, w, h, n, mutu }): beban seluruh adegan dan bagian tiap modul (selisih saat modul itu dimatikan)
+  API.ukur = async ({ kamera, w = 1920, h = 1080, n = 40, mutu = 1 } = {}) => {
+    const kunci = Q.kunci, m0 = Q.mutu, r0 = res; kunciMutu(mutu, 1); for (let i = 0; i < 100 && kuTunggu === 2; i++) { await tidur(20); const g = engine._gl; if (g.getQueryParameter(kueri, g.QUERY_RESULT_AVAILABLE)) kuTunggu = false; }
+    const k = typeof kamera === 'string' ? API.paket.kamera.find(e => e.nama === kamera) : kamera || { posisi: cam.position.asArray(), maju: cam.getForwardRay(1).direction.asArray(), atas: cam.upVector.asArray(), fovY: cam.fov }, sudah = !!asli; pasangKamera(k, w, h); tampil(true); $('ui').style.visibility = 'hidden';
+    for (let i = 0; i < 10; i++) { gambarkan(); await tidur(5); } const hasil = { ukuran: [w, h], timer: !!engine._gl.getExtension('EXT_disjoint_timer_query_webgl2'), semua: { ...hitung(), ...await waktu(n) }, modul: {} };
+    for (const [nama, meshes] of Object.entries(API.bagian)) { if (!meshes.length) continue; const lama = meshes.map(m => m.layerMask); meshes.forEach(m => m.layerMask = 0); gambarkan(); const a = hitung(), t = await waktu(n); meshes.forEach((m, i) => m.layerMask = lama[i]); gambarkan(); const p = await waktu(n), s = q => p[q] == null ? null : +(p[q] - t[q]).toFixed(2); hasil.modul[nama] = { draw: hasil.semua.draw - a.draw, segitiga: Math.round(hasil.semua.segitiga - a.segitiga), gpu: s('gpu'), cpu: s('cpu'), penuh: s('penuh') }; }
+    if (sudah) tampil(false); else API.lepas(); if (kunci) kunciMutu(m0, r0); else kunciMutu(); return hasil;
+  };
+  API.hitung = () => hitung(); API.waktuPasang = hitungMs; API.halangan = halangan; API.pilihPulang = pilihPulang;
+  return API;
+})();

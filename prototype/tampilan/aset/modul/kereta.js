@@ -1,0 +1,301 @@
+// Kereta yang benar-benar lewat di lokasi, dari rekaman drone. Bentuk lokomotif dan rangkaian 'foto' dari foto acuan pengguna. Satu global: Kereta. Tidak ada efek saat dimuat.
+// Satuan meter, y ke atas, scene.useRightHandedSystem = true (sama dengan main.js).
+// Tiap kendaraan benda kaku: pusat di tengah badan, setinggi kepala rel, depan = +x, sisi kiri = -z.
+// Seluruh rangkaian = 3 draw call: lok, gerbong, bayangan (thin instance), berapa pun jumlah kereta.
+const Kereta = (() => {
+  const TA = [2048, 2048], TL = [2048, 2048], BARIS = { gelombang: 0, oranye: 1, pano: 2, daya: 3, lux: 4, ekonomi: 5 }, KIT = { gelombang: 1, oranye: 1, ekonomi: 2, lux: 2, daya: 3, pano: 4 }, CAT = { merah: 0, oranye: 1, hitam: 2 };
+  // kotak atlas [x, y, lebar, tinggi] dalam piksel
+  const G = { sisi: [24, 6, 2000, 226], atapPano: [24, 1434, 2000, 120], atapBaja: [24, 1566, 2000, 128], rangka: [6, 1706, 1200, 60], bogi: [1220, 1706, 330, 60], kecil: [6, 1776, 190, 150], besar: [206, 1776, 370, 150], baru: [586, 1776, 250, 150], panel: [846, 1776, 170, 150], acPano: [1026, 1776, 210, 150], palka: [1246, 1776, 120, 100], cendawan: [1376, 1776, 64, 100], ujung: [1450, 1776, 220, 210], sisiAC: [6, 1938, 500, 40], polos: [540, 1938, 60, 40], abu: [620, 1938, 60, 40], sisiKecil: [700, 1938, 300, 40], besi: [1020, 1938, 60, 40], sisiBaru: [1100, 1938, 300, 40] };
+  const L = { kap: [2, 1.5, 2016, 333], kab: [2, 1009.5, 324, 333], muka: [0, 1345.5, 522, 333], atapkab: [993, 1013, 234, 254], pintu: [1236, 1009.5, 90, 333], merah: [1335, 1013, 434, 162], bajak: [1335, 1187, 294, 84], tangki: [1643, 1187, 386, 110], roda: [1781, 1043, 124, 124], atap: [2, 1682, 2016, 200], ambang: [2, 1886, 2016, 44], bogi: [1575, 1349, 224, 154], karat: [1809, 1349, 230, 154], oli: [1575, 1513, 224, 74], baja: [1809, 1513, 110, 74], cokelat: [1929, 1513, 110, 74], hitam: [1575, 1597, 144, 74], kolong: [1729, 1597, 94, 74], abu: [1833, 1597, 94, 74], putih: [1937, 1597, 102, 74], pegas: [3, 1937, 104, 104], jaring: [117, 1937, 144, 104], selang: [271, 1937, 104, 104], merahtua: [385, 1937, 104, 104], karet: [499, 1937, 74, 104], sorot: [585, 1937, 50, 50], kuning: [645, 1937, 50, 50], hijau: [705, 1937, 50, 50], lmerah: [765, 1937, 50, 50], tutup: [825, 1937, 50, 50], baja2: [993, 1937, 224, 104] };   // sama dengan keluaran buat_atlas.py
+  for (const k of ["bogi", "karat", "oli", "baja", "baja2", "cokelat", "hitam", "abu", "selang", "karet", "merahtua"]) L[k].logam = 1;   // petak bahan: potongannya mengikuti ukuran bidang supaya bercaknya tidak tertarik
+  const jarak = (a, b) => Math.hypot(...a.map((e, k) => e - b[k]));
+
+  class Bangun {      // titik: posisi, normal, uv; color = [kelompok, geser cat, kilap, gelap]
+    constructor(t) { this.t = t; this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; this.k = 0; this.g = 0; this.s = .1; this.a = 1; }
+    v(p, n, u) { this.p.push(...p); const l = Math.hypot(...n) || 1; this.n.push(n[0] / l, n[1] / l, n[2] / l); this.u.push(u[0] / this.t[0], u[1] / this.t[1]); this.c.push(this.k, this.g, this.s, this.a); return this.p.length / 3 - 1; }
+    q(P, N, R, uv = [[0, 1], [1, 1], [1, 0], [0, 0]]) {
+      if (R.logam) { const w = Math.min(R[2], 8 + 130 * jarak(P[0], P[1])), h = Math.min(R[3], 8 + 130 * jarak(P[1], P[2])), a = (this.i.length * .618) % 1, b = (this.i.length * .377) % 1; R = [R[0] + a * (R[2] - w), R[1] + b * (R[3] - h), w, h]; }
+      // P = 4 titik, N = satu normal atau 4 normal, R = kotak atlas
+      const w = P.map((p, k) => this.v(p, Array.isArray(N[0]) ? N[k] : N, [R[0] + uv[k][0] * R[2], R[1] + uv[k][1] * R[3]])); this.i.push(w[0], w[1], w[2], w[0], w[2], w[3]);
+    }
+    kotak(x, y, z, w, h, d, R, muka = 'xXyYzZ') { const X = w / 2, Y = h / 2, Z = d / 2, P = (a, b, c) => [x + a * X, y + b * Y, z + c * Z], F = { Z: [P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), [0, 0, 1]], z: [P(1, -1, -1), P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), [0, 0, -1]], X: [P(1, -1, 1), P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), [1, 0, 0]], x: [P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1), [-1, 0, 0]], Y: [P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1), P(-1, 1, -1), [0, 1, 0]], y: [P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1), [0, -1, 0]] }; for (const f of muka) { const e = F[f]; this.q(e.slice(0, 4), e[4], R); } }
+    // kotak atap berpinggang: alas b, puncak menyusut, tekstur puncak R, sisi S
+    peti(x, w, y0, y1, d, R, S, susut = .1, balik = false, z = 0, E = S, sx = susut) {
+      const a = w / 2, b = d / 2, A = a - sx, B = b - susut, u = balik ? [[1, 1], [0, 1], [0, 0], [1, 0]] : [[0, 1], [1, 1], [1, 0], [0, 0]];
+      this.q([[x + A, y1, z + B], [x - A, y1, z + B], [x - A, y1, z - B], [x + A, y1, z - B]], [0, 1, 0], R, u);
+      for (const s of [-1, 1]) { this.q([[x + a, y0, z + s * b], [x - a, y0, z + s * b], [x - A, y1, z + s * B], [x + A, y1, z + s * B]], [0, .35, s], S); this.q([[x + s * a, y0, z - b], [x + s * a, y0, z + b], [x + s * A, y1, z + B], [x + s * A, y1, z - B]], [s, .35, 0], E); }
+    }
+    roda(x, y, z, r, s, R, seg = 14) { const c = this.v([x, y, z + s * .03], [0, 0, s], [R[0] + .5 * R[2], R[1] + .5 * R[3]]), o = []; for (let k = 0; k <= seg; k++) { const a = k / seg * 6.28318; o.push(this.v([x + Math.cos(a) * r, y + Math.sin(a) * r, z], [Math.cos(a) * .3, Math.sin(a) * .3, s], [R[0] + (.5 + .48 * Math.cos(a)) * R[2], R[1] + (.5 + .48 * Math.sin(a)) * R[3]])); } for (let k = 0; k < seg; k++) this.i.push(c, o[k], o[k + 1]); }
+    pipa(P, t, R, N) { for (let k = 0; k < P.length - 1; k++) { const a = P[k], b = P[k + 1], d = b.map((e, i) => (e - a[i]) / jarak(a, b)), up = Math.abs(d[1]) > .7 ? [1, 0, 0] : [0, 1, 0], s = [d[1] * up[2] - d[2] * up[1], d[2] * up[0] - d[0] * up[2], d[0] * up[1] - d[1] * up[0]], h = [s[1] * d[2] - s[2] * d[1], s[2] * d[0] - s[0] * d[2], s[0] * d[1] - s[1] * d[0]], o = [0, 1, 2].map(j => { const g = j * 2.0944 + .5; return [0, 1, 2].map(i => (s[i] * Math.cos(g) + h[i] * Math.sin(g))); }); for (let j = 0; j < 3; j++) { const m = o[j], n = o[(j + 1) % 3], T = (c, e) => c.map((v, i) => v + e[i] * t); this.q([T(a, m), T(b, m), T(b, n), T(a, n)], N || [m, m, n, n], R); } } }
+    mesh(nama, scene) { const m = new BABYLON.Mesh(nama, scene), d = new BABYLON.VertexData(); d.positions = this.p; d.normals = this.n; d.uvs = this.u; d.colors = this.c; d.indices = this.i; d.applyToMesh(m); m.hasVertexAlpha = false; return m; }
+  }
+
+  // penampang atap -> normal halus
+  const lengkung = P => P.map((p, k) => { const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)]; return [-(b[1] - a[1]), b[0] - a[0]]; }); // [ny? dibalik di pemakai]
+
+  function geoGerbong() {
+    const g = new Bangun(TA), H = 10.23, PJ = 2 * H;
+    // dinding: gambar yang sama di kedua sisi, diputar 180 derajat supaya tulisan tidak terbalik
+    g.g = 1; g.s = .55;
+    for (const s of [-1, 1]) {
+      const X = u => s < 0 ? H - PJ * u : -H + PJ * u, V = y => (3.08 - y) / 2.28, bag = [[1.47, .8], [1.495, 1.15], [1.495, 2.3], [1.468, 3.08]];
+      for (let k = 0; k < 3; k++) { const [z0, y0] = bag[k], [z1, y1] = bag[k + 1]; g.q([[X(0), y0, s * z0], [X(1), y0, s * z0], [X(1), y1, s * z1], [X(0), y1, s * z1]], [0, (z0 - z1) / (y1 - y0), s], G.sisi, [[0, V(y0)], [1, V(y0)], [1, V(y1)], [0, V(y1)]]); }
+    }
+    g.g = 0;
+    // atap baja (kelompok 5) dan atap panoramik (kelompok 4)
+    const atap = (P, R, T, xs, turun) => {
+      let l = [0]; for (let k = 1; k < P.length; k++) l.push(l[k - 1] + jarak(P[k], P[k - 1])); const tot = l[l.length - 1], y0 = P[P.length - 1][1];
+      for (const s of [-1, 1]) for (let k = 0; k < P.length - 1; k++) for (let j = 0; j < xs.length - 1; j++) {
+        const t = (e, x) => [x, y0 + (e[1] - y0) * turun(x), s * e[0] * (turun(x) < 1 ? 1 - (1 - turun(x)) * .06 : 1)], a = P[k], b = P[k + 1], n = q => { const c = P[Math.max(0, q - 1)], d = P[Math.min(P.length - 1, q + 1)]; return T ? [0, d[0] - c[0], s * (c[1] - d[1])] : null; };
+        const N = T ? [n(k + 1), n(k + 1), n(k), n(k)] : [0, b[0] - a[0], s * (a[1] - b[1])], x0 = xs[j], x1 = xs[j + 1], u = x => s < 0 ? (H - x) / PJ : (x + H) / PJ;
+        const e = turun(x0) !== turun(x1) ? (turun(x0) < turun(x1) ? -.5 : .5) : 0, M = T ? N : [N[0] + e, N[1], N[2]];
+        g.q([t(b, x0), t(b, x1), t(a, x1), t(a, x0)], M, R, [[u(x0), l[k + 1] / tot], [u(x1), l[k + 1] / tot], [u(x1), l[k] / tot], [u(x0), l[k] / tot]]);
+      }
+    };
+    g.s = .5; g.k = 5; atap([[0, 3.6], [.45, 3.575], [.85, 3.49], [1.15, 3.37], [1.38, 3.2], [1.468, 3.08]], G.atapBaja, true, [-H, H], () => 1);
+    for (const s of [-1, 1]) g.kotak(0, 3.09, s * 1.485, PJ, .05, .07, [G.atapBaja[0], G.atapBaja[1] + 114, 2000, 6], s < 0 ? 'zY' : 'ZY');
+    g.s = .35; g.k = 4; atap([[0, 3.62], [.92, 3.5], [1.468, 2.88]], [G.atapPano[0], G.atapPano[1], 2000, 120], false, [-H, -9.67, 9.67, H], x => Math.abs(x) > 10 ? .5 : 1);
+    // ujung + sambungan
+    g.s = .1;
+    for (const s of [-1, 1]) for (const [k, prof] of [[5, [[1.47, .8], [1.495, 2.3], [1.468, 3.08], [1.15, 3.37], [.45, 3.575]]], [4, [[1.47, .6], [1.495, 2.1], [1.468, 2.88], [.9, 3.2], [.3, 3.25]]]]) {
+      g.k = k; const P = prof.concat(prof.slice().reverse().map(([z, y]) => [-z, y])), R = k === 4 ? [G.ujung[0] + 230, ...G.ujung.slice(1)] : G.ujung, w = P.map(([z, y]) => g.v([s * H, y, z], [s, 0, 0], [R[0] + (.5 + z / 3) * R[2], R[1] + (3.65 - y) / 2.85 * R[3]])); for (let j = 1; j < w.length - 1; j++) g.i.push(w[0], w[j], w[j + 1]);
+    }
+    g.k = 0; g.s = 0; for (const s of [-1, 1]) { g.kotak(s * 10.345, 1.95, 0, .25, 2.15, 1.15, G.polos, 'YzZ'); g.kotak(s * 10.3, .78, 0, .4, .2, .3, G.polos, 'YzZ'); for (const z of [-.95, .95]) g.kotak(s * 10.31, .95, z, .16, .16, .16, G.polos, 'YzZxX'); }
+    // perlengkapan atap
+    g.s = .3; const y = 3.42, S = G.sisiAC, bayang = G.polos;
+    const kaki = (x, w, d) => g.kotak(x, 3.46, 0, w - .12, .22, d - .1, bayang, 'xXzZ');
+    g.k = 1; for (const s of [-1, 1]) { kaki(s * 8.4, 2.2, 1.9); g.peti(s * 8.4, 2.2, 3.46, 3.76, 2.1, G.kecil, G.sisiKecil, .28, s < 0, 0, G.abu, .1); } kaki(0, 4.4, 1.9); g.peti(0, 4.4, 3.46, 3.86, 2.08, G.besar, G.sisiBaru, .2, false, 0, G.polos, .06);
+    g.k = 2; for (const s of [-1, 1]) { kaki(s * 7.4, 2.9, 1.9); g.peti(s * 7.4, 2.9, 3.44, 3.84, 2.0, G.baru, G.sisiBaru, .16, s < 0, 0, G.polos, .05); kaki(s * 1.06, 2, 1.8); g.peti(s * 1.06, 2, 3.52, 3.76, 1.9, G.panel, G.panel, .05); }
+    g.k = 3; for (const [x, b] of [[3.85, 0], [-6.6, 1]]) { kaki(x, 2.8, 1.9); g.peti(x, 2.8, 3.42, 3.78, 2.0, G.baru, G.sisiBaru, .16, b, 0, G.polos, .05); } g.kotak(-.2, 3.55, 0, 3.75, .1, 2, [G.cendawan[0] + 10, G.cendawan[1] + 14, 40, 70], 'xXYzZ'); for (const x of [1.15, .25, -.65, -1.55]) { g.peti(x, .8, 3.6, 3.76, 1.5, G.cendawan, G.cendawan, .16, false, 0, G.abu, .14); } g.peti(-3.35, 1.8, 3.48, 3.66, 1.9, G.palka, G.palka, .1);
+    g.k = 4; for (const s of [-1, 1]) { // tudung AC panoramik mengikuti lengkung atap
+      const P = [[1.24, 3.14], [1.16, 3.33], [.86, 3.63], [.45, 3.71], [0, 3.73]], a = s * 7.93 - 1.2, b = a + 2.4, R = G.acPano, U = x => s > 0 ? (b - x) / 2.4 : (x - a) / 2.4;
+      for (const t of [-1, 1]) for (let k = 0; k < 4; k++) { const [z0, y0] = P[k], [z1, y1] = P[k + 1]; g.q([[a, y0, t * z0], [b, y0, t * z0], [b - .06, y1, t * z1], [a + .06, y1, t * z1]], [0, z0 - z1, t * (y1 - y0)], R, [[U(a), .5 + t * z0 / 2.5], [U(b), .5 + t * z0 / 2.5], [U(b), .5 + t * z1 / 2.5], [U(a), .5 + t * z1 / 2.5]]); }
+      for (const [x, d] of [[a, -1], [b, 1]]) for (const t of [-1, 1]) for (let k = 0; k < 4; k++) { const [z0, y0] = P[k], [z1, y1] = P[k + 1], e = q => x - d * (q ? .06 : 0); g.q([[e(k), y0, t * z0], [e(k), y0 - .22, t * z0 * .98], [e(k + 1), y1 - .22, t * z1 * .98], [e(k + 1), y1, t * z1]], [d, .2, 0], S); }
+    }
+    // kolong: alat, bogi, roda
+    g.k = 0; g.s = 0; g.kotak(0, .6, 0, 9.6, .5, 1.9, G.rangka, 'zZxX'); for (const [x, w, y, h, d, u] of [[-3.9, 1.5, .56, .56, 2.5, 10], [-1.75, 2.0, .52, .5, 2.56, 220], [.35, 1.2, .58, .5, 2.46, 480], [2.1, 1.5, .5, .56, 2.56, 640], [3.95, 1.1, .56, .46, 2.5, 860]]) g.kotak(x, y, 0, w, h, d, [G.rangka[0] + u, G.rangka[1] + 8, w * 85, 46], 'zZxXy'); g.kotak(0, .74, 0, 19.6, .16, 2.5, G.polos, 'zZxXy');
+    for (const s of [-1, 1]) { g.kotak(s * 7, .5, 0, 2.4, .34, 1.1, G.polos, 'xXy'); for (const z of [-.94, .94]) { g.kotak(s * 7, .6, z, 2.75, .17, .14, G.besi, 'zZyYxX'); for (const a of [-1.1, 1.1]) g.kotak(s * 7 + a, .42, z, .3, .3, .2, G.besi, 'zZxXy'); for (const a of [-.34, .34]) g.kotak(s * 7 + a, .6, z * 1.05, .24, .36, .22, [G.bogi[0] + 152, G.bogi[1] + 10, 8, 22], 'zZxX'); } for (const a of [-1.1, 1.1]) for (const z of [-1, 1]) g.roda(s * 7 + a, .39, z * .6, .39, z, [G.bogi[0] + 26, G.bogi[1] + 3, 80, 56], 12); }
+    return g;
+  }
+
+  // Lokomotif CC 206. Ukuran diukur dari foto acuan lewat kamera yang dicocokkan (lihat SAMBUNG.md): x = sepanjang badan, y = di atas kepala rel, z = ke samping.
+  function geoLok() {
+    const g = new Bangun(TL), XK = 5.58, set = (k, g0, s, a = 1) => { g.k = k; g.g = g0; g.s = s; g.a = a; };
+    const ukap = x => (5.6 - x) / 11.2, vkap = y => (3.30 - y) / 1.85, S2 = [-1, 1], pusat = (R, f = .5) => [R[0] + R[2] * f, R[1] + R[3] * .5, 1, 1];
+    const muka4 = (P, N, R, uv) => g.q(P, N, R, uv);   // urutan titik: bawah kiri, bawah kanan, atas kanan, atas kiri
+    // tabung: poros x|y|z, n sisi, tutup di ujung d (-1, 0, 1, 2 = dua-duanya)
+    const tabung = (c, r, l, poros, R, n = 8, tutup = 2, RT = R, r2 = r) => {
+      const k = 'xyz'.indexOf(poros), a = (k + 1) % 3, b = (k + 2) % 3, T = (t, d, q) => { const p = [...c]; p[k] += d * l / 2; p[a] += Math.cos(t) * q; p[b] += Math.sin(t) * q; return p; }, M = t => { const m = [0, 0, 0]; m[a] = Math.cos(t); m[b] = Math.sin(t); return m; };
+      for (let j = 0; j < n; j++) { const t = j / n * 6.28318, u = (j + 1) / n * 6.28318; g.q([T(t, -1, r), T(u, -1, r), T(u, 1, r2), T(t, 1, r2)], [M(t), M(u), M(u), M(t)], R, [[j / n, 1], [(j + 1) / n, 1], [(j + 1) / n, 0], [j / n, 0]]); }
+      for (const d of [-1, 1]) if (tutup === 2 || tutup === d) { const N = [0, 0, 0]; N[k] = d; const q = d > 0 ? r2 : r, o = g.v(T(0, d, 0), N, [RT[0] + .5 * RT[2], RT[1] + .5 * RT[3]]), w = []; for (let j = 0; j <= n; j++) { const t = j / n * 6.28318; w.push(g.v(T(t, d, q), N, [RT[0] + (.5 + .48 * Math.cos(t)) * RT[2], RT[1] + (.5 - .48 * Math.sin(t)) * RT[3]])); } for (let j = 0; j < n; j++) g.i.push(o, w[j], w[j + 1]); }
+    };
+    const pipa = (P, t, R, N) => g.pipa(P, t, R, N), kotak = (...a) => g.kotak(...a);
+
+    // ---- ruang mesin: [x depan, x belakang, penampang [z,y]...] ----
+    const PA = [[.98, 1.47], [.98, 3.20], [.955, 3.31], [.87, 3.42], [.72, 3.51], [.45, 3.58], [0, 3.62]], PL = [[.98, 1.47], [.98, 3.20], [.94, 3.30], [.82, 3.39], [.62, 3.45], [.35, 3.485], [0, 3.50]], PG = [[1.03, 2.55], [1.03, 3.20], [1.0, 3.33], [.90, 3.42], [.65, 3.48], [.35, 3.505], [0, 3.52]], PR = [[1.0, 1.47], [1.0, 3.20], [1.0, 3.29], [.66, 3.62], [.64, 3.66], [.3, 3.665], [0, 3.665]];
+    const ruas = [[XK, 4.65, PL], [4.65, 3.47, PG], [4.65, 3.47, [[.98, 1.47], [.98, 2.55]]], [3.47, 3.36, PL], [3.36, -1.63, PA], [-1.63, -2.62, PL], [-2.62, -5.08, PR], [-5.08, -XK, PL]];
+    for (const [a, b, P] of ruas) for (const s of S2) {
+      let l = [0]; for (let k = 1; k < P.length; k++) l.push(l[k - 1] + jarak(P[k], P[k - 1])); const n0 = P.map((p, k) => { const q = P[Math.max(1, k - 1)] || p, r = P[Math.min(P.length - 1, k + 1)]; return [0, Math.max(q[0] - r[0], 0), s * Math.max(r[1] - q[1], .02)]; }), rata = P === PR;
+      for (let k = 0; k < P.length - 1; k++) {
+        const [z0, y0] = P[k], [z1, y1] = P[k + 1], n = [0, z0 - z1, s * (y1 - y0)], sisi = k === 0;
+        // sisi kanan memakai gambar yang sama; ruas x .70 .. -.42 dibalik supaya tulisan emas livery hitam terbaca
+        const potong = sisi && s > 0 && a > .7 && b < -.42 ? [[a, .70, 0], [.70, -.42, 1], [-.42, b, 0]] : [[a, b, 0]];
+        for (const [p, q, balik] of potong) {
+          if (sisi) { set(0, 1, .30, 1); const u = balik ? [ukap(q), ukap(p)] : [ukap(p), ukap(q)]; g.q([[p, y0, s * z0], [q, y0, s * z0], [q, y1, s * z1], [p, y1, s * z1]], n, L.kap, [[u[0], vkap(y0)], [u[1], vkap(y0)], [u[1], vkap(y1)], [u[0], vkap(y1)]]); }
+          else { set(0, 4, .16); const v = z => .5 + s * z / 2.06, v0 = v(z0 + (y1 < 3.5 ? 0 : 0)), v1 = v(z1), N = rata || k === 0 ? n : [n0[k], n0[k], k === P.length - 2 ? [0, 1, 0] : n0[k + 1], k === P.length - 2 ? [0, 1, 0] : n0[k + 1]]; g.q([[p, y0, s * z0], [q, y0, s * z0], [q, y1, s * z1], [p, y1, s * z1]], N, L.atap, [[ukap(p), v0], [ukap(q), v0], [ukap(q), v1], [ukap(p), v1]]); }
+        }
+      }
+      if (P.length > 2) { set(0, 0, .02, .8); for (const [x, d] of [[a, 1], [b, -1]]) { const w = P.slice(1).map(([z, y]) => g.v([x, y, s * z], [d, 0, 0], pusat(L.hitam))).concat(g.v([x, 3.18, 0], [d, 0, 0], pusat(L.hitam))); for (let j = 0; j < w.length - 2; j++) g.i.push(w[w.length - 1], w[j], w[j + 1]); } }
+    }
+    for (const s of S2) { set(0, 1, .2, .6); g.q([[4.65, 2.55, s * .98], [3.47, 2.55, s * .98], [3.47, 2.55, s * 1.03], [4.65, 2.55, s * 1.03]], [0, -1, 0], pusat([L.kap[0] + 900, L.kap[1] + 40, 60, 60])); for (const [x, d] of [[4.65, 1], [3.47, -1]]) g.q([[x, 2.55, s * .98], [x, 2.55, s * 1.03], [x, 3.25, s * 1.03], [x, 3.25, s * .98]], [d, 0, 0], pusat([L.kap[0] + 900, L.kap[1] + 40, 60, 60])); }
+    // pita sambungan atap, tutup knalpot, klakson terompet, pegangan angkat, engsel pintu yang menonjol
+        set(0, 0, .1); kotak(-1.35, 3.64, 0, .62, .10, .42, L.kolong, 'xXYzZ'); kotak(2.45, 3.62, 0, .9, .05, .7, L.abu, 'xXYzZ'); kotak(.72, 3.615, 0, .4, .05, .5, L.abu, 'xXYzZ');
+    set(0, 0, .35); for (const [z, l, r] of [[-.42, .36, .072], [-.22, .26, .062]]) { tabung([3.68 + l / 2, 3.625, z], .017, l, 'x', L.karet, 7, -1, L.karet, .024); tabung([3.68 + l + .04, 3.625, z], .026, .08, 'x', L.karet, 10, 1, L.kolong, r); tabung([3.65, 3.625, z], .040, .07, 'x', L.karet, 7, 2); kotak(3.68, 3.55, z, .05, .14, .05, L.karet, 'xXzZ'); } tabung([3.55, 3.625, -.42], .052, .05, 'x', L.karet, 9, 2);
+    pipa([[-.68, 3.59, -.40], [-.68, 3.725, -.40], [-1.06, 3.71, -.40], [-1.06, 3.58, -.40]], .013, L.karet);
+    for (const s of S2) { set(0, 0, .2, .9); for (const x of [2.45, 1.58, 1.12, .235, -.73, -1.62]) for (const y of [3.02, 2.35, 1.66]) kotak(x, y, s * .985, .05, .10, .03, x > -1.6 && y > 2.4 ? L.putih : L.karat, 'xXYyzZ'.replace(s < 0 ? 'Z' : 'z', '')); }
+
+    // ---- kabin, e = 1 depan, -1 belakang ----
+    // cincin muka [y, [x,z] x4]: hidung hampir tegak, sudut dipotong miring, kaca condong ke belakang dan sedikit membentuk V
+    const CI = [[1.46, [7.37, 0], [7.37, .77], [7.265, 1.371]], [2.27, [7.37, 0], [7.37, .77], [7.265, 1.371]], [2.49, [7.37, 0], [7.37, .77], [7.13, 1.371]], [2.555, [7.22, 0], [7.115, .77], [7.04, 1.355]], [3.20, [7.055, 0], [6.97, .75], [6.925, 1.225]]];
+    const vm = y => (3.30 - y) / 1.85;
+    for (const e of [1, -1]) {
+      const X = x => e * x, um = z => .5 - e * z / 2.9;
+      for (const s of S2) {
+        for (let b = 0; b < 4; b++) {
+          const A = CI[b], B = CI[b + 1], bibir = b === 2;
+          for (let k = 1; k < 3; k++) {
+            const P = [A[k], A[k + 1], B[k + 1], B[k]], Y = [A[0], A[0], B[0], B[0]], p = P.map(([x, z], i) => [X(x), Y[i], s * z]);
+            const dx = A[k][0] - A[k + 1][0], dz = A[k + 1][1] - A[k][1], naik = ((A[k][0] - B[k][0]) + (A[k + 1][0] - B[k + 1][0])) / 2 / (B[0] - A[0]), N = [e * dz, naik * dz, s * dx];
+            set(0, 3, b === 3 ? .95 : .3, 1); muka4(p, N, bibir ? [L.muka[0] + 60, L.muka[1] + vm(2.60) * L.muka[3], 40, 2] : L.muka, bibir ? undefined : p.map(q => [um(q[2]), vm(q[1])]));
+          }
+        }
+        // bibir putih menonjol di bawah kaca: bidang atas, muka, dan bawah yang teduh
+        for (const [[xa, za], [xb, zb]] of [[[7.40, 0], [7.40, .785]], [[7.40, .785], [7.15, 1.40]], [[7.15, 1.40], [6.98, 1.40]]]) { const R = [L.muka[0] + 230, L.muka[1] + 122, 50, 4], n = [e * (zb - za), 0, s * (xa - xb)]; set(0, 3, .3); g.q([[X(xa), 2.495, s * za], [X(xb), 2.495, s * zb], [X(xb), 2.54, s * zb], [X(xa), 2.54, s * za]], n, R); g.q([[X(xa), 2.54, s * za], [X(xb), 2.54, s * zb], [X(xb - .2), 2.558, s * zb * .96], [X(xa - .2), 2.558, s * za * .96]], [0, 1, 0], R); g.a = .45; g.q([[X(xa), 2.495, s * za], [X(xb), 2.495, s * zb], [X(xb - .06), 2.485, s * zb * .96], [X(xa - .06), 2.485, s * za * .96]], [0, -1, 0], R); }
+        // sisi: bagian bawah tegak (logo selalu terbaca), bagian atas condong ke dalam (jendela dicerminkan di sisi kanan)
+        const kiri = (e > 0) === (s < 0), uk = x => (7.3 - x) / 1.8, ub = x => kiri ? uk(x) : uk(12.71 - x), n = [0, 0, s];
+        set(0, 2, .3); { const w = [[7.265, 1.46], [7.265, 2.27], [7.10, 2.555], [XK, 2.555], [XK, 1.46]].map(([x, y]) => g.v([X(x), y, s * 1.371], n, [L.kab[0] + ub(x) * L.kab[2], L.kab[1] + vm(y) * L.kab[3]])); for (let j = 1; j < 4; j++) g.i.push(w[0], w[j], w[j + 1]); }
+        g.s = .95; muka4([[X(7.10), 2.555, s * 1.371], [X(XK), 2.555, s * 1.371], [X(XK), 3.20, s * 1.225], [X(6.925), 3.20, s * 1.225]], [0, .22, s], L.kab, [[uk(7.04), vm(2.555)], [uk(XK), vm(2.555)], [uk(XK), vm(3.20)], [uk(6.925), vm(3.20)]]);
+        set(0, 3, .3); g.i.push(g.v([X(7.04), 2.555, s * 1.355], [e, .2, s], pusat([L.muka[0] + 8, L.muka[1] + 100, 10, 10])), g.v([X(7.10), 2.555, s * 1.371], [e, .2, s], pusat([L.muka[0] + 8, L.muka[1] + 100, 10, 10])), g.v([X(6.925), 3.20, s * 1.225], [e, .2, s], pusat([L.muka[0] + 8, L.muka[1] + 100, 10, 10])));
+        // jendela geser: rangka dan ambang menonjol
+        set(0, 2, .2, 1); { const zz = y => s * (1.371 - (y - 2.555) * .2264 + .012); pipa([[X(6.75), 2.665, zz(2.665)], [X(5.76), 2.665, zz(2.665)]], .02, L.abu); pipa([[X(6.92), 3.15, zz(3.15)], [X(5.62), 3.15, zz(3.15)]], .016, L.abu); }
+        // atap abu: lereng samping dan muka, bidang atas
+        const AT = [[6.925, 3.20, 1.225], [6.80, 3.36, 1.10], [6.70, 3.50, .80]], ua = x => (7.1 - x) / 1.6, va = z => .5 + s * z / 2.6; set(0, 4, .16);
+        for (let k = 0; k < 2; k++) { const [x0, y0, z0] = AT[k], [x1, y1, z1] = AT[k + 1], nn = [0, z0 - z1, s * (y1 - y0)], nf = [e * (y1 - y0), x0 - x1 + .1, 0]; g.q([[X(x0), y0, s * z0], [X(XK), y0, s * z0], [X(XK), y1, s * z1], [X(x1), y1, s * z1]], nn, L.atapkab, [[ua(x0), va(z0)], [ua(XK), va(z0)], [ua(XK), va(z1)], [ua(x1), va(z1)]]); const m = k ? 0 : .13; g.q([[X(x0 + m), y0, 0], [X(x0), y0, s * z0], [X(x1), y1, s * z1], [X(x1 + (k ? 0 : .03)), y1, 0]], nf, L.atapkab, [[ua(x0 + m), .5], [ua(x0), va(z0)], [ua(x1), va(z1)], [ua(x1), .5]]); }
+        g.q([[X(6.70), 3.50, 0], [X(6.70), 3.50, s * .80], [X(XK), 3.52, s * .80], [X(XK), 3.54, 0]], [0, 1, 0], L.atapkab, [[ua(6.7), .5], [ua(6.7), va(.8)], [ua(XK), va(.8)], [ua(XK), .5]]);
+        // punggung atap tengah: kisi kawat di bawah topi yang menjorok
+        set(0, 0, .05, .85); g.q([[X(6.62), 3.50, s * .70], [X(5.12), 3.51, s * .70], [X(5.36), 3.64, s * .53], [X(6.60), 3.66, s * .50]], [0, .55, s], L.abu); g.q([[X(6.62), 3.52, s * .66], [X(6.22), 3.52, s * .66], [X(6.22), 3.645, s * .535], [X(6.60), 3.645, s * .535]].map(p => [p[0], p[1] + .012, p[2] + s * .012]), [0, .4, s], L.jaring); g.q([[X(6.62), 3.50, 0], [X(6.62), 3.50, s * .70], [X(6.60), 3.67, s * .50], [X(6.60), 3.67, 0]], [e, 0, 0], L.jaring);
+        set(0, 4, .16); g.q([[X(6.69), 3.665, 0], [X(6.69), 3.665, s * .47], [X(6.64), 3.715, s * .50], [X(6.64), 3.72, 0]], [e, .4, 0], L.abu); g.q([[X(6.69), 3.665, s * .47], [X(5.60), 3.665, s * .53], [X(5.66), 3.715, s * .47], [X(6.64), 3.715, s * .47]], [0, .5, s], L.abu); g.q([[X(6.64), 3.72, 0], [X(6.64), 3.715, s * .47], [X(5.66), 3.715, s * .47], [X(5.66), 3.72, 0]], [0, 1, 0], L.atapkab, [[.1, .5], [.1, .5 + s * .3], [.9, .5 + s * .3], [.9, .5]]); g.q([[X(5.66), 3.72, 0], [X(5.66), 3.715, s * .47], [X(5.36), 3.64, s * .53], [X(5.36), 3.645, 0]], [-e * .25, 1, 0], L.abu); g.q([[X(5.36), 3.645, 0], [X(5.36), 3.64, s * .53], [X(5.12), 3.51, s * .70], [X(5.12), 3.52, 0]], [-e * .55, 1, 0], L.abu);
+        // gugus lampu sorot: kotak tengah, dua lampu, dua piringan bundar di lengan
+        set(0, 0, .5); tabung([X(6.985), 3.402, s * .111], .098, .13, 'x', L.abu, 12, e, L.sorot); g.s = .15; tabung([X(7.10), 3.363, s * .635], .128, .05, 'x', L.tutup, 14, 2, L.tutup); set(0, 0, .1); pipa([[X(6.80), 3.33, s * .56], [X(7.09), 3.36, s * .62]], .03, L.abu); pipa([[X(7.06), 3.36, s * .60], [X(7.0), 3.39, s * .22]], .016, L.abu);
+        // wiper, pegangan di bawah kaca, pegangan hidung, lampu tanda di sudut
+        const kc = (y, z) => { const t = (y - 2.555) / .645, x0 = 7.22 - .131 * z, x1 = 7.055 - .115 * z; return [X(x0 + (x1 - x0) * t + .035), y, s * z]; };
+        set(0, 0, .1); pipa([kc(3.21, .74), kc(3.0, .60), kc(2.88, .53)], .013, L.karet); pipa([kc(3.21, .60), kc(3.0, .54), kc(2.88, .53), kc(2.72, .43)], .011, L.karet); kotak(X(6.99), 3.24, s * .67, .09, .07, .16, L.kolong, 'xXYzZ');
+        set(0, 0, .3); pipa([kc(2.61, .30), kc(2.655, .32), kc(2.655, .60), kc(2.61, .62)], .013, L.putih); const h = (y, z) => [X(7.375 + (y === 0 ? 0 : 0)), y, s * z]; pipa([h(2.27, .60), [X(7.44), 2.27, s * .60], [X(7.44), 1.955, s * .60], h(1.955, .60)], .015, L.putih);
+        set(0, 0, .3); kotak(X(7.25), 2.30, s * 1.215, .12, .085, .15, L.putih, 'xXYyzZ'); tabung([X(7.325), 2.305, s * 1.215], .040, .03, 'x', L.abu, 8, e, L.tutup);
+        // dinding belakang kabin dengan pintu berjendela lonjong menghadap titian
+        set(0, 0, .7); muka4([[X(XK), 1.46, s * .97], [X(XK), 1.46, s * 1.371], [X(XK), 2.555, s * 1.371], [X(XK), 2.555, s * .97]], [-e, 0, 0], L.pintu, [[.06, vm(1.46)], [.95, vm(1.46)], [.95, vm(2.555)], [.06, vm(2.555)]]); muka4([[X(XK), 2.555, s * .97], [X(XK), 2.555, s * 1.371], [X(XK), 3.20, s * 1.225], [X(XK), 3.20, s * .97]], [-e, 0, 0], L.pintu, [[.06, vm(2.555)], [.95, vm(2.555)], [.75, vm(3.2)], [.06, vm(3.2)]]);
+        set(0, 0, .02, .6); { const w = [[0, 3.1], [1.225, 3.20], [1.10, 3.36], [.80, 3.52], [0, 3.55]].map(([z, y]) => g.v([X(XK - .002), y, s * z], [-e, 0, 0], pusat(L.hitam))); for (let j = 1; j < 4; j++) g.i.push(w[0], w[j], w[j + 1]); }
+
+        // ---- ujung bawah: relung lampu hitam, pelat merah bertingkat, bajak ----
+        const ur = z => .5 - e * z / 2.9, vr = y => (1.17 - y) / 1.12, merah = (T, x, N) => muka4(T.map(([z, y, d = 0]) => [X(x - d), y, s * z]), N || [e, 0, 0], L.merah, T.map(([z, y]) => [ur(s * z), vr(y)]));
+        set(0, 0, .05, .8); g.q([[X(7.14), 1.09, 0], [X(7.14), 1.09, s * 1.16], [X(7.14), 1.47, s * 1.16], [X(7.14), 1.47, 0]], [e, 0, 0], L.hitam); g.q([[X(7.36), 1.458, 0], [X(7.36), 1.458, s * .77], [X(7.25), 1.458, s * 1.365], [X(7.0), 1.458, 0]], [0, -1, 0], L.hitam);
+        set(0, 0, .35); merah([[0, .46], [1.12, .46], [1.12, 1.10], [0, 1.10]], 7.16); merah([[1.12, .60], [1.34, .60, .07], [1.34, 1.10, .07], [1.12, 1.10]], 7.16, [e, 0, s * .35]); muka4([[X(7.16), 1.10, s * 1.12], [X(7.09), 1.10, s * 1.34], [X(7.09), 1.455, s * 1.34], [X(7.16), 1.455, s * 1.12]], [e, 0, s * .35], L.merahtua); merah([[.72, .315], [1.12, .315], [1.12, .60], [.72, .60]], 7.158);
+        g.q([[X(7.158), .20, s * .70], [X(7.158), .20, s * .90], [X(7.158), .46, s * .90], [X(7.158), .46, s * .70]], [e, 0, 0], L.merahtua); g.s = .4; g.q([[X(7.28), .11, 0], [X(7.28), .11, s * .86], [X(7.10), .47, s * .74], [X(7.10), .47, 0]], [e, .55, 0], L.bajak, [[.5, 1], [.5 + s * .5, 1], [.5 + s * .42, 0], [.5, 0]]); g.q([[X(7.28), .11, s * .86], [X(7.17), .11, s * .86], [X(7.10), .47, s * .74], [X(7.10), .47, s * .74]], [0, .2, s], L.merahtua);
+        set(0, 0, .0, .8); for (const [a, b, y0, y1] of [[0, .88, .20, .5], [0, 1.12, .32, .62], [0, 1.33, .60, 1.45]]) g.q([[X(7.045), y0, s * a], [X(7.045), y0, s * b], [X(7.045), y1, s * b], [X(7.045), y1, s * a]], [-e, 0, 0], L.oli); g.q([[X(7.09), .60, s * 1.34], [X(7.05), .60, s * 1.34], [X(7.05), 1.455, s * 1.34], [X(7.09), 1.455, s * 1.34]], [0, 0, s], L.merahtua);
+        // lampu bulat besar di ujung, delapan lampu kecil berwarna
+        set(0, 0, .6); tabung([X(7.24), 1.305, s * .925], .092, .16, 'x', L.baja, 12, e, L.sorot); kotak(X(7.2), 1.297, s * .937, .08, .04, .32, L.oli, 'xXYyzZ');
+        for (const [z, w] of [[.60, L.kuning], [.445, L.hijau], [.29, L.lmerah], [.085, s < 0 ? L.hijau : L.lmerah]]) tabung([X(7.36), 1.348, s * z], .066, .09, 'x', L.oli, 9, e, w);
+        // selang angin merah, sambungan putih, rantai, pegangan merah, tangga kecil
+        const ka = z => 7.18; set(0, 0, .35); pipa([[X(7.17), .95, s * .42], [X(7.36), .93, s * .44], [X(7.46), .80, s * .38], [X(7.48), .67, s * .26]], .042, L.selang); set(0, 0, .15); pipa([[X(7.48), .67, s * .26], [X(7.50), .52, s * .12], [X(7.46), .44, -s * .10]], .032, L.karet); g.s = .4; tabung([X(7.485), .66, s * .25], .045, .06, 'z', L.putih, 7, 2); set(0, 0, .3); pipa([[X(7.17), .97, s * .70], [X(7.30), .96, s * .70], [X(7.36), .84, s * .66]], .036, L.selang); set(0, 0, .12); pipa([[X(7.36), .84, s * .66], [X(7.38), .62, s * .60], [X(7.36), .46, s * .56]], .030, L.karet);
+        for (let k = 0; k < 6; k++) kotak(X(7.27 + .012 * k), .74 - k * .075, s * (.60 + .012 * k), k % 2 ? .022 : .055, .075, k % 2 ? .055 : .022, L.oli, 'xXzZ'); pipa([[X(7.18), .80, s * .58], [X(7.27), .76, s * .60]], .018, L.oli); pipa([[X(7.33), .30, s * .62], [X(7.35), .22, s * .60], [X(7.36), .22, s * .72], [X(7.33), .30, s * .70]], .014, L.baja);
+        set(0, 0, .3); pipa([[X(7.13), 1.03, s * 1.18], [X(7.10), 1.03, s * 1.35], [X(7.04), 1.0, s * 1.42], [X(7.04), .78, s * 1.42], [X(6.98), .75, s * 1.36]], .015, L.selang);
+      }
+      // hidung lampu, perangkai otomatis
+      set(0, 0, .12); kotak(X(6.84), 3.41, 0, .22, .30, .90, L.abu, 'xXYzZ'); kotak(X(6.80), 3.33, 0, .30, .16, 1.24, L.abu, 'xXYzZ');
+      set(0, 0, .2); kotak(X(7.40), .775, 0, .52, .20, .24, L.oli, 'zZYy'); kotak(X(7.50), .775, 0, .14, .30, .30, L.baja2, 'xXzZYy'); kotak(X(7.60), .775, -.14, .16, .26, .08, L.baja2, 'xXzZYy'); g.a = .5; kotak(X(7.571), .775, 0, .01, .17, .12, L.kolong, 'xX'); g.a = 1; tabung([X(7.66), .785, .13], .085, .36, 'y', L.baja2, 10, 2); kotak(X(7.60), .785, .15, .14, .30, .12, L.baja2, 'xXzZYy'); g.a = 1; kotak(X(7.24), .775, 0, .14, .34, .46, L.oli, 'xXzZYy'); pipa([[X(7.56), .93, 0], [X(7.52), 1.01, 0], [X(7.40), 1.02, -.30], [X(7.18), 1.0, -.42]], .014, L.karat); kotak(X(7.62), .56, .10, .05, .12, .05, L.oli, 'xXzZ');
+    }
+
+    // ---- rangka: balok hitam, kotak depan-belakang, pipa sepanjang rangka, titian ----
+    const ua = x => (7.2 - x) / 14.4; for (const s of S2) { set(0, 0, .22); const z = s * 1.362; g.q([[7.07, 1.28, z], [-7.07, 1.28, z], [-7.07, 1.47, z], [7.07, 1.47, z]], [0, 0, s], L.ambang, [[ua(7.07), .92], [ua(-7.07), .92], [ua(-7.07), .10], [ua(7.07), .10]].map(([a, b]) => [s < 0 ? a : 1 - a, b])); g.a = .5; g.q([[7.05, 1.28, z], [-7.05, 1.28, z], [-7.05, 1.28, s * .5], [7.05, 1.28, s * .5]], [0, -1, 0], L.hitam); g.a = 1; set(0, 0, .1, .9); g.q([[XK, 1.472, s * .97], [-XK, 1.472, s * .97], [-XK, 1.472, z], [XK, 1.472, z]], [0, 1, 0], L.hitam); }
+    for (const s of S2) for (const e of [1, -1]) {
+      const X = x => e * x; set(0, 0, .2); kotak(X(4.13), 1.43, s * 1.335, 2.1, .30, .09, L.hitam, s < 0 ? 'xXYyz' : 'xXYyZ'); for (const x of [5.46, 5.15, 4.97, 4.45, 3.79]) kotak(X(x), 1.38, s * 1.392, .075, .24, .05, L.oli, s < 0 ? 'xXYyz' : 'xXYyZ'); kotak(X(4.32), 1.40, s * 1.386, .17, .10, .015, L.putih, s < 0 ? 'z' : 'Z');
+      // pegangan putih: tegak dari rangka, puncaknya merapat ke badan
+      set(0, 0, .4); for (const [a, b] of [[5.15, 4.97], [4.45, 3.79]]) pipa([[X(a), 1.30, s * 1.385], [X(a), 2.26, s * 1.375], [X(a - .05), 2.34, s * 1.37], [X(b + .05), 2.34, s * 1.37], [X(b), 2.26, s * 1.375], [X(b), 1.30, s * 1.385]], .023, L.putih); g.a = .9; pipa([[X(5.50), 1.55, s * 1.385], [X(5.50), 2.45, s * 1.38]], .016, L.putih); if (e > 0) pipa([[X(5.22), 2.52, s * .985], [X(5.20), 2.55, s * 1.03], [X(4.76), 2.55, s * 1.03], [X(4.74), 2.52, s * .985]], .015, L.putih); g.a = 1;
+      // tangga: dua tiang dan anak tangga
+      set(0, 0, .15); for (const x of [4.91, 4.50]) pipa([[X(x), 1.30, s * 1.375], [X(x), .92, s * 1.36], [X(x), .40, s * 1.27]], .022, L.oli); for (const y of [1.24, .95, .67, .41]) kotak(X(4.705), y, s * (y < .9 ? 1.30 : 1.35), .42, .03, .13, L.oli, 'xXYy' + (s < 0 ? 'z' : 'Z'));
+      set(0, 0, .5); kotak(X(3.87), 1.21, s * 1.30, .15, .055, .04, L.kuning, 'xX' + (s < 0 ? 'z' : 'Z')); set(0, 0, .1); kotak(X(3.87), 1.165, s * 1.31, .34, .02, .12, L.abu, 'xXYyzZ');
+    }
+    for (const s of S2) { set(0, 0, .15); pipa([[3.05, 1.18, s * 1.27], [-3.05, 1.18, s * 1.27]], .023, L.baja); pipa([[3.4, 1.26, s * 1.2], [3.05, 1.18, s * 1.27]], .026, L.karat); for (let x = -2.9; x < 3; x += .83) kotak(x, 1.20, s * 1.29, .035, .15, .05, L.oli, 'xXzZ'); }
+    set(0, 0, 0, .35); kotak(0, 1.02, 0, 13.7, .5, 1.5, L.kolong, 'xXzZy');   // gelap di tengah kolong
+
+    // ---- tangki solar bertingkat, tangki udara, pipa ----
+    for (const s of S2) { const ut = x => (1.02 - x) / 2.178, vt = y => (1.02 - y) / .644, T = (a, b, y0, y1, z0, z1, N) => g.q([[a, y0, s * z0], [b, y0, s * z0], [b, y1, s * z1], [a, y1, s * z1]], N, L.tangki, [[ut(a), vt(y0)], [ut(b), vt(y0)], [ut(b), vt(y1)], [ut(a), vt(y1)]].map(([u, v]) => [s < 0 ? u : 1 - u, v])); set(0, 0, .3); T(.99, -1.07, .60, 1.0, 1.28, 1.28, [0, 0, s]); T(.99, -1.07, .56, .60, 1.20, 1.28, [0, -1, s]); T(.99, -1.07, .44, .56, 1.20, 1.20, [0, 0, s]); g.a = .8; T(.99, -1.07, .38, .44, .95, 1.20, [0, -.8, s]); g.a = 1; g.q([[.99, 1.0, s * .6], [-1.07, 1.0, s * .6], [-1.07, 1.0, s * 1.28], [.99, 1.0, s * 1.28]], [0, 1, 0], L.oli);
+      for (const [x, d] of [[.99, 1], [-1.07, -1]]) { set(0, 0, .15); g.q([[x, .38, 0], [x, .38, s * .95], [x, 1.0, s * 1.28], [x, 1.0, 0]], [d, 0, 0], L.oli); g.i.push(g.v([x, .38, s * .95], [d, 0, 0], pusat(L.oli)), g.v([x, .50, s * 1.20], [d, 0, 0], pusat(L.oli)), g.v([x, 1.0, s * 1.28], [d, 0, 0], pusat(L.oli))); }
+      set(0, 0, .2); kotak(1.08, .60, s * 1.13, .06, .44, .22, L.karat, 'xXYzZ'); kotak(1.0, .84, s * 1.20, .10, .26, .16, L.pegas, 'xXYzZ');
+      set(0, 0, .55); tabung([1.62, .70, s * .98], .25, .50, 'x', L.oli, 14, 0); tabung([1.32, .70, s * .98], .13, .10, 'x', L.baja, 14, -1, L.baja, .25); tabung([1.92, .70, s * .98], .25, .10, 'x', L.oli, 14, 1, L.oli, .13); set(0, 0, .2); tabung([1.62, .70, s * .98], .262, .04, 'x', L.oli, 14, 0); tabung([1.24, .72, s * .98], .06, .08, 'x', L.oli, 7, 2); tabung([1.17, .52, s * 1.08], .06, .14, 'z', L.bogi, 8, 2); pipa([[1.22, .72, s * .98], [1.12, .86, s * 1.1], [1.18, 1.05, s * 1.1]], .018, L.baja); pipa([[2.05, .86, s * 1.12], [1.98, .45, s * 1.14], [1.88, .27, s * 1.10], [1.95, .20, s * 1.0]], .016, L.baja);
+      set(0, 0, .5); tabung([-1.62, .74, s * 1.0], .20, .62, 'x', L.oli, 12, 2); set(0, 0, .2); for (const x of [-1.42, -1.82]) tabung([x, .74, s * 1.0], .21, .03, 'x', L.karat, 12, 0); pipa([[-1.28, .95, s * 1.1], [-1.30, .55, s * 1.16], [-1.52, .30, s * 1.12], [-1.62, .22, s * 1.05]], .018, L.baja); }
+
+    // ---- dua bogi Co-Co ----
+    for (const e of [1, -1]) {
+      const X = a => e * (4.1 + a); set(0, 0, 0, .6); kotak(X(0), .62, 0, 4.3, .34, .84, L.kolong, 'xXzZy');
+      for (const a of [-1.75, 0, 1.75]) { set(0, 0, .1, .6); tabung([X(a), .4575, 0], .085, .96, 'z', L.oli, 7, 0); }
+      for (const s of S2) {
+        for (const a of [-1.75, 0, 1.75]) { // roda: tapak aus mengilap, flens, cakram
+          set(0, 0, .75, .95); tabung([X(a), .4575, s * .545], .4575, .125, 'z', L.baja, 22, 0); set(0, 0, .4, .8); tabung([X(a), .4575, s * .468], .485, .03, 'z', L.baja, 22, -s, L.roda); set(0, 0, .22, .95); g.roda(X(a), .4575, s * .6075, .4575, s, L.roda, 22);
+          // kotak gandar, tutup bulat, pegas ulir, peredam, balok rem
+          set(0, 0, .22); kotak(X(a), .46, s * .86, .34, .30, .30, L.bogi, 'xXYyzZ'); tabung([X(a), .46, s * 1.03], .135, .08, 'z', L.oli, 10, s, L.bogi); tabung([X(a), .46, s * 1.08], .055, .05, 'z', L.baja, 7, s); for (const d of [-.25, .25]) { kotak(X(a + d), .36, s * .92, .15, .05, .20, L.karat, 'xXYyzZ'); tabung([X(a + d), .50, s * .93], .068, .24, 'y', L.pegas, 8, 0); }
+          pipa([[X(a + .16), .95, s * 1.12], [X(a + .16), .72, s * 1.12]], .024, L.baja); pipa([[X(a + .16), .72, s * 1.12], [X(a + .16), .60, s * 1.12]], .040, L.karat); kotak(X(a + .16), .56, s * 1.11, .22, .05, .05, L.karat, 'xXYyzZ'); for (const d of [.07, .25]) pipa([[X(a + d), .56, s * 1.11], [X(a + d), .36, s * 1.10]], .018, L.bogi);
+          for (const d of [-.53, .53]) { kotak(X(a + d), .42, s * .56, .09, .36, .12, L.cokelat, 'xXYyzZ'); pipa([[X(a + d), .74, s * .66], [X(a + d), .20, s * .66]], .024, L.karat); } pipa([[X(a - .55), .205, s * .80], [X(a + .55), .205, s * .80]], .020, L.karat); pipa([[X(a - .18), .24, s * 1.06], [X(a + .30), .24, s * 1.06]], .016, L.baja); kotak(X(a - .18), .24, s * 1.06, .09, .06, .06, L.karat, 'xXYyzZ');
+        }
+        // batang bogi: balok atas menerus, turun menjadi trapesium di antara roda
+        set(0, 0, .2); const PF = [[-2.30, .66, .84], [-2.02, .66, .84], [-1.92, .72, .84], [-1.55, .72, .84], [-1.32, .55, .84], [-.62, .55, .84], [-.40, .74, .88], [.40, .74, .88], [.62, .55, .84], [1.32, .55, .84], [1.55, .72, .84], [1.92, .72, .84], [2.02, .66, .84], [2.30, .66, .84]], z = s * 1.0, zd = s * .84, uf = a => (a + 2.3) / 4.6;
+        for (let k = 0; k < PF.length - 1; k++) { const [a, l, h] = PF[k], [b, m, i] = PF[k + 1]; g.q([[X(a), l, z], [X(b), m, z], [X(b), i, z], [X(a), h, z]], [0, 0, s], L.bogi, [[uf(a) * 3 % 1, 1], [(uf(a) * 3 % 1) + (b - a) / 1.6, 1], [(uf(a) * 3 % 1) + (b - a) / 1.6, .1], [uf(a) * 3 % 1, .1]].map(([u, v]) => [Math.min(u, 1), v])); g.q([[X(a), l, zd], [X(b), m, zd], [X(b), m, z], [X(a), l, z]], [0, -1, 0], L.oli); g.q([[X(a), h, zd], [X(b), i, zd], [X(b), i, z], [X(a), h, z]], [0, 1, 0], L.bogi); }
+        for (const x of [-2.30, 2.30]) g.q([[X(x), .66, z], [X(x), .66, zd], [X(x), .84, zd], [X(x), .84, z]], [e * Math.sign(x), 0, 0], L.bogi);
+        for (const a of [-.97, .97]) { g.s = .1; tabung([X(a), .69, s * 1.005], .055, .02, 'z', L.karat, 8, s, L.kolong); kotak(X(a), .66, s * 1.02, .62, .02, .04, L.karat, 'xXYyzZ'); kotak(X(a), .15, s * .74, .58, .07, .13, L.cokelat, 'xXYyzZ'); kotak(X(a - .30), .90, s * 1.0, .10, .16, .10, L.oli, 'xXYyzZ'); }
+        // silinder rem, pipa udara, selang ke rangka, tutup karet
+        set(0, 0, .35); for (const a of [-1.18, 1.32]) { tabung([X(a), .93, s * 1.10], .075, .34, 'x', L.baja, 9, 2, L.bogi); pipa([[X(a + .17), .93, s * 1.10], [X(a + .72), .92, s * 1.10]], .018, L.baja); pipa([[X(a - .17), .90, s * 1.10], [X(a - .27), .92, s * 1.12], [X(a - .25), 1.02, s * 1.12], [X(a + .25), 1.02, s * 1.12]], .013, L.baja); } set(0, 0, .15); pipa([[X(-2.2), .88, s * 1.04], [X(2.2), .88, s * 1.04]], .018, L.karat); pipa([[X(.45), 1.02, s * 1.08], [X(.60), .92, s * 1.12], [X(1.0), .86, s * 1.12], [X(1.25), .88, s * 1.1]], .024, L.karet);
+        // pipa pasir ke tapak roda ujung, kotak pasir
+        set(0, 0, .2); for (const d of [-1, 1]) { pipa([[X(d * 2.36), 1.05, s * .95], [X(d * 2.40), .55, s * .80], [X(d * 2.26), .14, s * .58]], .018, L.karat); kotak(X(d * 2.40), 1.12, s * .98, .18, .24, .26, L.hitam, 'xXYyzZ'); }
+      }
+    }
+    return g;
+  }
+
+  // ---------- bahan ----------
+  const UDARA = `uniform vec3 eye,sunDir,kabut;uniform float haze,fogD,fogK;vec3 udara(vec3 c,vec3 p){float d=length(p-eye);return mix(kabut,c,exp(-d*(haze+fogD*exp(-fogK*max(p.y,0.)))));}`;
+  const VS = lok => `precision highp float;attribute vec3 position,normal;attribute vec4 color,jenis;attribute vec2 uv;uniform mat4 viewProjection;uniform vec3 sunDir;
+#include<instancesDeclaration>
+varying vec3 vP,vN,vQ,vS;varying vec2 vU;varying vec3 vL;
+void main(){
+#include<instancesVertex>
+vec3 q=position;vec2 u=uv;float k=color.x,gl=1.;
+${lok ? `float h=step(1.5,jenis.x);if(color.y>.5&&color.y<1.5)u.y+=jenis.x*336./2048.;else if(color.y>1.5&&color.y<2.5)u.x+=jenis.x*328./2048.;else if(color.y>2.5&&color.y<3.5)u.x+=jenis.x*522./2048.;else if(color.y>3.5)gl=mix(1.,.35,h);`
+      : `if(color.y>.5){u.y+=jenis.x*238./2048.;if(jenis.y>3.5)q.y-=.2;}float pakai=k<.5?1.:(k>4.5?1.-step(3.5,jenis.y):1.-step(.5,abs(k-jenis.y)));q=mix(vec3(0.,1.,0.),q,pakai);`}
+vec4 w=finalWorld*vec4(q,1.);vP=w.xyz;mat3 m=mat3(finalWorld);vN=m*normal;vQ=q;vS=sunDir*m;vU=u;vL=vec3(color.z,gl*color.w,jenis.z);gl_Position=viewProjection*w;}`;
+  // Cahaya sama dengan cahaya.js (matahari hangat, langit kebiruan, pantulan tanah). Teduh kolong dihitung langsung: sinar ke matahari yang terhalang lantai (setengah lebar uK.x, tinggi uK.y).
+  const FS = `precision highp float;uniform sampler2D atlasT;uniform float terang;uniform vec3 uK;varying vec3 vP,vN,vL,vQ,vS;varying vec2 vU;${UDARA}
+void main(){vec3 a=texture2D(atlasT,vU,-.6).rgb,n=normalize(vN),v=normalize(eye-vP);if(dot(n,v)<0.)n=-n;
+float b=max(uK.y-vQ.y,0.),kol=smoothstep(.0,.10,b),e=b/max(vS.y,.12),tb=max(abs(vQ.z+vS.z*e)-uK.x,abs(vQ.x+vS.x*e)-uK.z),dl=min(uK.x-abs(vQ.z),uK.z-abs(vQ.x)),t=mix(1.,smoothstep(-.05,.09,tb),kol),l=vL.y*mix(1.,mix(1.,.55,smoothstep(.05,.95,dl)),kol);
+float d=max(dot(n,sunDir),0.),s=n.y*.5+.5;vec3 M=vec3(.816,.729,.655)*d*t*mix(1.,vL.y,.5),L=M+vec3(.34,.41,.47)*s*l*mix(1.25,1.,abs(n.y))+vec3(.135,.122,.105)*(1.-s)*mix(.5+.5*l,2.7*l+.35,kol);
+vec3 c=1.-pow(1.-clamp(a,0.,.985),L*terang*vL.z);
+float g=dot(a,vec3(.3,.6,.1)),kc=step(.8,vL.x)*smoothstep(.55,.32,g),nv=max(dot(n,v),0.),f=pow(1.-nv,5.),ry=2.*dot(n,v)*n.y-v.y;vec3 lg=mix(vec3(.30,.31,.25),mix(kabut,vec3(.80,.82,.84),clamp(ry*2.,0.,1.)),smoothstep(-.08,.10,ry));
+c=mix(c,lg,(kc*(.16+.7*f)+(1.-kc)*vL.x*.42*f)*clamp(l+.15,0.,1.))+(kc*1.2+vL.x*.16)*t*vec3(1.,.95,.86)*pow(max(dot(n,normalize(sunDir+v)),0.),mix(38.,260.,kc))*step(.001,d);
+gl_FragColor=vec4(udara(c,vP),1.);}`;
+  // Bayangan lembut di alas: kotak kendaraan digeser sepanjang arah matahari.
+  const VB = `precision highp float;attribute vec3 position;attribute vec4 jenis;uniform mat4 viewProjection;uniform vec3 sunDir;uniform float alas;
+#include<instancesDeclaration>
+varying vec3 vP;varying vec2 vQ,vS;varying float vH;
+void main(){
+#include<instancesVertex>
+vH=jenis.w;vec3 q=vec3(position.x*(vH+2.),alas,position.z*3.4);vQ=q.xz;vec4 w=finalWorld*vec4(q,1.);vP=w.xyz;vec2 s=-sunDir.xz/max(sunDir.y,.25);vS=vec2(dot(s,normalize(finalWorld[0].xz)),dot(s,normalize(finalWorld[2].xz)));gl_Position=viewProjection*w;}`;
+  const FB = `precision highp float;uniform float kuat;varying vec3 vP;varying vec2 vQ,vS;varying float vH;${UDARA}
+void main(){ // tapak langsung + kotak 3.5 m yang disapu searah sinar: irisan selang waktu tiap sumbu
+vec2 b=vec2(vH,1.4),d=abs(vQ)-b,m=(step(0.,vS)*2.-1.)*max(abs(vS),vec2(.02)),a=(vQ-b*sign(m))/m,z=(vQ+b*sign(m))/m;float t0=max(max(a.x,a.y),0.),t1=min(min(z.x,z.y),3.5),w=.12+.06*t0;
+float s=max(smoothstep(.12,-.12,d.x)*smoothstep(.35,-.35,d.y)*.95,smoothstep(-w,w*2.,(t1-t0)*length(vS))*.8);s*=1.-smoothstep(2.5,3.3,abs(vQ.y));gl_FragColor=vec4(vec3(.035,.032,.04),s*kuat*exp(-length(vP-eye)*haze));}`;
+
+  // Susunan yang terlihat di rekaman (lihat catatan di uji.html).
+  const FORMASI = {
+    foto: ['lok:oranye', 'pano', 'gelombang', 'gelombang', 'gelombang', 'oranye', 'oranye', 'oranye', 'oranye'],               // foto acuan pengguna: rangkaian utama
+    merah: ['lok:merah', 'pano', 'gelombang', 'gelombang', 'gelombang', 'gelombang', 'oranye', 'oranye', 'oranye'],          // DJI_0072, DJI_0439
+    ungu: ['lok:oranye', 'daya', 'lux', 'ekonomi', 'ekonomi', 'ekonomi', 'ekonomi', 'ekonomi', 'ekonomi'],                  // DJI_0073, DJI_0347
+    oranye: ['lok:oranye:balik', 'oranye', 'oranye', 'oranye', 'oranye', 'oranye', 'oranye', 'oranye', 'oranye'],                 // DJI_0074
+    hitam: ['lok:hitam', 'pano', 'gelombang', 'gelombang', 'gelombang', 'gelombang', 'oranye', 'oranye', 'oranye'],         // DJI_0076
+  };
+  const P_LOK = 15.849, P_GER = 20.92;   // panjang antar perangkai
+
+  function pasang(scene, opt = {}) {
+    const S = BABYLON.Effect.ShadersStore; S.keretaLokVertexShader = VS(true); S.keretaGerVertexShader = VS(false); S.keretaLokFragmentShader = S.keretaGerFragmentShader = FS; S.keretaBayVertexShader = VB; S.keretaBayFragmentShader = FB;
+    const o = { dasar: '', kabut: [.74, .77, .79], haze: .0009, fogD: 0, fogK: .1, sunDir: [-.35, .8, -.5], terang: 1, kuat: .85, alas: -.13, maks: 80, ...opt };
+    const tex = n => { const t = new BABYLON.Texture(o.dasar + n, scene, false, false, BABYLON.Texture.TRILINEAR_SAMPLINGMODE); t.wrapU = t.wrapV = 0; t.anisotropicFilteringLevel = 8; return t; };
+    const U = ['world', 'viewProjection', 'eye', 'sunDir', 'kabut', 'haze', 'fogD', 'fogK', 'terang', 'kuat', 'alas', 'uK'], bahan = [], mat = (n, t) => {
+      const m = new BABYLON.ShaderMaterial(n, scene, n, { attributes: ['position', 'normal', 'uv', 'color', 'jenis'], uniforms: U, samplers: t ? ['atlasT'] : [], needAlphaBlending: !t }); if (t) m.setTexture('atlasT', tex(t)); m.backFaceCulling = false; bahan.push(m); return m;
+    };
+    const lok = geoLok().mesh('keretaLok', scene), ger = geoGerbong().mesh('keretaGerbong', scene), bg = new Bangun(TA); bg.q([[-1, 0, 1], [1, 0, 1], [1, 0, -1], [-1, 0, -1]], [0, 1, 0], G.polos); const bay = bg.mesh('keretaBayangan', scene);
+    lok.material = mat('keretaLok', 'kereta-lok.jpg'); ger.material = mat('keretaGer', 'kereta-gerbong.jpg'); bay.material = mat('keretaBay'); lok.material.setVector3('uK', new BABYLON.Vector3(1.36, 1.30, 7.22)); ger.material.setVector3('uK', new BABYLON.Vector3(1.47, .84, 10.25)); bay.material.zOffset = -2; bay.material.disableDepthWrite = true; bay.material.alphaMode = BABYLON.Constants.ALPHA_COMBINE;
+    const kel = [[lok, o.maks >> 2], [ger, o.maks], [bay, o.maks + (o.maks >> 2)]].map(([m, n]) => { const k = { m, n, mt: new Float32Array(n * 16), jn: new Float32Array(n * 4), isi: 0 }; m.thinInstanceSetBuffer('matrix', k.mt, 16, false); m.thinInstanceRegisterAttribute('jenis', 4); m.thinInstanceSetBuffer('jenis', k.jn, 4, false); m.thinInstanceCount = 0; m.alwaysSelectAsActiveMesh = true; m.isPickable = false; m.doNotSyncBoundingInfo = true; return k; });
+    const V = a => new BABYLON.Vector3(...a), set = (u = {}) => { Object.assign(o, u); for (const m of bahan) { m.setVector3('sunDir', V(o.sunDir).normalize()); m.setVector3('kabut', V(o.kabut)); for (const k of ['haze', 'fogD', 'fogK', 'terang', 'kuat', 'alas']) m.setFloat(k, o[k]); } }; set();
+    const mata = scene.onBeforeRenderObservable.add(() => { const e = scene.activeCamera.globalPosition; for (const m of bahan) m.setVector3('eye', e); });
+    const kereta = [];
+    function susun() { // hanya saat daftar kereta berubah
+      kel.forEach(k => k.isi = 0); let b = 0;
+      for (const t of kereta) if (t.tampak) for (const k of t.unit) { const K = kel[k.lok ? 0 : 1]; k.no = K.isi++; k.bay = b++; K.jn.set([k.lok ? CAT[k.cat] : BARIS[k.cat], k.lok ? 0 : KIT[k.cat], k.terang, 0], k.no * 4); kel[2].jn.set([0, 0, 1, k.lok ? 7.92 : 10.46], k.bay * 4); }
+      kel[2].isi = b; kel.forEach(k => { k.m.thinInstanceCount = k.isi; k.m.isVisible = k.isi > 0; k.m.thinInstanceBufferUpdated('jenis'); });
+    }
+    const taruhUnit = (k, a, b) => { // a = titik bogi depan, b = belakang (di kepala rel)
+      if (k.balik) [a, b] = [b, a];
+      const d = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], l = Math.hypot(...d) || 1, x = d.map(e => e / l), h = Math.hypot(x[0], x[2]) || 1, z = [-x[2] / h, 0, x[0] / h], y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+      const m = [...x, 0, ...y, 0, ...z, 0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 1]; kel[k.lok ? 0 : 1].mt.set(m, k.no * 16); kel[2].mt.set(m, k.bay * 16);
+    };
+    const kirim = () => kel.forEach(k => k.m.thinInstanceBufferUpdated('matrix'));
+    function tambah(susunan) {
+      let s = 0; const unit = (FORMASI[susunan] || susunan).map((e, i) => { const [a, b, c] = e.split(':'), lok = a === 'lok', p = lok ? P_LOK : P_GER, k = { lok, balik: c === 'balik' || b === 'balik', cat: lok ? b : a, s: s + p / 2, bogi: lok ? 4.1 : 7, terang: lok ? 1 : .94 + .1 * ((i * .618) % 1) }; s += p; return k; });
+      const t = { unit, panjang: s, tampak: true, akhir: null, letak(jarakDepan, jalur) { t.d = jarakDepan; t.akhir = jalur; if (!t.tampak) return; for (const k of unit) taruhUnit(k, jalur(jarakDepan - k.s + k.bogi), jalur(jarakDepan - k.s - k.bogi)); kirim(); },
+        tampil(y) { if (t.tampak === !!y) return; t.tampak = !!y; susun(); for (const q of kereta) if (q.tampak && q.akhir) q.letak(q.d, q.akhir); },   // dipakai rel.js kalau ada: kereta yang sedang tidak lewat tidak membebani GPU
+        buang() { kereta.splice(kereta.indexOf(t), 1); susun(); } };
+      kereta.push(t); susun(); return t;
+    }
+    return { lok, gerbong: ger, bayangan: bay, bahan, set, tambah, kereta, segitiga: () => ({ lok: lok.getTotalIndices() / 3, gerbong: ger.getTotalIndices() / 3, bayangan: 2 }), siap: () => [lok, ger, bay].every(m => m.material.isReady(m, true)), buang() { scene.onBeforeRenderObservable.remove(mata); [lok, ger, bay].forEach(m => m.dispose(false, true)); } };
+  }
+  return { pasang, FORMASI, P_LOK, P_GER, geoLok, geoGerbong };
+})();
+if (typeof window !== 'undefined') window.Kereta = Kereta;
