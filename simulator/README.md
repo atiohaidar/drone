@@ -21,7 +21,9 @@ Stik kiri naik turun dan putar, stik kanan maju mundur dan geser, roda = arah ka
 - `remote.js`: sambungan ke remote DJI asli, langsung dari browser atau lewat jembatan.
 - `kendali.js`: fisika dan masukan, angkanya disetel dari catatan laju Mavic Mini asli dan dari rekaman jempol di remote. Dari stik ke drone ada jeda 0,1 detik seperti aslinya: drone miring dulu, baru melaju.
 - `misi.js`: permainan (alas lepas landas, baterai, daftar foto, lomba gerbang, tombol layar).
-- `pemain.js`: sudut pandang pemain di tanah, remote dengan layar gambar langsung dari kamera drone.
+- `pemain.js`: sudut pandang pemain di tanah, remote dengan HP yang menampilkan kamera drone (gambarnya terlambat sekitar 0,2 detik, seperti siaran aslinya), dan sosok pilot sederhana.
+- `suasana.js`: waktu dan cuaca. Pilih di menu, atau lewat alamat: `?suasana=siang`, `sore`, atau `asli` (berkabut).
+- `orang.js`: hewan sawah dan benda garapan (kerbau, bebek, kuntul, jerami, bendera). Sosok manusia ada di kodenya, tetapi dimatikan.
 - `suara.js`: suara baling-baling dan kereta, dibuat dari hasil ukur rekaman.
 - `tanah.js`, `rel.js`, `drone.js`, `cahaya.js`, `lensa.js`, `tempat.js`: tanah dan langit, rel dan kereta, drone, bayangan, efek kamera, dan penyatunya.
 - `aset/peta/`: peta. `tanah.jpg` di sini dilukis dari kode; di luar sawah hanya tersisa rona warna yang sudah dikaburkan, bukan foto lokasi.

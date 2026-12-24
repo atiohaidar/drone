@@ -132,12 +132,13 @@ float pita(float x,float a,float b,float w){return clamp((min(x+w*.5,b)-max(x-w*
 // bagian piksel yang tertutup badan rel kalau dilihat (atau disinari) dari arah berkemiringan k, h = tinggi kepala rel di atas titik ini. x = badan, y = kepala
 vec2 lihatRel(float u,float k,float h,float w){vec2 o=vec2(0.);for(int i=0;i<2;i++){float r=i==0?-TR:TR,a=r-k*max(h-.2,0.),c=r-k*h;o.x=max(o.x,pita(u,min(a-.055,c-.034),max(a+.055,c+.034),w));o.y=max(o.y,pita(u,c-.034,c+.034,w));}return o;}
 //UDARA
+const vec3 SURYA=vec3(//SURYA);
 vec3 sinar(vec3 N,float teduh){return vec3(.45,.465,.49)*(.84+.16*N.y)+vec3(.57,.545,.50)*max(dot(N,sunDir),0.)/max(sunDir.y,.25)*teduh;}
 // pantulan balas pucat ke badan rel: sisi rel yang teduh tampak cokelat, bukan hitam (rekaman 0347_147)
 const vec3 PANTUL=vec3(.30,.27,.235);
 // kepala rel: baja digosok roda, memantulkan langit pucat, berkilat saat arah rel tegak lurus arah tengah mata-matahari
 float dadu(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-vec3 kepala(vec3 V,vec3 F){float t=dot(normalize(V+sunDir),F),g=pow(max(1.-t*t,0.),160.),f=pow(1.-clamp(V.y,0.,1.),4.);return mix(vec3(.60,.60,.60),vec3(.84,.85,.86),.25+.65*f)+vec3(.34,.33,.30)*g;}
+vec3 kepala(vec3 V,vec3 F){vec3 H=normalize(V+sunDir);float t=dot(H,F),k=max(1.-t*t,0.),g=pow(k,220.),g2=pow(k,28.),f=pow(1.-clamp(V.y,0.,1.),4.);vec3 r=reflect(-V,vec3(0.,1.,0.));return mix(vec3(.47,.47,.47),PANTULREL,.30+.62*f)+SURYA*(g*.75*smoothstep(.45,.9,H.y)+g2*.14);}
 // bayangan kereta di badan rel: k = (s belakang, s depan, kuat, 0)
 float bayangKereta(vec4 k,float u,float s,float h,float ks){if(k.z<=0.)return 1.;float m=smoothstep(k.x-.9,k.x+.9,s)*(1.-smoothstep(k.y-.9,k.y+.9,s)),a=-ks*(h+.5),b=-ks*(h+3.7);
     float m1=smoothstep(min(a,b)-1.6,min(a,b)-1.2,u)*(1.-smoothstep(max(a,b)+1.2,max(a,b)+1.6,u)),m2=1.-smoothstep(.9,2.1,abs(u));return 1.-k.z*m*max(m1*.80,m2*.92);}
@@ -180,15 +181,15 @@ void main(){
     float a=vC.y>=.995?1.:smoothstep(.30,.62,vC.y+(riak*.6+t83*.4-.5)*1.1*(1.-vC.y)*step(.005,vC.y));if(a<.01)discard;gl_FragColor=vec4(udara(c,vP),a);
 }`;
 // Jaring dekat: position = (u, y, geser searah jalur) dari pusat benda; data = (pusat benda dalam jendela, lebar jendela, jarak hilang, slot + 2*jenis), jenis 0 bantalan, 1 rel, 2 penambat, 3 rumput, 4 rel kasar jarak jauh (45 sampai 170 m, hanya saat dilihat hampir mendatar: di situ siluet rel tidak bisa digambar di badan)
-const VD=`precision highp float;precision highp int;precision highp sampler2D;attribute vec3 position;attribute vec3 normal;attribute vec4 data;attribute vec2 sifat;uniform mat4 viewProjection;uniform vec3 eye;uniform sampler2D letak;uniform vec4 slot[2];uniform float waktu;
+const VD=`precision highp float;precision highp int;precision highp sampler2D;attribute vec3 position;attribute vec3 normal;attribute vec4 data;attribute vec2 sifat;uniform mat4 viewProjection;uniform vec3 eye;uniform sampler2D letak;uniform vec4 slot[2],uK[4];uniform float waktu;
 varying vec3 vP,vN;varying vec4 vL,vC;varying vec2 vT;
 ${TARIK}vec4 baca(float x,int b){float i=floor(x);return mix(texelFetch(letak,ivec2(int(i),b),0),texelFetch(letak,ivec2(int(i)+1,b),0),x-i);}
 void main(){
     int jn=int(data.w+.5),sl=jn-(jn/2)*2;jn/=2;bool jauh=jn==4;if(jauh)jn=1;vec4 S=slot[sl];float s=data.x+data.y*floor((S.y-data.x)/data.y+.5),x=clamp(s+S.w,0.,S.z);int b=int(S.x+.5)*4;                                   // S = nomor jalur, s mata, panjang tabel, geser tabel
     vec4 P=baca(x,b),Q=baca(x,b+1);vec2 t=normalize(Q.xy);vec3 K=vec3(t.x,0.,t.y),F=vec3(t.y,0.,-t.x),U=vec3(0.,1.,0.);float cm=cos(P.w),sm=sin(P.w);vec3 K2=K*cm+U*sm,U2=U*cm-K*sm;
     float d=distance(eye,P.xyz),pudar=1.-smoothstep(data.z*.74,data.z*.97,d);if(jauh)pudar*=step(45.,d)*(1.-smoothstep(.045,.085,(eye.y-P.y)/d));if(baca(x,b+2).w<.5)pudar=0.;vec3 q=position;if(jauh)q.y=mix(-.24,q.y,pudar);float u=q.x;if(jn==1){s+=q.z;q.z=0.;x=clamp(s+S.w,0.,S.z);P=baca(x,b);t=normalize(baca(x,b+1).xy);K=vec3(t.x,0.,t.y);F=vec3(t.y,0.,-t.x);K2=K*cm+U*sm;U2=U*cm-K*sm;}
-    if(jn==3){float sg=sifat.x<0.?-1.:1.,f=abs(sifat.x)-1.,uk=sg<0.?Q.z:Q.w,ub=mix(2.16,max(uk-.05,2.2),f),e=clamp((ub-2.62)/max(uk-2.62,.05),0.,1.)*2.;vec3 R=baca(x,sg<0.?b+2:b+3).xyz;float yb=(e<1.?mix(R.x,R.y,e):mix(R.y,R.z,e-1.))-.02;float g=sin(waktu*1.7+s*1.3+f*9.)*.05*q.y;vP=P.xyz+K*(sg*ub+q.x+g)+U*(yb+q.y*pudar)+F*q.z;if(pudar<=0.||uk<=0.)vP=P.xyz-U*3.;vN=normalize(U*.8+K*normal.x*.5+F*normal.z*.5);u=sg*ub;q.y=yb;}
-    else{if(jn==0)q.y=q.y<-.21?q.y:mix(-.212,q.y,pudar);if(jn==2)q.y=mix(-.19,q.y,pudar);vP=P.xyz+K2*q.x+U2*q.y+F*q.z;if(pudar<=0.)vP=P.xyz-U*3.;vN=K2*normal.x+U2*normal.y+F*normal.z;}
+    if(jn==3){float sg=sifat.x<0.?-1.:1.,f=abs(sifat.x)-1.,uk=sg<0.?Q.z:Q.w,ub=mix(2.16,max(uk-.05,2.2),f),e=clamp((ub-2.62)/max(uk-2.62,.05),0.,1.)*2.;vec3 R=baca(x,sg<0.?b+2:b+3).xyz;float yb=(e<1.?mix(R.x,R.y,e):mix(R.y,R.z,e-1.))-.02;float kr=0.;for(int i=0;i<4;i++)if(uK[i].z>0.&&abs(float(i)-S.x)<.5)kr=smoothstep(uK[i].x-7.,uK[i].x+1.,s)*(1.-smoothstep(uK[i].y-1.,uK[i].y+5.,s));float g=(sin(waktu*1.7+s*1.3+f*9.)*.05+kr*sg*(.42+.22*sin(waktu*23.+s*2.1+f*13.)))*q.y;vP=P.xyz+K*(sg*ub+q.x+g)+U*(yb+q.y*pudar)+F*q.z;if(pudar<=0.||uk<=0.)vP=P.xyz-U*3.;vN=normalize(U*.8+K*normal.x*.5+F*normal.z*.5);u=sg*ub;q.y=yb;}
+    else{if(jn==0)q.y=q.y<-.21?q.y:mix(-.212,q.y,pudar);if(jn==2)q.y=mix(-.19,q.y,pudar);if(jn==5)q.y=mix(q.y-.06,q.y,pudar);vP=P.xyz+K2*q.x+U2*q.y+F*q.z;if(pudar<=0.)vP=P.xyz-U*3.;vN=K2*normal.x+U2*normal.y+F*normal.z;}
     vL=vec4(u,q.y,s+q.z,S.x);vC=vec4(float(jn),sifat.y,position.y,position.x);vT=t;gl_Position=tarik(vP,jn==3?3.:0.);
 }`;
 const FD=BERSAMA+`varying vec3 vP,vN;varying vec4 vL,vC;varying vec2 vT;
@@ -203,7 +204,8 @@ void main(){
         float t=smoothstep(.55,.85,N.y)*step(-.01,-h+.0035),n=texture2D(tepi,vec2(h*2.+u,s*.6)).a,ao=mix(.58,1.,smoothstep(.165,.02,h));vec3 karat=mix(vec3(.31,.215,.165),vec3(.52,.37,.265),smoothstep(.25,.75,n))*ao;karat=mix(karat,vec3(.43,.38,.34),smoothstep(.030,.008,h)*.6);
         float gs=abs(abs(u)-TR);c=mix(karat*(sinar(N,tb)+PANTUL*(1.-max(N.y,0.)))*mix(1.,tb,.4),mix(kepala(V,F),vec3(.45,.40,.36),smoothstep(.019,.027,gs)*.75)*mix(1.,tb,.7),t);
     }else if(vC.x<2.5){c=vec3(.40,.34,.29)*(.8+.35*vC.y)*sinar(N,tb*.9)*mix(1.,tb,.4);}
-    else{float t=vC.y;c=t<.45?vec3(.62,.53,.36):t<.78?vec3(.40,.31,.22):vec3(.36,.41,.20);c*=(.74+.36*smoothstep(0.,.16,vC.z))*(.85+.3*fract(t*37.));c*=sinar(N,tb)*mix(1.,tb,.4);}
+    else if(vC.x>4.5){float n=texture2D(tepi,vec2(u*1.3+s,vC.y*7.+h)*1.9).a;c=mix(vec3(.50,.425,.34),vec3(.74,.65,.53),vC.y*vC.y)*(.80+.40*n);c=mix(c,vec3(.36,.26,.20),step(.86,fract(vC.y*17.))*.5);c=mix(c,c*vec3(.45,.41,.38),exp(-u*u*9.)*.6);if(dot(N,V)<0.)N=-N;vec2 by=lihatRel(u,ks,h,.02);c*=(vec3(.60,.59,.57)*(.90+.10*N.y)+vec3(.62,.56,.47)*max(dot(N,sunDir),0.)/max(sunDir.y,.3)*(1.-by.x*.76)*tb)*mix(1.,tb,.45);}
+    else{float t=vC.y;c=t<.30?vec3(.66,.56,.36):t<.48?vec3(.50,.40,.25):t<.75?vec3(.42,.46,.19):vec3(.29,.40,.13);c=mix(c*vec3(.62,.66,.60),c*1.08+vec3(.05,.045,.0),smoothstep(0.,.26,vC.z))*(.82+.36*fract(t*37.));c*=sinar(normalize(vec3(N.x,1.2,N.z)),tb)*mix(1.,tb,.4);c+=c*vec3(1.1,1.,.45)*pow(max(dot(-V,sunDir),0.),4.)*tb*.7;}
     gl_FragColor=vec4(udara(c,vP),1.);
 }`;
 
@@ -279,8 +281,13 @@ function jaringDekat(){
             for(const [q,g] of [[BT[0],-1],[BT[5],1]]){const v=[[q[0],DB,-q[3]],[q[0],DB,q[3]],[q[0],q[1],q[2]],[q[0],q[1],-q[2]]];bidang(...(g<0?v:v.reverse()),...r)}}
         if(!sl){
             const W2=48,rr=dadu(501);for(let i=0;i<W2/JARAK;i++)for(const g of [-TR,TR])for(const e of [-1,1]){const x=g+e*.092,ps=(i+.5)*JARAK,a=[ps,W2,23,4,0,rr()],q=.034,w=.055,y=YBANTAL-.004,yt=y+.042;bidang([x-q*.7,yt,-w],[x-q*.7,yt,w],[x+q*.7,yt-.004,w],[x+q*.7,yt-.004,-w],...a);bidang([x-q,y,-w],[x-q,y,w],[x-q*.7,yt,w],[x-q*.7,yt,-w],...a);bidang([x+q*.7,yt,-w],[x+q*.7,yt,w],[x+q,y,w],[x+q,y,-w],...a)}
-            const W3=28.8,r3=dadu(900);for(let i=0;i<520;i++){const ps=r3()*W3,g=r3()<.5?-1:1,f=Math.pow(r3(),.8),tg=.10+r3()*.20,nb=4+(r3()*5|0),wn=r3();for(let a=0;a<nb;a++){const x=(r3()-.5)*.13,z=(r3()-.5)*.13,h=tg*(.6+r3()*.6),ar=r3()*2*PI,l=h*(.2+r3()*.55),w=.005+r3()*.005,e=[ps,W3,14,6,g*(1+f),jepit(wn+(r3()-.5)*.35,0,.99)],n=[Math.cos(ar),0,Math.sin(ar)],cx=-Math.sin(ar)*w,cz=Math.cos(ar)*w;
-                const v=[V(x-cx,0,z-cz,n,...e),V(x+cx,0,z+cz,n,...e),V(x+Math.cos(ar)*l,h,z+Math.sin(ar)*l,n,...e)];id.push(...v)}}
+            // rumput liar di tepi balas dan lereng: bergerombol, dari rumput pendek sampai ilalang 0,55 m. Tiap helai dua segi tiga yang melengkung
+            const W3=52.8,r3=dadu(900);for(let i=0;i<1250;i++){const kp=r3(),ps=(acak((kp*46|0)+17)*W3+(r3()+r3()-1)*3.4+W3)%W3,g=r3()<.5?-1:1,f=jepit(acak((kp*46|0)+51)*1.05+(r3()-.5)*.5,.03,1),tg=.14+r3()*r3()*.46,nb=6+(r3()*6|0),wn=jepit(acak((kp*46|0)+80)*.9+(r3()-.5)*.4,0,1);for(let a=0;a<nb;a++){const ar=r3()*2*PI,rr=r3()*.05,x=Math.cos(ar)*rr,z=Math.sin(ar)*rr,h=tg*(.55+r3()*.6),l=h*(.25+r3()*.6),w=.004+tg*.016,e=[ps,W3,24,6,g*(1+f),jepit(wn+(r3()-.5)*.3,0,.99)],n=[Math.cos(ar),0,Math.sin(ar)],cx=-Math.sin(ar)*w,cz=Math.cos(ar)*w,X=x+Math.cos(ar)*l*.35,Z=z+Math.sin(ar)*l*.35;
+                const v=[V(x-cx,0,z-cz,n,...e),V(x+cx,0,z+cz,n,...e),V(X-cx*.7,h*.62,Z-cz*.7,n,...e),V(X+cx*.7,h*.62,Z+cz*.7,n,...e),V(x+Math.cos(ar)*l,h,z+Math.sin(ar)*l,n,...e)];id.push(v[0],v[1],v[3],v[0],v[3],v[2],v[2],v[3],v[4])}}
+            // batu balas yang menyembul: limas bersegi miring acak, setengah terkubur di balas bertekstur
+            const W4=16.8,r4=dadu(1300);for(let i=0;i<1800;i++){const ps=r4()*W4,g=r4()<.5?-1:1,t=r4(),u=t<.60?1.08+r4()*1.05:t<.86?r4()*.47:2.1+r4()*r4()*.75;if(u<1.1&&u>.42&&t>=.60)continue;const R=.019+r4()*r4()*.030,ds=((ps%JARAK)+JARAK)%JARAK-JARAK/2;if(u<1.02&&Math.abs(ds)<.135)continue;
+                const y=(u<1.32?YBALAS:YBALAS-(u-1.32)*.56)+R*.10,k=4+(r4()*2|0),a0=r4()*6.283,mx=(r4()-.5)*.9,mz=(r4()-.5)*.9,wr=r4(),A=[],C=[],e=[ps,W4,11.5,10,0,wr];for(let q=0;q<k;q++){const b=a0+(q+(r4()-.5)*.6)/k*6.283,r1=R*(.8+r4()*.5),r2=r1*(.45+r4()*.3);A.push([g*u+Math.cos(b)*r1,y-R*.5,Math.sin(b)*r1]);C.push([g*u+Math.cos(b)*r2,y+R*(.62+.35*(mx*Math.cos(b)+mz*Math.sin(b))),Math.sin(b)*r2])}
+                for(let q=0;q<k;q++){const q1=(q+1)%k;let N=nor(A[q],C[q],C[q1]);if(N[1]<0)N=N.map(v=>-v);segi([A[q],C[q],C[q1],A[q1]],N,...e)}{let N=nor(C[0],C[1],C[2]);if(N[1]<0)N=N.map(v=>-v);const v=C.map(c=>V(c[0],c[1],c[2],N,...e));for(let q=1;q<k-1;q++)id.push(v[0],v[q],v[q+1])}}
         }
         batas.push(id.length);
     }
@@ -292,7 +299,7 @@ function jaringDekat(){
 function bangun(scene,Js,o={}){
     const eng=scene.getEngine(),t0=performance.now(),{sunDir=[.408,.809,-.423],kabut=[.78,.81,.84],haze=.00085,fogD=.0001,fogK=.03,ujung=[]}=o,tinggi=o.tinggi||((x,z)=>{for(const J of Js){J.cari(x,z);if(J._d<60){return J.isi(J._s,[0,0,0])[1]-2}}return 0});
     if(Js.length>4)throw new Error('Rel.bangun paling banyak 4 jalur');const ada=[];Js.forEach(J=>{if(J)ada.push(J)});const nJ=ada.length;if(!nJ)return{mesh:null,dekat:null,bahan:[],jalur:[],data:[],atur(){},segitiga:()=>0,segitigaPenuh:()=>0,perbarui(){},tertutup:()=>false,buang(){}};const UJ=ada.map((_,i)=>{const e=ujung[i];return e==='dua'||e===true?[1,1]:e==='awal'?[1,0]:e==='akhir'?[0,1]:Array.isArray(e)?[+(e[0]!==false),+(e[1]!==false)]:[0,0]});
-    const ud=typeof Tanah!=='undefined'&&Tanah.GLSL_UDARA||UDARA,pas=f=>f.replace('//UDARA',()=>ud+(window.Cahaya?Cahaya.GLSL_INTI:'float caTeduhTanah(vec3 p,float j){return 1.;}')),v3=v=>v.length?[v[0],v[1],v[2]]:[v.x??v.r,v.y??v.g,v.z??v.b],TX=teksturRel(scene),G=new Jaring(),data=ada.map((J,i)=>badan(G,J,i,ada,{...o,tinggi},UJ[i]));
+    const ud=typeof Tanah!=='undefined'&&Tanah.GLSL_UDARA||UDARA,SK=window.Suasana,pas=f=>f.replace('//SURYA',()=>(SK?SK.matahari:[.88,.787,.707]).map(v=>Math.min(v,1.25).toFixed(3)).join(',')).replace('PANTULREL',/pantulLangit/.test(ud)?'min(pantulLangit(r,.15)*1.02,vec3(1.))':'vec3(.84,.85,.86)').replace('//UDARA',()=>ud+(window.Cahaya?Cahaya.GLSL_INTI:'float caTeduhTanah(vec3 p,float j){return 1.;}')),v3=v=>v.length?[v[0],v[1],v[2]]:[v.x??v.r,v.y??v.g,v.z??v.b],TX=teksturRel(scene),G=new Jaring(),data=ada.map((J,i)=>badan(G,J,i,ada,{...o,tinggi},UJ[i]));
     // tabel letak tiap 1 m untuk shader: 4 baris per jalur = (x,y,z,miring), (cos,sin,u kaki kiri,u kaki kanan), lalu sisi kiri dan kanan (y bahu, y tengah lereng, y kaki, 1 kalau ada badan)
     const pad=80,lt=ada.map(J=>Math.ceil(J.panjang)+2*pad+2),wt=Math.max(...lt),TB=new Float32Array(wt*4*nJ*4),q=[0,0,0];
     ada.forEach((J,j)=>{const D=data[j];let r=0;for(let i=0;i<wt;i++){const s=i-pad,y=J.arah(s),c=Math.cos(y),sn=Math.sin(y),a=(j*4*wt+i)*4,b=a+wt*4;J.isi(s,q);TB.set([q[0],q[1],q[2],s<0||s>J.panjang?0:J.miring(s)],a);while(r<D.s.length-2&&D.s[r+1]<s)r++;const lay=D.jembatan[r],kk=[0,1].map(k=>lay||D.batas[k][r]<9||(UJ[j][0]&&s<0)||(UJ[j][1]&&s>J.panjang)?0:campur(D.kaki[k][r],D.kaki[k][r+1],jepit((s-D.s[r])/(D.s[r+1]-D.s[r]),0,1)));
@@ -325,7 +332,7 @@ function bangun(scene,Js,o={}){
 function kereta(scene,J,o={}){
     if(!J)return{daftar:[],kini:null,tunggu:Infinity,perbarui(){},taruh(){},tahan(){},buang(){}};
     const {kereta:K,rangkaian=['merah','ungu','oranye','hitam'],jeda=[60,90],kecepatan=16,percepatan=.25,awal=6,bayangan=false,batas=480}=o,L=J.panjang,TERJAUH=2400;
-    const daftar=rangkaian.map(nama=>({nama,t:K.tambah(nama),jalan:false,q:0,v:0,arah:1})),cincin=Array.from({length:64},()=>[0,0,0,0]),r=dadu(4001);let ci=0,siap=!K.siap,cek=false,wl=null,tunggu=awal,ke=0,arah=1,kini=null,a=0,vt=kecepatan,pegang=false;
+    const daftar=rangkaian.map(nama=>({nama,t:K.tambah(nama),jalan:false,q:0,v:0,arah:1})),cincin=Array.from({length:64},()=>[0,0,0,0]),r=dadu(4001);let ci=0,siap=!K.siap,cek=false,wl=null,tunggu=awal,ke=0,arah=1,kini=null,a=0,vt=kecepatan,pegang=false,dtK=0;
     if(K.siap){const h=K.siap();if(h&&h.then)h.then(()=>siap=true);else if(h)siap=true;else cek=true}
     // jalurFn untuk kereta: 64 larik bergiliran, tidak ada alokasi. Isi ke-4 = kemiringan lengkung (sisi kanan arah kereta naik), boleh diabaikan
     const fn=[s=>J.isi(s,cincin[ci=ci+1&63]),s=>{const p=J.isi(L-s,cincin[ci=ci+1&63]);p[3]=-p[3];return p},s=>{const p=cincin[ci=ci+1&63];p[0]=0;p[1]=-4000;p[2]=-s;p[3]=0;return p}];
@@ -338,14 +345,22 @@ function kereta(scene,J,o={}){
     const jarak=()=>jeda[0]+(jeda[1]-jeda[0])*r();
     const mulai=()=>{const k=daftar[ke];kini=k;k.arah=arah;[qm,qk]=tepi();let q=qm-12;while(q>-TERJAUH&&terlihat(q-k.t.panjang,q))q-=60;if(q<=-TERJAUH&&terlihat(q-k.t.panjang,q)){kini=null;tunggu=3;return}k.q=q;k.jalan=true;vt=kecepatan*(.94+r()*.12);k.v=vt;a=0;tampil(k,true)};
     const selesai=()=>{tampil(kini,false);kini.jalan=false;kini=null;tunggu=jarak();ke=(ke+1)%daftar.length;arah=-arah};
-    const letakkan=()=>{const k=kini;k.t.letak(k.q,fn[k.arah>0?0:1]);if(bayangan)for(const R of daftarR){const j=R.jalur.indexOf(J);if(j<0)continue;const u=R._uK,d=k.arah>0?k.q:L-k.q,b=k.arah>0?k.q-k.t.panjang:L-k.q+k.t.panjang;u[j*4]=Math.min(d,b);u[j*4+1]=Math.max(d,b);u[j*4+2]=1}};
+    // lewat = letak kereta untuk modul lain (rumput rebah, getar): 6 titik dari kepala ke ekor (x,y,z,laju), laju 0 = tidak ada kereta
+    const lewat=new Float32Array(24),isiLewat=()=>{const k=kini;for(let i=0;i<6;i++){if(!k){lewat[i*4+3]=0;continue}const q=k.q-k.t.panjang*i/5;J.isi(k.arah>0?q:L-q,p);lewat[i*4]=p[0];lewat[i*4+1]=p[1];lewat[i*4+2]=p[2];lewat[i*4+3]=k.v}};
+    // segera(x,z,detik): kereta berikut diatur supaya kepalanya sampai di titik jalur terdekat dari (x,z) dalam kira-kira "detik". Berangkat hanya dari tempat yang tidak terlihat; dicoba dua arah
+    const segera=(x,z,detik=13)=>{
+        if(pegang||!siap)return false;J.cari(x,z);const s=jepit(J._s,0,L);
+        if(kini){const q=kini.arah>0?s:L-s,sisa=(q-kini.q)/Math.max(kini.v,1);if(sisa<detik+7&&kini.q-kini.t.panjang<q+40)return true;if(terlihat(kini.q-kini.t.panjang,kini.q))return false;selesai()}
+        const k=daftar[ke],a0=arah;for(let u=0;u<14;u++)for(const g of [a0,-a0]){arah=g;const q=(g>0?s:L-s)-kecepatan*(detik+(u&1?-1:1)*(u+1>>1));if(terlihat(q-k.t.panjang,q))continue;kini=k;k.arah=g;[qm,qk]=tepi();k.q=q;k.jalan=true;vt=kecepatan;k.v=vt;a=0;tampil(k,true);letakkan();return true}
+        arah=a0;tunggu=Math.min(tunggu,.5);return false};
+    const letakkan=()=>{const k=kini;k.t.letak(k.q,fn[k.arah>0?0:1]);if(K.hembus)K.hembus(k.t,dtK,k.v);dtK=0;isiLewat();if(bayangan)for(const R of daftarR){const j=R.jalur.indexOf(J);if(j<0)continue;const u=R._uK,d=k.arah>0?k.q:L-k.q,b=k.arah>0?k.q-k.t.panjang:L-k.q+k.t.panjang;u[j*4]=Math.min(d,b);u[j*4+1]=Math.max(d,b);u[j*4+2]=1}};
     const padam=()=>{if(bayangan)for(const R of daftarR){const j=R.jalur.indexOf(J);if(j>=0)R._uK[j*4+2]=0}};
-    const KR={daftar,get kini(){return kini},get tunggu(){return tunggu},
+    const KR={daftar,lewat,segera,get kini(){return kini},get tunggu(){return tunggu},
         perbarui(t){
             if(wl===null)wl=t;const dt=jepit(t-wl,0,.1);wl=t;if(pegang||dt===0)return;if(!siap){if(cek)siap=!!K.siap();return}                          // bingkai tersendat: kereta melambat sesaat, tidak meloncat
-            if(!kini){tunggu-=dt;if(tunggu<=0)mulai();if(kini)letakkan();return}
+            if(!kini){if(lewat[3])isiLewat();if(K.hembus)K.hembus(null,dt,0);tunggu-=dt;if(tunggu<=0)mulai();if(kini)letakkan();return}
             const k=kini,lk=Math.abs(J.lengkung(k.arah>0?k.q-k.t.panjang*.3:L-k.q+k.t.panjang*.3)),tuju=vt*(1-jepit((lk-.002)*45,0,.22));a+=(jepit((tuju-k.v)*.18,-percepatan,percepatan)-a)*Math.min(1,dt*.7);k.v+=a*dt;k.q+=k.v*dt;
-            if(k.q-k.t.panjang>qk+12&&(k.q-L>TERJAUH||!terlihat(k.q-k.t.panjang,k.q))){selesai();padam();return}letakkan();
+            if(k.q-k.t.panjang>qk+12&&(k.q-L>TERJAUH||!terlihat(k.q-k.t.panjang,k.q))){selesai();padam();return}dtK=dt;letakkan();
         },
         taruh(i,q,ar=1){if(kini&&kini!==daftar[i]){tampil(kini,false);kini.jalan=false}if(i<0||i==null){if(kini){tampil(kini,false);kini.jalan=false}kini=null;pegang=false;padam();return}kini=daftar[i];ke=i;arah=ar;[qm,qk]=tepi();kini.arah=ar;kini.q=q;kini.v=kecepatan;vt=kecepatan;a=0;kini.jalan=true;tampil(kini,true);letakkan()},   // untuk tes dan foto: taruh kereta ke-i dengan kepala di q
         tahan(y=true){pegang=y},
@@ -356,5 +371,7 @@ function kereta(scene,J,o={}){
 function perbarui(waktu,mata){const x=mata.x!==undefined?mata.x:mata[0],y=mata.x!==undefined?mata.y:mata[1],z=mata.x!==undefined?mata.z:mata[2];for(let i=0;i<daftarK.length;i++)daftarK[i].perbarui(waktu);for(let i=0;i<daftarR.length;i++)daftarR[i].perbarui(waktu,x,y,z)}
 // true kalau titik ada di badan rel (balas, bahu, lereng gundukan, tembok). tambah = jarak bebas ekstra dalam meter, misal jari-jari tajuk
 function tertutup(x,z,tambah=0){for(let i=0;i<daftarR.length;i++)if(daftarR[i].tertutup(x,z,tambah))return true;return false}
-return{jalur,bangun,kereta,perbarui,tertutup,SEPUR,JARAK};
+// tinggi muka badan rel (batu balas) di titik ini kalau dalam 2,6 m dari tengah rel, -1e9 kalau bukan. Untuk bayangan drone
+const pm=[0,0,0];function permukaan(x,z){let y=-1e9;for(let i=0;i<daftarR.length;i++)for(const J of daftarR[i].jalur){if(J.cari(x,z)>2.6||J._s<0||J._s>J.panjang)continue;const u=Math.abs(J._u);J.isi(J._s,pm);y=Math.max(y,pm[1]+(u<.62?-.004:u<1.1?-.165:u<1.32?-.2:-.2-(u-1.32)*.56))}return y}
+return{jalur,bangun,kereta,perbarui,tertutup,permukaan,SEPUR,JARAK};
 })();
