@@ -61,12 +61,12 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
   };
 
   // ---------- rintangan: kisi 1 m untuk jalur otomatis, tabrakan, dan larangan tanam ----------
-  const N = 960, RINTANG = new Float32Array(N * N).fill(-1e9), GEDUNG = new Float32Array(N * N).fill(-1e9), LARANG = new Uint8Array(N * N), REL = 1, TOL = 2, GERBANG = 4;
+  const N = 960, RINTANG = new Float32Array(N * N).fill(-1e9), GEDUNG = new Float32Array(N * N).fill(-1e9), LARANG = new Uint8Array(N * N), REL = 1, TOL = 2, GERBANG = 4, ASPAL = new Set();
   const sel = (x, z) => { const i = Math.floor(x + TENGAH), j = Math.floor(z + TENGAH); return i < 0 || j < 0 || i >= N || j >= N ? -1 : j * N + i; };
   const cakram = (x, z, r, f) => { for (let b = Math.ceil(z - r); b <= z + r; b++) for (let a = Math.ceil(x - r); a <= x + r; a++) if ((a - x) ** 2 + (b - z) ** 2 <= r * r) { const k = sel(a, b); if (k >= 0) f(k); } };
   const naik = (A, k, y) => { if (y > A[k]) A[k] = y; };
   function susunRintangan(J) {
-    for (const j of J.jalur) { const r = j.jenis === 'rel' ? 3.4 : j.jenis === 'tol' ? 17 : 4, t = j.jenis === 'rel' ? 6.5 : 5.5, b = j.jenis === 'rel' ? REL : TOL; for (let i = 1; i < j.titik.length; i++) { const p = j.titik[i - 1], q = j.titik[i], l = Math.hypot(q[0] - p[0], q[2] - p[2]); for (let s = 0; s <= l; s += 1) { const f = s / l, x = p[0] + (q[0] - p[0]) * f, y = p[1] + (q[1] - p[1]) * f + t, z = p[2] + (q[2] - p[2]) * f; if (Math.max(Math.abs(x), Math.abs(z)) < TENGAH + 15) cakram(x, z, r, k => { naik(RINTANG, k, y); LARANG[k] |= b; }); } } }
+    for (const j of J.jalur) { const r = j.jenis === 'rel' ? 3.4 : j.jenis === 'tol' ? 17 : 4, t = j.jenis === 'rel' ? 6.5 : 5.5, b = j.jenis === 'rel' ? REL : TOL; for (let i = 1; i < j.titik.length; i++) { const p = j.titik[i - 1], q = j.titik[i], l = Math.hypot(q[0] - p[0], q[2] - p[2]); for (let s = 0; s <= l; s += 1) { const f = s / l, x = p[0] + (q[0] - p[0]) * f, y = p[1] + (q[1] - p[1]) * f + t, z = p[2] + (q[2] - p[2]) * f; if (Math.max(Math.abs(x), Math.abs(z)) < TENGAH + 15) { cakram(x, z, r, k => { naik(RINTANG, k, y); LARANG[k] |= b; }); if (j.jenis === 'jalan') cakram(x - .5, z - .5, 2.7, k => ASPAL.add(k)); } } } }   // ASPAL: muka jalan kampung, helai rumput tidak menembusnya
     for (const g of COURSE) cakram(g[0], g[1], 6.5, k => { LARANG[k] |= GERBANG; }); cakram(START[0], START[1], 5, k => { LARANG[k] |= GERBANG; });          // titik mulai juga tempat pulang mendarat
     for (const g of J.bangunan) {                                    // hanya cadangan kalau modul bangunan tidak ada. putar: lebar searah (cos,sin), panjang searah (-sin,cos) di [x,z]
       if (g.jenis === 'pabrik' || g.jenis === 'gugusRumah') continue; const c = Math.cos(g.putar), s = Math.sin(g.putar), a = g.lebar / 2 + .6, b = g.panjang / 2 + .6, r = Math.hypot(a, b), y = g.y + g.tinggi + .3;
@@ -202,7 +202,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     if (Bg) perbaruan.push(['bangunan', (E, t) => Bg.perbarui(t, E)]); bar(.85);
     Tn = M.tanaman = await blok('tanaman', async () => {
       const X = ada('Tanaman', 'tanaman.js'), atlas = await X.muat(scene, MODUL), t = X.buat(scene, { atlas, sunDir: API.udara.sunDir }); if (!t.dariPaket) { t.buang(); throw Error('dariPaket belum ada'); } samakanKabut('tanaman_'); await t.dariPaket(J, tinggi, catatTanam(J), { kelas: T && T.kelas });
-      if (T && T.petakT) t.padi({ tinggi: T.tinggiT, petak: T.petakT, size: LUAS, arahBaris: T.arahBaris, baris: T.jarakBaris, larang: Bg && Bg.halangan ? (x, z) => Bg.halangan(x, z) !== undefined && Bg.halangan(x, z, tinggi(x, z) + .6) !== undefined : null }); t.atur(cahaya()); return t;
+      if (T && T.petakT) t.padi({ tinggi: T.tinggiT, petak: T.petakT, size: LUAS, arahBaris: T.arahBaris, baris: T.jarakBaris, larang: Bg && Bg.halangan ? (x, z) => ASPAL.has(sel(x, z)) || Bg.halangan(x, z) !== undefined && Bg.halangan(x, z, tinggi(x, z) + .6) !== undefined : null }); t.atur(cahaya()); return t;
     });
     if (Tn && Tn.terpa) perbaruan.push(['angin rumput', () => { const h = D.p.y - tinggi(D.p.x, D.p.z), l = API.modul.jadwal && API.modul.jadwal.lewat; Tn.terpa(D.p.x, D.p.z, 2.2, h < 3 && !K.keadaan.darat ? (1 - h / 3) * .9 : 0); if (l && Tn.kereta) { if (l[3]) Tn.kereta(l[0], l[2], l[20], l[22]); else Tn.kereta(0, 0, 0, 0); } }]);          // baling-baling dan kereta merebahkan rumput
     if (Tn) perbaruan.push(['tanaman', (E, t) => Tn.perbarui(cam, t)]); bar(.92);
