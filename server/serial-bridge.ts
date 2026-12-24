@@ -48,7 +48,7 @@ export class DjiBridge extends EventEmitter {
   private port: SerialPort | null = null;
   private lastPacketTime = 0;
   private running = true;
-  private packetCount = 0;
+  private lastButtons = '';
 
   constructor() {
     super();
@@ -195,13 +195,7 @@ export class DjiBridge extends EventEmitter {
             console.log(`[DJI STATUS] Controller active on ${this.state.port}!`);
           }
 
-          const pktCmdSet = data.length > 9 ? data[9] : 0;
           const pktCmdId = data.length > 10 ? data[10] : 0;
-
-          this.packetCount++;
-          if (this.packetCount % 30 === 0) {
-            console.log(`[DIAG] Packet Rx: len=${data.length} cmd_set=0x${pktCmdSet.toString(16).padStart(2, '0')} cmd_id=0x${pktCmdId.toString(16).padStart(2, '0')}`);
-          }
 
           // Parse stick positions
           if (data.length === 38) {
@@ -219,11 +213,18 @@ export class DjiBridge extends EventEmitter {
             changed = true;
           } else if (data.length === 58) {
             // Parse button presses
-            const ival = data.readUInt16BE(28);
-            this.state.btn_fn = (ival & 0x1060) === 0x1060 ? 1 : 0;
-            this.state.btn_photo = (ival & 0x1080) === 0x1080 ? 1 : 0;
-            this.state.btn_rtbh = (ival & 0x1004) === 0x1004 ? 1 : 0;
-            this.state.btn_pause = (ival & 0x1002) === 0x1002 ? 1 : 0;
+            // Byte 28 is the C/N/S switch (0x10 = N), byte 29 the buttons, readable in every mode
+            const buttons = data[29];
+            this.state.btn_fn = (buttons & 0x60) === 0x60 ? 1 : 0;
+            this.state.btn_photo = (buttons & 0x80) === 0x80 ? 1 : 0;
+            this.state.btn_rtbh = (buttons & 0x04) === 0x04 ? 1 : 0;
+            this.state.btn_pause = (buttons & 0x02) === 0x02 ? 1 : 0;
+
+            const raw = data.subarray(26, 34).toString('hex');
+            if (raw !== this.lastButtons) {
+              this.lastButtons = raw;
+              console.log(`[DJI BUTTONS] bytes 26-33: ${raw}`);
+            }
 
             const ival2 = data.readUInt16BE(27);
             this.state.dial_click = ival2 === 0x0 ? 1 : (ival2 & 0x20) === 0x20 ? -1 : 0;

@@ -23,17 +23,17 @@ const TOMBOL = { KeyW: 0, KeyS: 1, KeyA: 2, KeyD: 3, ArrowUp: 4, ArrowDown: 5, A
 // Tanpa aksi (atau aksi mengembalikan false) tombol C mengganti keadaan.gaya dan R kembali ke titik awal.
 function buat(opsi) {
   const tinggi = opsi.tinggi, halang = opsi.halangan || (() => undefined), tajuk = opsi.tajuk || null, dorong = opsi.dorong || null, batas = opsi.batas ?? 430, langit = opsi.langit ?? 120, aksi = opsi.aksi, tk = new Uint8Array(13), bersih = [];
-  const kb1 = new Float64Array(4), kb2 = new Float64Array(4), sn = new Float64Array(4), st = new Float64Array(4), gp = new Float64Array(4), u = new Float64Array(4), jari = new Float64Array(4), antre = new Float64Array(NT * 5), hidup = new Uint8Array(8), tombolGp = new Uint8Array(20);   // urutan 4 sumbu: naik, putar, maju, geser
+  const kb1 = new Float64Array(4), kb2 = new Float64Array(4), sn = new Float64Array(4), st = new Float64Array(4), gp = new Float64Array(4), rc = new Float64Array(4), hidupRc = new Uint8Array(4), tombolRc = new Uint8Array(3), u = new Float64Array(4), jari = new Float64Array(4), antre = new Float64Array(NT * 5), hidup = new Uint8Array(8), tombolGp = new Uint8Array(20);   // urutan 4 sumbu: naik, putar, maju, geser
   const dd = [0, 1].map(() => ({ ada: false, nx: .1, nz: .1, cx: .1, cz: .1 }));             // dua dinding terakhir yang disentuh
   const s = { t: .1, sisa: .1, px: .1, py: .1, pz: .1, vx: .1, vy: .1, vz: .1, yaw: .1, yr: .1, pt: .1, ptr: .1, rl: .1, rlr: .1, T: G + 1e-9, gx: .1, gy: .1, gz: .1, lm: 8.1, lantai: .1, tanah: .1, hal: .1, bx: .1, bz: .1, nBlok: 0,
     ax: .1, ay: .1, az: .1, qx: .1, qy: .1, qz: .1, qvx: .1, qvy: .1, qvz: .1, qyaw: .1, qpt: .1, qrl: .1, qg: .1, ox: NaN, oy: .1, oz: .1, ow: .1, ovx: .1, ovy: .1, ovz: .1, rx: .1, ry: .1, rz: .1, gim: G0, gimr: .1, gu: .1, pulih: .1, bentur: .1, sentuh: .1,
     wx: .1, wz: .1, wy: .1, au: .1, tp: .1, tr: .1, ty: .1, m0: .1, m1: .1, m2: .1, m3: .1, aman: .1, tP: .1, td: .1, og: .1, hx: .1, hz: .1, cx: .1, cz: .1, daun: .1, tabrak: .1, didorong: 0 }; for (const k in s) if (s[k] === .1) s[k] = 0; s.lm = 8;
   const terjang = { x: .5, z: .5, d: .5, vx: .5, vz: .5 }, jalan = { ada: false, x: .5, y: .5, z: .5, vx: .5, vy: .5, vz: .5, yaw: .5 }, rumah = { ada: false, x: .5, y: .5, z: .5, yaw: .5 };
-  let modeDipilih = 1, m = MODE.normal, iMode = 1, kunciXZ = false, kunciY = false, darat = false, bebasOk = false, tahap = 0, tugas = 0, tM = 0, rd = 0, siapAmbil = false, gu0 = 0, adaGp = false, cekGp = 0, fokus = true, aktif = true, cepatGp = false, remGp = false, remDipakai = false, mintaUlang = false, angin = opsi.angin ?? 1.8, idGp = '', tLangkah = performance.now();          // tLangkah: menu terbuka (langkah tidak dipanggil) = tombol H, C, R diabaikan
+  let modeDipilih = 1, m = MODE.normal, iMode = 1, kunciXZ = false, kunciY = false, darat = false, bebasOk = false, tahap = 0, tugas = 0, tM = 0, rd = 0, siapAmbil = false, gu0 = 0, adaGp = false, cekGp = 0, fokus = true, aktif = true, cepatGp = false, remGp = false, remDipakai = false, mintaUlang = false, angin = opsi.angin ?? 1.8, idGp = '', remote = null, adaRc = false, modeRc = -1, guRc = 0, remRc = false, tLangkah = performance.now();          // tLangkah: menu terbuka (langkah tidak dipanggil) = tombol H, C, R diabaikan
   const keadaan = { mode: 'normal', status: 'melayang', gaya: 'kejar', kecepatan: 0, naik: 0, tinggi: 0, tinggiRumah: 0, jarak: 0, arahRumah: 0, gimbal: G0 / DR, angin: 0, arahAngin: 0, darat: false, pulang: false, rem: false, tepi: false, benturan: 0, daun: 0, gamepad: '', putaran: 1, masukan: jari };
 
   // ---------- masukan ----------
-  function netral() { rd = 0; tk.fill(0); gp.fill(0); st.fill(0); cepatGp = remGp = false; gu0 = 0; }
+  function netral() { rd = 0; tk.fill(0); gp.fill(0); st.fill(0); cepatGp = remGp = false; gu0 = 0; kosongRc(); }
   const ketik = e => { const t = e.target; return !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable); };
   function pakaiMode(i) { modeDipilih = i; aksi?.('mode', NAMA[i]); }
   function turun(e) {
@@ -61,6 +61,16 @@ function buat(opsi) {
     cepatGp = !!(g.buttons[5] && g.buttons[5].pressed); remGp = !!(g.buttons[4] && g.buttons[4].pressed); gu0 = (g.buttons[7] ? angka(g.buttons[7].value) : 0) - (g.buttons[6] ? angka(g.buttons[6].value) : 0); if (Math.abs(gu0) < .06) gu0 = 0;
     if (tombol(g, 3)) tekan('kamera', 'gamepad'); if (tombol(g, 0)) aksi?.('foto', 'gamepad'); if (tombol(g, 2)) aksi?.('landas', 'gamepad'); if (tombol(g, 1)) pulang(); if (tombol(g, 8)) tekan('ulang', 'gamepad'); if (tombol(g, 14)) pakaiMode(0); if (tombol(g, 12)) pakaiMode(1); if (tombol(g, 15)) pakaiMode(2);
   }
+  // Remote DJI asli (remote.js). Stiknya kembali persis ke tengah, jadi daerah matinya kecil. Seperti gamepad: sumbu baru dipakai setelah pernah di tengah, tombol yang sudah tertekan saat tersambung diabaikan.
+  function kosongRc() { rc.fill(0); hidupRc.fill(0); adaRc = remRc = false; guRc = 0; modeRc = -1; }
+  function sumbuRc(i, v, e) { if (!hidupRc[i]) { if (Math.abs(v) < .25) hidupRc[i] = 1; else return 0; } return lengkung(mati(v, .02), e); }
+  function bacaRemote() {
+    const r = remote; if (!r || !r.hidup || !fokus || !aktif) { if (adaRc) kosongRc(); return; } const baru = !adaRc; adaRc = true;
+    rc[0] = sumbuRc(0, r.naik, .35); rc[1] = sumbuRc(1, r.putar, .5); rc[2] = sumbuRc(2, r.maju, .35); rc[3] = sumbuRc(3, r.geser, .35); guRc = mati(r.gimbal, .06); remRc = !!r.rem;
+    if (r.mode !== modeRc) { modeRc = r.mode; pakaiMode(modeRc); }
+    const tekanRc = (i, v) => { const t = v ? 1 : 0, ya = t && !tombolRc[i] && !baru; tombolRc[i] = t; return ya; };
+    if (tekanRc(0, r.foto)) aksi?.('foto', 'gamepad'); if (tekanRc(1, r.fn)) tekan('kamera', 'gamepad'); if (tekanRc(2, r.pulang)) pulang();
+  }
   function tongkat(a, b, c, d) { if (!fokus || !aktif) { st.fill(0); return; } st[0] = lengkung(mati(b, .06), .3); st[1] = lengkung(mati(a, .08), .45); st[2] = lengkung(mati(d, .06), .3); st[3] = lengkung(mati(c, .06), .3); }
   // Dari stik ke drone ada jeda TUNDA (kirim radio + olah di drone), sama untuk semua tongkat dan rem. jari = posisi stik sekarang (dipakai gambar jempol), u = yang baru sampai di drone.
   let iAntre = 0, remSampai = false;
@@ -70,7 +80,7 @@ function buat(opsi) {
     for (let i = 0; i < 4; i++) {
       const a = i ? i === 1 ? tk[3] - tk[2] : i === 2 ? tk[4] - tk[5] : tk[7] - tk[6] : tk[0] - tk[1], q = a * kb2[i] <= 0 ? LEPAS : i < 2 ? NAIK * 1.7 : NAIK, w = H / q;      // dua saringan beruntun = kurva S
       kb1[i] += (a - kb1[i]) * w; kb2[i] += (kb1[i] - kb2[i]) * w; if (!a && Math.abs(kb2[i]) < 1e-3 && Math.abs(kb1[i]) < 1e-3) kb1[i] = kb2[i] = 0;
-      const j = jepit(gp[i] + st[i], -1, 1); sn[i] += (j - sn[i]) * H / .035; if (!j && Math.abs(sn[i]) < 1e-3) sn[i] = 0;
+      const j = jepit(gp[i] + st[i] + rc[i], -1, 1); sn[i] += (j - sn[i]) * H / .035; if (!j && Math.abs(sn[i]) < 1e-3) sn[i] = 0;
       const v = jepit(sn[i] + kb2[i] * (i === 1 ? putarKb : 1), -1, 1); jari[i] = v;
     }
     const l = Math.hypot(jari[2], jari[3]); if (l > 1) { jari[2] /= l; jari[3] /= l; }
@@ -164,7 +174,7 @@ function buat(opsi) {
     // putaran tiap motor: kiri depan, kanan depan, kiri belakang, kanan belakang (urutan World.motors). Hidung turun = belakang lebih kencang
     const b = s.T / G, qp = ap * .006, qr = ar * .006, qy = ya * .012; s.tp += (qp - s.tp) * H / .03; s.tr += (qr - s.tr) * H / .03; s.ty += (qy - s.ty) * H / .03; const k = H / .045;
     s.m0 += (daya(b - s.tp + s.tr - s.ty) - s.m0) * k; s.m1 += (daya(b - s.tp - s.tr + s.ty) - s.m1) * k; s.m2 += (daya(b + s.tp + s.tr + s.ty) - s.m2) * k; s.m3 += (daya(b + s.tp - s.tr - s.ty) - s.m3) * k;
-    const gt = jepit(jepit(tk[8] - tk[9] + gu0 + rd, -1, 1) * .85, Math.max(-.85, (-Math.PI / 2 - s.gim) * 7), Math.min(.85, (20 * DR - s.gim) * 7)); s.gu += (gt - s.gu) * H / .07; s.gimr += (s.gu - s.gimr) * H / .05; s.gim = jepit(s.gim + s.gimr * H, -Math.PI / 2, 20 * DR);
+    const gt = jepit(jepit(tk[8] - tk[9] + gu0 + guRc + rd, -1, 1) * .85, Math.max(-.85, (-Math.PI / 2 - s.gim) * 7), Math.min(.85, (20 * DR - s.gim) * 7)); s.gu += (gt - s.gu) * H / .07; s.gimr += (s.gu - s.gimr) * H / .05; s.gim = jepit(s.gim + s.gimr * H, -Math.PI / 2, 20 * DR);
   }
   // Benda bergerak menerjang: drone disingkirkan ke samping paling cepat 12 m/s, terbawa sedikit ke arah benda itu
   function sapu() {
@@ -200,9 +210,9 @@ function buat(opsi) {
   function langkah(dt, D) {
     tLangkah = performance.now(); dt = jepit(angka(dt), 0, .1); if (!D.putaran) D.putaran = new Float32Array(4); if (D.gimbal === undefined) D.gimbal = s.gim; else if (D.gimbal !== s.og) s.gim = s.qg = jepit(angka(D.gimbal), -Math.PI / 2, 20 * DR);
     if (!rumah.ada || mintaUlang) { if (mintaUlang) { D.p.x = rumah.x; D.p.y = rumah.y; D.p.z = rumah.z; D.v.x = D.v.y = D.v.z = D.pitch = D.roll = 0; D.yaw = rumah.yaw; } mintaUlang = false; ulang(D); }
-    if (!D.auto) jalan.ada = false; bacaGamepad(dt); iMode = tk[11] || tk[12] || cepatGp ? 2 : modeDipilih; const rem = !!(tk[10] || remGp), lama = !!D.auto && !jalan.ada;
+    if (!D.auto) jalan.ada = false; bacaGamepad(dt); bacaRemote(); iMode = tk[11] || tk[12] || cepatGp ? 2 : modeDipilih; const rem = !!(tk[10] || remGp || remRc), lama = !!D.auto && !jalan.ada;
     if (rem && !remDipakai && tahap) batalPulang(); remDipakai = rem;
-    let isi = rem; for (let i = 0; i < 8; i++) if (tk[i]) isi = true; for (let i = 0; i < 4; i++) if (Math.abs(gp[i]) > .06 || Math.abs(st[i]) > .06) isi = true;
+    let isi = rem; for (let i = 0; i < 8; i++) if (tk[i]) isi = true; for (let i = 0; i < 4; i++) if (Math.abs(gp[i]) > .06 || Math.abs(st[i]) > .06 || Math.abs(rc[i]) > .06) isi = true;
     if (D.auto && (isi || tahap)) { D.auto = false; if (lama && berubah(D)) { const y = s.yr; ambil(D); s.yr = y; } jalan.ada = false; }
     else if (lama) {           // main.js lama menulis D.p sendiri: cukup ikuti, hitung laju putar dan motor
       const y = dt > 0 ? jepit(sudut(D.yaw - s.yaw) / dt, -3, 3) : s.yr; ambil(D); s.yr = angka(y); s.m0 = s.m1 = s.m2 = s.m3 = PUTAR0 * 1.05; s.T = G; s.sisa = 0; hasil(D, 0, true); return;
@@ -218,7 +228,7 @@ function buat(opsi) {
     if (!lama) { D.p.x = s.qx + (s.px - s.qx) * a; D.p.y = s.qy + (s.py - s.qy) * a; D.p.z = s.qz + (s.pz - s.qz) * a; D.v.x = s.qvx + (s.vx - s.qvx) * a; D.v.y = s.qvy + (s.vy - s.qvy) * a; D.v.z = s.qvz + (s.vz - s.qvz) * a; D.yaw = s.qyaw + (s.yaw - s.qyaw) * a; D.pitch = s.qpt + (s.pt - s.qpt) * a; D.roll = s.qrl + (s.rl - s.qrl) * a; }
     D.gimbal = s.qg + (s.gim - s.qg) * a; s.og = D.gimbal; D.mode = NAMA[iMode]; const q = D.putaran; q[0] = s.m0; q[1] = s.m1; q[2] = s.m2; q[3] = s.m3; simpan(D);
     const k = keadaan, ex = rumah.x - D.p.x, ez = rumah.z - D.p.z; k.mode = D.mode; k.kecepatan = Math.hypot(D.v.x, D.v.z); k.naik = D.v.y; k.tinggi = Math.max(0, D.p.y - KAKI - s.lantai); k.tinggiRumah = D.p.y - rumah.y; k.jarak = Math.hypot(ex, ez); k.arahRumah = sudut(Math.atan2(ex, -ez) - D.yaw); k.gimbal = D.gimbal / DR; k.angin = Math.hypot(s.wx, s.wz); k.arahAngin = sudut(Math.atan2(s.wx, -s.wz) - D.yaw);
-    k.darat = darat; k.motor = !darat || s.td <= 1.6; k.tugas = tugas & 1 ? 'naik' : tugas === 2 ? 'turun' : ''; k.pulang = tahap > 0; k.rem = !!(tk[10] || remGp); k.tepi = Math.max(Math.abs(D.p.x), Math.abs(D.p.z)) > batas - 25; k.benturan = s.bentur; k.daun = s.daun; k.putaran = (s.m0 + s.m1 + s.m2 + s.m3) / (4 * PUTAR0); k.status = D.auto ? 'otomatis' : tahap ? tahap === 4 ? 'mendarat' : 'pulang' : darat ? 'mendarat' : k.rem ? 'rem' : k.kecepatan < .4 && Math.abs(k.naik) < .3 ? 'melayang' : 'terbang';
+    k.darat = darat; k.motor = !darat || s.td <= 1.6; k.tugas = tugas & 1 ? 'naik' : tugas === 2 ? 'turun' : ''; k.pulang = tahap > 0; k.rem = !!(tk[10] || remGp || remRc); k.tepi = Math.max(Math.abs(D.p.x), Math.abs(D.p.z)) > batas - 25; k.benturan = s.bentur; k.daun = s.daun; k.putaran = (s.m0 + s.m1 + s.m2 + s.m3) / (4 * PUTAR0); k.status = D.auto ? 'otomatis' : tahap ? tahap === 4 ? 'mendarat' : 'pulang' : darat ? 'mendarat' : k.rem ? 'rem' : k.kecepatan < .4 && Math.abs(k.naik) < .3 ? 'melayang' : 'terbang';
   }
   function ulang(D) { D.v.x = D.v.y = D.v.z = 0; D.pitch = D.roll = 0; rumah.ada = true; rumah.x = D.p.x; rumah.y = D.p.y; rumah.z = D.p.z; rumah.yaw = D.yaw; tahap = tugas = tM = 0; jalan.ada = false; ambil(D); s.yr = s.sisa = s.gx = s.gy = s.gz = s.pulih = s.bentur = s.gu = s.gimr = 0; s.T = G; s.m0 = s.m1 = s.m2 = s.m3 = PUTAR0; s.gim = s.qg = D.gimbal = G0; s.og = G0; kb1.fill(0); kb2.fill(0); sn.fill(0); kosongAntre(); s.lm = MODE[NAMA[modeDipilih]].laju; c.siap = false; simpan(D); }
 
@@ -264,7 +274,7 @@ function buat(opsi) {
     daratkan(D) { D.p.y = tinggi(D.p.x, D.p.z) + KAKI; raba(D.p.x, D.p.y, D.p.z, D.p.y - KAKI); D.p.y = s.lantai + KAKI; ulang(D); darat = true; s.td = 9; s.T = 0; s.m0 = s.m1 = s.m2 = s.m3 = 0; },      // mulai dari tanah, motor mati
     mode(n) { const i = NAMA.indexOf(n); if (i >= 0) modeDipilih = i; return NAMA[modeDipilih]; },
     sasaran(x, y, z, vx, vy, vz, yaw) { jalan.ada = true; jalan.x = x; jalan.y = y; jalan.z = z; jalan.vx = vx; jalan.vy = vy; jalan.vz = vz; jalan.yaw = yaw; },      // terbang otomatis: drone mengejar titik ini dengan fisika yang sama (dipanggil tiap bingkai selama D.auto)
-    rumah(x, z, yaw) { rumah.ada = true; rumah.x = x; rumah.z = z; rumah.y = tinggi(x, z); if (yaw !== undefined) rumah.yaw = yaw; }, batal: batalPulang,
+    rumah(x, z, yaw) { rumah.ada = true; rumah.x = x; rumah.z = z; rumah.y = tinggi(x, z); if (yaw !== undefined) rumah.yaw = yaw; }, batal: batalPulang, remote(r) { remote = r; },
     aktif(ya) { aktif = !!ya; if (!aktif) netral(); }, angin(v) { angin = Math.max(0, angka(v)); }, buang() { for (const f of bersih) f(); bersih.length = 0; netral(); } };
 }
 // Kisi pencari dari larik tetap: isi[mulai[k] .. mulai[k+1]] = nomor benda yang menyentuh sel k. kotak(i, o) mengisi o = [x0, x1, z0, z1]

@@ -244,10 +244,16 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
       perbaruan.push(['hud', () => { const k = K.keadaan, x = k.tugas ? k.tugas === 'naik' ? 'Lepas landas' : 'Mendarat' : k.darat ? 'Siap terbang' : KET[k.status] || NAMA[k.mode] || k.mode, y = k.angin.toFixed(1).replace('.', ','); if (x !== ta) a.textContent = ta = x; if (time - tulis > .5 || time < tulis) { tulis = time; if (y !== tw) w.textContent = tw = y; } }]); let tulis = -1;
       document.querySelector('#menu .ctl').innerHTML = '<b>Papan tik siap.</b> W S naik turun, A D putar, panah maju mundur dan geser. 1 2 3 = mode C N S (halus, normal, sport), Shift sport sementara, Spasi rem, Q E arah kamera, C ganti pandangan (belakang drone, kamera drone, pemain), V dekatkan layar HP, T lepas landas atau mendarat, F ambil foto, H pulang, R ulang, Esc jeda, M suara. Roda tetikus juga menggerakkan kamera. Gamepad juga bisa dipakai.';
     } else document.querySelector('#menu .ctl').innerHTML = '<b>Papan tik siap.</b> Kiri W A S D, kanan tombol panah. Gamepad juga bisa dipakai.';
+    pasangRemote();
     for (const m of mainScene.meshes) if (m.subMeshes && m.getTotalVertices() > 0) for (const s of m.subMeshes) try { s.setBoundingInfo(m.getBoundingInfo()); } catch (e) { catat('batas ' + m.name, e); }      // modul yang memangkas indexCount (LOD) kehilangan batas submesh, lalu pengurutan benda tembus pandang galat
     pasangPilihanMutu(); pasangPemain(); pasangMisi();
     engine.runRenderLoop(sekali);
   };
+  // remote DJI asli lewat jembatan USB (remote.js)
+  function pasangRemote() {
+    if (!K || !window.Remote) return; const p = document.createElement('p'); p.id = 'remote'; p.setAttribute('role', 'status'); p.hidden = true; document.querySelector('#menu .ctl').append(p);
+    K.remote(API.modul.remote = Remote.pasang(ada => { p.hidden = false; p.textContent = ada ? 'Remote DJI tersambung. Stik kiri naik turun dan putar, stik kanan maju mundur dan geser.' : 'Remote DJI terputus. Periksa kabel dan nyalakan remotenya.'; if (ada) sentuh(false); if (!D.menu) Ms?.pesan?.(ada ? 'Remote DJI tersambung' : 'Remote DJI terputus'); }));
+  }
   // permainan: alas, baterai, foto, gerbang
   function pasangMisi() {
     if (!K || !window.Misi) return; try { Ms = API.modul.misi = Misi.pasang({ D, K, scene: mainScene, cam, engine, tinggi: T ? T.tinggi : groundAt, kelas: T && T.kelas, penghalang, jadwal: API.modul.jadwal, jalur: deret, paket: API.paket, Pm, tanaman: Tn, sunDir: API.udara.sunDir, catat }); } catch (e) { catat('misi', e); return; }
