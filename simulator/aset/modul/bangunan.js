@@ -470,7 +470,7 @@ a*=1.+.34*(G.r-.5)+.22*(G.g-.5)+.36*(D.b-.5);a=mix(a,a*(h2>.45?vec3(.66,.67,.69)
   // Foto bahan asli (bahan.js, CC0) dalam jarak kira-kira 100 m: hanya nisbah terang dan warna, jadi warna rumah tetap dari sini. Tanpa bahan.js semuanya tetap jalan
   const FOTO = () => window.Bahan ? `precision highp sampler2DArray;uniform sampler2DArray bahanT;\n${Bahan.GLSL}` : '', LB = n => Bahan.L[n].toFixed(1);
   const PASANGFOTO = () => window.Bahan ? `if(px<.09&&!buka&&!mobil&&!bawah&&!barang&&vK>.009){float k=smoothstep(.09,.03,px),lp=${LB('plester')},kt=1.;vec2 s=vec2(.42);
- if(seng){lp=${LB('seng')};s=vec2(.2217,.21);kt=.8;}else if(genteng){lp=${LB('beton')};s=vec2(.62);kt=.75;}else if(tol){lp=${LB('aspal')};s=vec2(.4);}else if(lantai){lp=${LB('beton')};s=vec2(.31);}else if(beton){lp=${LB('beton')};s=vec2(.36);}else if(silo){kt=.5;}else if(mT==3||mT==1)lp=${LB('beton')};else if(mT==2||mT==4)kt=.35;
+ if(seng){lp=${LB('seng')};s=vec2(.2217,.21);kt=.8;}else if(genteng){lp=${LB('beton')};s=vec2(.62);kt=.75;}else if(tol){lp=${LB('aspal')};s=vec2(.4);}else if(lantai){lp=${LB('beton')};s=vec2(.31);}else if(beton){bool pondasi=vK<.0373;lp=pondasi?${LB('plester')}:${LB('beton')};s=vec2(pondasi?.5:.36);if(pondasi)kt=.8;}else if(silo){kt=.5;}else if(mT==3||mT==1)lp=${LB('beton')};else if(mT==2||mT==4)kt=.35;
  vec2 q=M*s+h0*vec2(3.7,1.9),gx=dFdx(M)*s,gy=dFdy(M)*s;vec4 F=textureGrad(bahanT,vec3(q,lp),gx,gy),R=textureGrad(bahanT,vec3(q,lp+1.),gx,gy);
  a*=mix(vec3(1.),bhWarna(F)*(.35+.65*R.a)*1.06,k*kt);vec2 m=bhMiring(R);n=normalize(n-(T*m.x+B*m.y)*k*(seng?.35:.8));}\n` : '';
   const FS = () => `precision highp float;uniform sampler2D atlasT,kotorT;${FOTO()}${VAR}
