@@ -11,7 +11,7 @@ W S naik turun, A D putar, panah maju mundur dan geser, 1 2 3 mode C/N/S (halus,
 Tanpa papan tik (HP, tablet) joystick layar muncul sendiri, dan hilang begitu ada tombol atau gamepad dipakai.
 
 ## Isi
-- `kendali.js`: fisika dan masukan, angkanya disetel dari catatan laju Mavic Mini asli.
+- `kendali.js`: fisika dan masukan, angkanya disetel dari catatan laju Mavic Mini asli dan dari rekaman jempol di remote. Dari stik ke drone ada jeda 0,1 detik seperti aslinya: drone miring dulu, baru melaju.
 - `misi.js`: permainan (alas lepas landas, baterai, daftar foto, lomba gerbang, tombol layar).
 - `pemain.js`: sudut pandang pemain di tanah, remote dengan layar gambar langsung dari kamera drone.
 - `suara.js`: suara baling-baling dan kereta, dibuat dari hasil ukur rekaman.
