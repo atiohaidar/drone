@@ -6,7 +6,7 @@ window.Suasana = (() => {
   const D = {
     siang: { judul: 'Siang cerah', arah: n3([.622, .750, -.225]), matahari: [1.02, .93, .81], langit: [.37, .43, .51], pantul: [.21, .20, .165], kabut: [.76, .82, .875], haze: .00050, fogD: .00022, fogK: .022 },
     sore: { judul: 'Sore keemasan', arah: n3([-.905, .285, -.325]), matahari: [2.02, 1.55, 1.08], langit: [.43, .48, .58], pantul: [.29, .27, .24], kabut: [.86, .80, .74], haze: .00070, fogD: .00030, fogK: .022 },
-    asli: { judul: 'Berkabut, seperti rekaman', arah: n3([.622, .750, -.225]), matahari: [.880, .787, .707], langit: [.34, .41, .47], pantul: [.135, .122, .105], kabut: [.78, .81, .84], haze: .00085, fogD: .0001, fogK: .03 }
+    asli: { judul: 'Berkabut, seperti rekaman', arah: n3([.622, .750, -.225]), matahari: [.880, .787, .707], langit: [.34, .41, .47], pantul: [.135, .122, .105], kabut: [.78, .81, .84], haze: .00105, fogD: .0001, fogK: .03 }
   };
   let n = null; try { n = new URLSearchParams(location.search).get('suasana') || localStorage.getItem('drone-suasana'); } catch (e) { }
   if (!D[n]) n = 'siang';

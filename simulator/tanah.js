@@ -16,7 +16,7 @@ const GLSL_SERAGAM = `uniform vec3 eye,sunDir,kabut;uniform float haze,fogD,fogK
 //   tengah dan puncak langit: [membelakangi, ke arah matahari]. cahaya = lingkar di sekitar matahari. awan: sisi terang, sisi teduh, dan alas.
 const RUPA = {
   siang: { kaki: [[.755, .82, .875], [.87, .895, .915]], tipis: [[.52, .625, .745], [.66, .725, .79]], tengah: [[.52, .68, .83], [.62, .745, .865]], puncak: [[.23, .40, .62], [.30, .47, .68]], naik: [.15, .05, .72], cahaya: [1, .985, .94], lingkar: [.30, .5], awan: [[1, .99, .965], [.665, .725, .81], [.50, .565, .665]], bukit: [.17, .25, .16], dataran: [.36, .42, .24] },
-  sore: { kaki: [[.74, .715, .715], [.985, .83, .64]], tipis: [[.52, .55, .62], [.80, .68, .54]], tengah: [[.58, .645, .735], [.90, .775, .63]], puncak: [[.25, .375, .56], [.38, .48, .62]], naik: [.20, .10, .70], cahaya: [1, .93, .76], lingkar: [.26, .58], awan: [[1, .89, .74], [.60, .575, .615], [.43, .44, .51]], bukit: [.21, .19, .19], dataran: [.40, .36, .22] }
+  sore: { kaki: [[.74, .715, .715], [.95, .84, .71]], tipis: [[.52, .55, .62], [.80, .68, .54]], tengah: [[.58, .645, .735], [.90, .775, .63]], puncak: [[.25, .375, .56], [.38, .48, .62]], naik: [.20, .10, .70], cahaya: [1, .93, .76], lingkar: [.26, .58], awan: [[1, .89, .74], [.60, .575, .615], [.43, .44, .51]], bukit: [.21, .19, .19], dataran: [.40, .36, .22] }
 }, NAMA = window.Suasana ? Suasana.nama : 'asli', RP = RUPA[NAMA] || null;
 const vg = a => 'vec3(' + a.map(v => v.toFixed(4)).join(',') + ')', arahWarna = (nama, [a, b]) => `vec3 ${nama}(float a){return mix(${vg(a)},${vg(b)},smoothstep(-1.,1.,a)*(.35+.65*smoothstep(-.4,1.,a)));}\n`;
 const GLSL_UDARA = (RP ? `
@@ -69,10 +69,10 @@ vec3 dataran(vec2 P,vec2 w,float d,float up,float x){float l=log2(max(d*x*(1.+.3
 void lapis(inout vec4 o,vec3 v,float az,float te,float x,float D,float tinggi,int k,float t,float a){float y=eye.y-awan.w+te*D;if(o.a>.995||y<=0.||y>tinggi)return;float u=az+dot(eye.xz,vec2(-v.z,v.x))/D;
  vec4 B=textureLod(bukitT,vec2(u/6.2831853+.5,.5),log2(max(x*652.,1.)));float h=(k==0?B.r:k==1?B.g:B.a)*tinggi,w=D*x*.8;if(y>h+w)return;
  vec4 n=textureLod(awanT,vec2(u*D*.00055,y*.0021-h*.0009),max(log2(D*x*.45),0.));float lk=dot(normalize(vec2(-v.z,v.x)),sunDir.xz),g=.72+.55*(n.g-.35)+.35*(n.b-.5)+lk*(n.r-.5)*.9;
- vec3 b=${vg(RP ? RP.bukit : [.27, .31, .25])}*g*(1.+${RP ? '.35' : '.1'}*lk);t+=(.42+.45*n.r)*exp(-y*.021);vec3 f=mix(udWarna(a,t),${RP ? 'udTipis(a)' : 'kabut*.93'},.62*smoothstep(0.,60.+D*.05,y));o+=vec4(mix(f,b,exp(-t*vec3(.88,1.,1.16))),1.)*smoothstep(-w,w,h-y)*(te<0.?smoothstep(0.,2.*w,y):1.)*(1.-o.a);}
-vec4 latarDi(vec3 v,float x){float hl=length(v.xz),te=v.y/max(hl,.001);vec4 o=vec4(0.);if(te<.15){float a=udHadap(v),az=atan(v.x,-v.z),k=min(1.,sqrt(haze/.00055)),up=max(eye.y-awan.w,1.);vec3 w=v/max(hl,.001),j=vec3(.62,.62,.86)+vec3(.75,.75,.4)*textureLod(bukitT,vec2(az/6.2831853+.3,.5),6.).gbr;
+ vec3 b=${vg(RP ? RP.bukit : [.27, .31, .25])}*g*(1.+${RP ? '.35' : '.1'}*lk);t+=(.10+.16*n.r)*exp(-y*.012);vec3 f=mix(udWarna(a,t),${RP ? 'udTipis(a)' : 'udWarna(a,t)*.985'},.62*smoothstep(0.,60.+D*.05,y));o+=vec4(mix(f,b,exp(-t*vec3(.88,1.,1.16))),1.)*smoothstep(-w,w,h-y)*(te<0.?smoothstep(0.,2.*w,y):1.)*(1.-o.a);}
+vec4 latarDi(vec3 v,float x){float hl=length(v.xz),te=v.y/max(hl,.001);vec4 o=vec4(0.);if(te<.15){float a=udHadap(v),az=atan(v.x,-v.z),k=${RP ? 'min(1.,sqrt(haze/.00055))' : '2.3'},up=max(eye.y-awan.w,1.);vec3 w=v/max(hl,.001),j=vec3(.62,.62,.86)+vec3(.75,.75,.4)*textureLod(bukitT,vec2(az/6.2831853+.3,.5),6.).gbr;
  lapis(o,w,az,te,x,2400.*j.z,165.,2,.8*k,a);lapis(o,w,az,te,x,5200.*j.y,480.,1,1.35*k,a);lapis(o,w,az,te,x,11000.*j.x,1500.,0,2.05*k,a);
- if(te<0.&&o.a<.995){float d=up/max(-te,2e-4);vec2 P=eye.xz+w.xz*d;float t=d*haze*.8+.2+(.45+.16*sin(P.x*.0021+1.7*sin(P.y*.0013)))*smoothstep(1300.,3200.,d);vec3 g=dataran(P,w.xz,d,up,x);
+ if(te<0.&&o.a<.995){float d=up/max(-te,2e-4);vec2 P=eye.xz+w.xz*d;float t=min(d,2200.)*haze*.68+.08+.08*sin(P.x*.0021+1.7*sin(P.y*.0013))*smoothstep(1300.,3200.,d);vec3 g=dataran(P,w.xz,d,up,x);
   o+=vec4(mix(udWarna(a,t),g,exp(-t*vec3(.88,1.,1.16))),1.)*(1.-o.a);}}return o;}
 vec3 latar(vec3 v,float x){vec4 o=latarDi(v,x);return o.a>.995?o.rgb:o.rgb+langit(v)*(1.-o.a);}
 `;
@@ -99,7 +99,7 @@ const cahayaGL = () => window.Cahaya && Cahaya.GLSL_INTI ? 'float tnLb;\n' + tan
 // Yang tidak bergantung pada arah pandang (foto, petak sawah, pematang, halaman, bercak rumput) digabung sekali saat pasang ke satu tekstur 23 cm per titik (PANGGANG), jadi tanah yang jauh cukup satu ambil tekstur, bukan enam.
 //   tanahT: RGB warna jadi; A: 0 bukan sawah, .3 sawah kering, sampai .8 makin tergenang, 1 air
 // Tanah dekat (sampai tn.x) dan titik yang lebih kecil dari 40 cm memakai jalur lengkap: rincian halus ditambahkan di atas tekstur itu. Di luar peta (TEPI) jalurnya lain lagi: hanya dataran()
-const PEMATANG = `vec3 pematang(vec3 s,float q,vec4 D,vec4 E){return mix(vec3(.47,.44,.26),vec3(.29,.385,.125),q)*(.45+dot(s,vec3(.4,.45,.15))*1.6)*(1.+D.r*.75+D.b*.25+E.r*.8+E.b*.4);}
+const PEMATANG = `vec3 pematang(vec3 s,float q,vec4 D,vec4 E){return mix(vec3(.56,.52,.33),vec3(.37,.45,.175),q)*(.45+dot(s,vec3(.4,.45,.15))*1.6)*(1.+D.r*.75+D.b*.25+E.r*.8+E.b*.4);}
 vec3 kakiPematang(vec3 s,vec4 D,float b){return mix(s*vec3(.66,.63,.57),vec3(.235,.195,.135)*(1.+D.b*.5+D.g*.25),b);}
 float ragamSawah(vec4 A,vec4 L,float sm,float pem){return 1.+(L.a-.5)*(A.x+A.y)*.14+sm*(1.-pem)*((L.r-.5)*.50*A.y+(L.b-.5)*.26*(A.x+A.y)+(L.g-.5)*.16*A.x);}\n`;
 // Lahan kering, padang, dan pinggir rel dilukis di sini: foto peta hanya menentukan warna rata-rata per 7 m dan hijau atau keringnya; isinya (rumpun bersisi terang dan berbayang, tanah terbuka, jalan setapak, serasah, tanah basah) dari rumus.
@@ -136,7 +136,7 @@ ${PEMATANG}${LAHAN}void main(){vec2 uv=vUV,P=(uv-.5)*${UK}.;vec4 L=textureLod(bu
  float warni=smoothstep(.04,.11,max(c.r,c.g)-c.b);c*=1.-.3*smoothstep(.48,.75,c.g)*a.w*warni;
  vec3 f4=textureLod(fotoT,uv,4.).rgb;vec3 f6=mix(f4,textureLod(fotoT,uv,5.).rgb,.35);float w4=smoothstep(.04,.11,max(f4.r,f4.g)-f4.b),jt=(K.r+a.w*(1.-w4))*smoothstep(.02,.055,f6.r-f6.b),kv=min(a.y+a.w*w4+jt,1.)*(1.-smoothstep(.0,.5,K.g));if(kv>.01)c=lahan(c,uv,P,kv*.94,jt);
  if(sw>.01){vec3 s=W.rgb;vec4 E=W.a<.2?(textureLod(butirT,P/11.,4.)-.5)*2.:vec4(0.);float J=W.a*4.+E.a*.16;pem=1.-smoothstep(.27,.58,J);
-  s=mix(s,kakiPematang(s,D,0.),(1.-smoothstep(.56,1.03,J))*.6);s=mix(s,pematang(s,smoothstep(-.35,.5,bercak*.8+E.a),D,E),pem*.55);c=mix(c,s,sm);A.xy*=1.-pem;}
+  s=mix(s,kakiPematang(s,D,0.),(1.-smoothstep(.56,1.03,J))*.3);s=mix(s,pematang(s,smoothstep(-.35,.5,bercak*.8+E.a),D,E),pem*.55);c=mix(c,s,sm);A.xy*=1.-pem;}
  c*=ragamSawah(A,L,sm,pem);float genang=A.x*smoothstep(-.06,.26,A.x-.42+(L.a-.5)*.9);
  gl_FragColor=vec4(c,max(A.w*step(.01,A.w),sm*.3+.5*min(genang,1.)*step(.01,sm)));}`;
 const siapkanPanggang = engine => { const W = new B.EffectWrapper({ engine, name: 'tanahPanggang', useShaderStore: false, fragmentShader: PANGGANG, uniformNames: ['scale', 'halaman', 'surya'], samplerNames: ['fotoT', 'kelasA', 'kelasB', 'butirT', 'warnaT', 'halamanT'] }), siap = new Promise((ok, no) => { W.effect.onErrorObservable.add(() => no(Error('tanah panggang: ' + W.effect.getCompilationError()))); W.effect.executeWhenCompiled(() => ok(W)); }); siap.catch(() => { }); return siap; };
@@ -149,7 +149,7 @@ function panggang(engine, scene, W, tekstur, halaman, surya) {
 const FOTO_TANAH_DEKAT = () => { if (!window.Bahan) return ''; const ambil = (n, k, w) => `{vec2 e=q*${k};vec4 a=textureGrad(bahanT,vec3(e,${Bahan.L[n]}.),x*${k},y*${k}),r=textureGrad(bahanT,vec3(e,${Bahan.L[n] + 1}.),x*${k},y*${k});f+=${w}*bhWarna(a)*(.45+.6*r.a);m+=${w}*bhMiring(r);}`;
   return `if(lb>.012&&lb<.42){float km=smoothstep(.012,.05,lb)*(1.-smoothstep(.22,.42,lb))*(1.-min(1.,air+genang*.8))*(1.-.35*sm*(1.-pem))*(1.-A0)*(1.-min(1.,cu*2.));if(km>.01){                       // jarak menengah: foto yang sama diperbesar 4 kali menjadi gumpal rumput 0,3 sampai 2 m
   vec2 q=vec2(Q.x*.083+Q.y*.055,Q.y*.083-Q.x*.055),x=vec2(qx.x*.083+qx.y*.055,qx.y*.083-qx.x*.055),y=vec2(qy.x*.083+qy.y*.055,qy.y*.083-qy.x*.055);vec4 a=textureGrad(bahanT,vec3(q,${Bahan.L.rumput}.),x*.7,y*.7);c*=mix(vec3(1.),mix(vec3(1.),mix(vec3(dot(bhWarna(a),vec3(.3,.6,.1))),bhWarna(a),.6*smoothstep(-.03,.06,c.g-c.r)),.75)*(1.+.9*(a.a-.43)),km);}}\n if(lb<.075){float kf=smoothstep(.075,.03,lb)*(1.-min(1.,air+genang))*(1.-.45*sm*(1.-pem));if(kf>.01){vec2 q=vec2(Q.x*.36-Q.y*.21,Q.x*.21+Q.y*.36),x=vec2(qx.x*.36-qx.y*.21,qx.x*.21+qx.y*.36),y=vec2(qy.x*.36-qy.y*.21,qy.x*.21+qy.y*.36),m=vec2(0.);float hj=smoothstep(-.05,.06,c.g-c.r);vec3 f=vec3(0.);
-  if(hj<.98)${ambil('jerami', '1.', '(1.-hj)')}if(hj>.02)${ambil('rumput', '1.23', 'hj')}m=vec2(m.x*.864+m.y*.504,m.y*.864-m.x*.504);c*=mix(vec3(1.),f*clamp(1.-.75*dot(m,sunDir.xz)/max(sunDir.y,.35),.45,1.6),kf);}}\n `; };
+  if(hj<.98)${ambil('jerami', '1.', '(1.-hj)')}if(hj>.02)${ambil('rumput', '1.23', 'hj')}m=vec2(m.x*.864+m.y*.504,m.y*.864-m.x*.504);c*=mix(vec3(1.),f*clamp(1.-.45*dot(m,sunDir.xz)/max(sunDir.y,.35),.70,1.30),kf*.6);}}\n `; };
 const frag = () => `precision highp float;varying vec3 vP;${window.Bahan ? '\nprecision highp sampler2DArray;uniform sampler2DArray bahanT;' + Bahan.GLSL : ''}
 uniform sampler2D tanahT,kelasA,kelasB,normalT,butirT,riakT,padiT,warnaT,halamanT;uniform vec4 tn,baris,luar,halaman;uniform vec3 padi;
 ${GLSL_SERAGAM}${GLSL_UDARA}${GLSL_AWAN}${GLSL_LATAR}${GLSL_BARIS}${PEMATANG}${cahayaGL()}void main(){
@@ -213,7 +213,7 @@ ${GLSL_SERAGAM}${GLSL_UDARA}${GLSL_AWAN}${GLSL_LATAR}${GLSL_BARIS}${PEMATANG}${c
  ${FOTO_TANAH_DEKAT()}c=tnSinar(max(c,0.)*tn.z*(1.-.14*max(udHadap(v),0.)),vP,d,sm*sm*smoothstep(70.,140.,d),tm);                       // melawan matahari yang terlihat sisi teduhnya
  // pantulan langit di air, hanya di sela rumpun: makin miring dan makin ke arah matahari makin kuat, pada sudut sangat miring tertutup batang padi. Warna foto digelapkan dulu supaya rata-ratanya kembali ke foto
  // Dihitung di ruang kuadrat (mendekati cahaya sebenarnya), jadi pantulan 4 % pun terlihat di atas lumpur gelap. Selaput air pecah oleh gundukan lumpur: genang = bagian yang benar-benar berair
- if(genang+air>.03){float s=max(-v.y,.02),f=clamp(-dot(v,n),.02,1.),q=1.-f,F=q*q,g=air+genang*exp(-.17*sqrt(1.-s*s)/s)*buka;F=(.025+.975*F*F*q)*g;c*=1.-.12*genang*min(buka,1.);
+ if(genang+air>.03){float s=max(-v.y,.02),f=clamp(-dot(v,n),.02,1.),q=1.-f,F=q*q,g=air+genang*exp(-.17*sqrt(1.-s*s)/s)*buka;F=(.02+.45*F*F*q)*g;c*=1.-.12*genang*min(buka,1.);
   if(F>.004){vec3 r=reflect(v,n);r.y=abs(r.y);float h=max(udHadap(r),0.),k=max(dot(r,sunDir),0.);k*=k;k*=k;k*=k;k*=k;k*=k;k*=k;
   vec3 R=awanPantul(langit(r),r)*mix(vec3(.62,.66,.58),vec3(1.),smoothstep(.0,.07+.3*becek,r.y));
 #ifdef CAHAYA
@@ -338,23 +338,23 @@ function* lukisSawah(kelas, petak, H, sun, NW) {
   const foto = yield, HJ = new Float64Array(P.length); for (let i = 0, j = 0; i < n2; i++, j += 4) if (asal[i]) HJ[asal[i]] += foto[j + 1] - Math.max(foto[j], foto[j + 2]);
   for (let id = 1; id < P.length; id++) { const p = P[id], b = p[4]; let t = p[7], hj = HJ[id];
     t /= b * 255; hj /= b * 255; const u = ac(id, 1), r = ac(id, 2), g = ac(id, 3), rapat = hj > .13 && t > .3, bs = rapat ? 0 : t < .32 ? .65 + .35 * u : u < .16 ? .55 + 2.5 * u : u < .5 ? .28 : .05, T = 1 + (r - .5) * .26, w2 = ac(id, 5);
-    let c = rapat ? [.275 + .06 * w2, .385 + .02 * g, .135 + .03 * g] : [.37 + .05 * g, .45 - .01 * g, .165 + .05 * g]; if (!rapat && g < .3) c = [.31, .43, .14]; else if (!rapat && w2 > .84) c = [.45, .44, .19]; else if (!rapat && w2 < .10) c = [.40, .36, .22]; const air = r < .5 ? [.475, .44, .30] : [.45, .46, .29]; c = c.map((v, k) => (v + (air[k] - v) * Math.min(1, bs * 1.15)) * T);
+    let c = rapat ? [.275 + .06 * w2, .385 + .02 * g, .135 + .03 * g] : [.37 + .05 * g, .45 - .01 * g, .165 + .05 * g]; if (!rapat && g < .3) c = [.31, .43, .14]; else if (!rapat && w2 > .84) c = [.45, .44, .19]; else if (!rapat && w2 < .10) c = [.42, .41, .23]; const air = r < .5 ? [.465, .45, .275] : [.44, .47, .27]; c = c.map((v, k) => { v += (air[k] - v) * Math.min(1, bs * 1.15); if (!rapat) v += ([.39, .445, .20][k] - v) * .5; return v * 1.07 * (1 + (T - 1) * .6); });
     p[0] = c[0]; p[1] = c[1]; p[2] = c[2]; p[3] = bs; }
   for (let i = 0; i < n2; i++) if (ik[i]) { const p = P[pA[i]]; basah[i] = p[3] > .1 ? Math.max(.04, Math.min(1, p[3] - hl(.05, .75, d1[i] + d2[i] * .3) * .4 + hl(.05, .75, -d1[i] - d2[i] * .3) * .25)) : p[3]; }                 // air tidak rata: ada bagian yang kering dan yang tergenang
-  const KUN = [.41, .415, .20], LUM = [.315, .295, .215], GER = [.30, .41, .13, .42, .42, .18], PMA = [.29, .37, .125], PMB = [.16, .055, .105];
+  const KUN = [.41, .415, .20], LUM = [.36, .35, .235], GER = [.30, .41, .13, .42, .42, .18], PMA = [.43, .45, .24], PMB = [.16, .09, .13];
   const o = sy * NW + sx, lo = Math.hypot(sx, sy) * 2 * UK / NW || 1;
   for (let y = 0, j = 0, q = 0; y < NW; y++) { const v = Math.max(0, Math.min(N - 1.001, (y + .5) * sk - .5)), y0 = v | 0, fy = v - y0; for (let x = 0; x < NW; x++, j += 4, q++) {
     const lb = LB[q]; if (!lb) { D[j] = 100; D[j + 1] = 108; D[j + 2] = 55; D[j + 3] = 255; continue; }
     const u = Math.max(0, Math.min(N - 1.001, (x + .5) * sk - .5)), x0 = u | 0, fx = u - x0, i = y0 * N + x0, a = (1 - fx) * (1 - fy), b = fx * (1 - fy), c = (1 - fx) * fy, d = fx * fy, f = A => A[i] * a + A[i + 1] * b + A[i + N] * c + A[i + N + 1] * d, W = P[lb], e = f(d1), h = f(d2), naik = f(H) - W[5];
     let jr = JT[q]; if (naik > .3 && jr < 3) jr = Math.min(jr, Math.max(0, LEBAR + (.36 - naik) * 1.6));                                                             // tebing teras ikut berumput sampai kakinya
-    const mt = q > NW && q < NW * NW - NW ? Math.max(-1, Math.min(1, (JT[q + o] - JT[q - o]) / lo)) : 0, p = hl(LEBAR + .2, LEBAR - .16, jr + h * .05), kaki = Math.max(0, 1 - Math.abs(jr - LEBAR - .2) / .28), l = 1 + f(L) + p * mt * (mt > 0 ? .16 : .3) + kaki * Math.min(0, mt) * .3;   // mt = pematang menghadap matahari atau membelakanginya
+    const mt = q > NW && q < NW * NW - NW ? Math.max(-1, Math.min(1, (JT[q + o] - JT[q - o]) / lo)) : 0, p = hl(LEBAR + .2, LEBAR - .16, jr + h * .05), kaki = Math.max(0, 1 - Math.abs(jr - LEBAR - .2) / .28), l = 1 + f(L) + p * mt * (mt > 0 ? .16 : .2) + kaki * Math.min(0, mt) * .15;   // mt = pematang menghadap matahari atau membelakanginya
     const tb = Math.max(0, Math.min(1, (e * .8 + h * .35 - .18) * 1.6)) * .5, lp = 1 + h * .10 + e * .13, kr = hl(.25, .95, .5 + e * .6 + h * .5);                    // tb = gerombol hijau dalam petak, p = pematang, kaki = lumpur basah, kr = kering
     // ragam petak: larikan tanam, lintasan bajak, bercak tumbuh, tepi lebih subur, bekas roda, dan lumpur basah tipis. Semuanya di gambar ini, jadi tidak ada biaya per bingkai
     const G = RG[lb], X = (x + .5) * UK / NW, Z = (y + .5) * UK / NW, m3 = d3[(y & 511) * 512 + (x & 511)], rx = X * ca + Z * sa + h * .5 + e * .7, rt = Z * ca - X * sa, hijau = W[3] < .06, sb = Math.max(0, 1 - Math.abs(jr - 1.3) / .9);
     let rg = 1 + Math.sin(rx * G[0] + G[5]) * (.045 + .05 * hl(-.4, .5, h)) * G[6] + Math.sin(rx * G[1]) * .035 + m3 * .115 + d2[((y >> 1) + 377 & 1023) * N + ((x >> 1) + 211 & 1023)] * .07 - sb * .06, lm = hl(.12, .6, -e * .9 - m3 * .35 - h * .3) * (hijau ? .22 : .42);
     if (G[3]) { const q = rx - G[2] + Math.sin(rt * .045 + G[5]) * 2.2 + Math.sin(rt * .017) * 3, w = Math.abs(Math.abs(q) - .82); lm = Math.max(lm, hl(.62, .16, w) * hl(-.55, .1, h + m3 * .6) * .55); }
     const kn = hijau ? hl(.12, .6, m3 * .35 + d2[((y >> 2) & 1023) * N + ((x >> 2) & 1023)] * .9) * .34 : 0;                                                     // bagian menguning atau rebah
-    const kk = lp * (1 - .2 * kaki) * rg, tj = Math.max(tb, .5 * hl(.18, .6, -e - h * .3)) * (W[3] > .1 ? .7 : .55), c1 = e > 0 ? 0 : 3;
+    const kk = lp * (1 - .1 * kaki) * rg, tj = Math.max(tb, .5 * hl(.18, .6, -e - h * .3)) * (W[3] > .1 ? .7 : .55), c1 = e > 0 ? 0 : 3;
     for (let k = 0; k < 3; k++) { let s = W[k] * kk; s += (KUN[k] * rg - s) * kn; s += (LUM[k] - s) * lm; const w = s + (GER[c1 + k] - s) * tj, g = PMA[k] + PMB[k] * kr; D[j + k] = Math.max(0, Math.min(255, (w + (g - w) * p) * l * 255)); }
     D[j + 3] = Math.min(255, jr * 63.75); } }
   return { D, basah, wil, nk, arah };
