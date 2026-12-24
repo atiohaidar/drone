@@ -197,14 +197,14 @@ float bebas=1.;for(int i=0;i<4;i++)if(lapang[i].z>0.)bebas*=smoothstep(lapang[i]
 float y=adaPeta>.5?tinggiDi(w):datar;vec3 b=vec3(w.x,y-.015,w.y),v=eye-b;float d=length(v);v/=d;
 float k=1.-smoothstep(th*.6,th,d),h=tinggi[id]*(id==1?mix(.8,1.2,smoothstep(.2,.49,f.r)):1.)*bebas*(sawah?(.78+.42*ac.y)*(1.+.14*bn)*(1.-.22*lem):(.30+1.0*ac.y*ac.w+.25*ac.x)*(1.+.45*bn+.35*lem))*(.55+.45*k);if(k<=0.)return;
 // helai: tegak di pangkal, condong ke luar rumpun, ujungnya merunduk. Helai luar lebih rebah
-vec4 q=fract(ac*vec4(7.3,5.1,9.7,3.3)+(hl+1.)*vec4(.618,.382,.755,.569));float t=position.y,a=hl*2.39996+ac.x*6.2832+q.x,con=(.10+.52*q.y)*(id==0?.8:1.),lk=.25+.75*q.z;if(id>4){con*=.75;lk*=.55;}vec2 ar=vec2(cos(a),sin(a));h*=.72+.5*q.w;
+vec4 q=fract(ac*vec4(7.3,5.1,9.7,3.3)+(hl+1.)*vec4(.618,.382,.755,.569));float t=position.y,a=hl*2.39996+ac.x*6.2832+q.x,con=(.05+.36*q.y*q.y+.06*q.x)*(id==0?.8:1.),lk=.25+.75*q.z;if(id>4){con*=.75;lk*=.55;}vec2 ar=vec2(cos(a),sin(a));h*=.72+.5*q.w;
 vec2 dr=ar*(con*t+lk*.55*t*t*t)+vec2(.8,.6)*(hembus(w*2.2)*.20-.03)*angin*t*t+vec2(sin(time*2.6+q.x*6.3),cos(time*2.1+q.y*6.3))*.05*angin*t*t;
 vec3 p=b+vec3(ar.x*.03+dr.x*h,h*t*(1.-.34*(con+lk*.5)*t*t),ar.y*.03+dr.y*h);
 vec3 hd=normalize(vec3(v.z,0.,-v.x)+vec3(1e-4,0.,0.)),sm=vec3(-ar.y,0.,ar.x);if(dot(sm,hd)<0.)sm=-sm;sm=normalize(mix(sm,hd,.5+.3*jauh));
-float lb=max((id==4?.008:.0105)*(.75+.5*q.z)*mix(1.,1.75,jauh)*(1.+.7*renggang),d*1.15/fokus)*(id==3&&q.y>.5?.7+.9*t:1.);p+=sm*position.x*lb*.5*mix(.4,1.,k);
+float lb=max((id==4?.010:.0145)*(.75+.5*q.z)*mix(1.,1.75,jauh)*(1.+.7*renggang),d*1.15/fokus)*(id==3&&q.y>.5?.7+.9*t:1.);p+=sm*position.x*lb*.5*mix(.4,1.,k);
 float lw=lawan(v),kb=jernih(p);vec3 wr=warnaPadi[id];wr=mix(wr,vec3(dot(wr,vec3(.3,.6,.1)))*vec3(1.20,1.03,.60),clamp(lem*.75+(q.z-.82)*2.,0.,.85));if(id==3)wr=mix(wr,vec3(.36,.42,.20),step(q.y,.5)*.7);
 // pangkal rumpun gelap karena saling menaungi, ujung terang; sisi yang menghadap matahari sedikit lebih terang
-float sn=dot(normalize(vec3(ar.x*.6,1.,ar.y*.6)),sunDir);wr*=mix(.56,1.56,t*(.55+.45*t))*(.86+.24*sn)*(.84+.30*q.w+.10*(f.g-.5));
+float sn=dot(normalize(vec3(ar.x*.6,1.,ar.y*.6)),sunDir);wr*=mix(.42,1.46,t*(.5+.5*t))*(.86+.24*sn)*(.84+.30*q.w+.10*(f.g-.5));
 float ts=caTeduh(b+vec3(0.,.3,0.),vec3(0.,1.,0.));
 // matahari menembus separuh atas bilah: kuning kehijauan, hanya di tempat yang kena matahari
 wr*=1.+ts*t*t*(.35+.65*q.w)*vec3(.26,.25,.0)+(1.-ts)*t*vec3(.40,.40,.28);
