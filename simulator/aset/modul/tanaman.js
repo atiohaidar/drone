@@ -160,7 +160,7 @@ p+=(eye-p)*min(.005+.10/d,.2);gl_Position=vK<=0.?vec4(2.,2.,2.,1.):viewProjectio
   const padiVS = () => `${UMUM}${teduhGL()}${window.Tanah && Tanah.GLSL_BARIS || 'float barisPadi(vec2 P,vec2 t){return dot(P,t);}'}
 attribute vec3 position;
 #include<instancesDeclaration>
-uniform mat4 viewProjection;uniform float jangkau,size,arah,adaPeta,tahap,datar;uniform vec2 geser,sela;uniform highp sampler2D hT;uniform sampler2D petakT;uniform vec4 rumpun[30];uniform float tinggi[6];uniform vec3 warnaPadi[6];varying vec2 vU;varying vec3 vT;varying vec4 vK;
+uniform mat4 viewProjection;uniform float jangkau,size,arah,adaPeta,tahap,datar;uniform vec2 geser,sela;uniform vec3 bersih;uniform highp sampler2D hT;uniform sampler2D petakT;uniform vec4 rumpun[30];uniform float tinggi[6];uniform vec3 warnaPadi[6];varying vec2 vU;varying vec3 vT;varying vec4 vK;
 float hh(ivec2 i,int n){return texelFetch(hT,clamp(i,ivec2(0),ivec2(n-1)),0).r;}
 float tinggiDi(vec2 w){int n=textureSize(hT,0).x;vec2 q=((w+geser)/size+.5)*float(n)-.5,f=fract(q);ivec2 g=ivec2(floor(q));float a=hh(g,n),b=hh(g+1,n);return f.x>f.y?mix(a,hh(g+ivec2(1,0),n),f.x-f.y)+(b-a)*f.y:mix(a,hh(g+ivec2(0,1),n),f.y-f.x)+(b-a)*f.x;}
 void main(){gl_Position=vec4(2.,2.,2.,1.);float ca=cos(arah),sa=sin(arah);mat2 R=mat2(ca,sa,-sa,ca);vec2 ey=eye.xz*R,g=world0.xy+floor(ey/sela)*sela+vec2((position.z-2.)*.2*sela.x,0.);
@@ -171,7 +171,7 @@ float ng=fract(f.g*7.31+.13);vec2 nw=w+f.g*37.;float bn=sin(nw.x*.83+1.9*sin(nw.
 if(sawah){if(bn+(ac.w-.5)*.3>mix(1.35,.5,smoothstep(.35,1.,ng))&&ac.z<.88)return;lem=max(smoothstep(.1,.8,-bn)*smoothstep(.45,.9,ng),smoothstep(.9,.96,ng)*.7);}else lem=smoothstep(-.2,.9,bh+.5*bn+(ac.y-.5)*.6);
 int id=!sawah?5:f.r<.2?0:f.r<.49?1:f.r<.64?2:f.r<.84?3:4;if(!sawah){if(ac.z>f.b*(.55+.45*bn+.25*bh+.2))return;w+=(ac.wx-.5)*vec2(.9,.7);}
 float y=adaPeta>.5?tinggiDi(w):datar;vec3 b=vec3(w.x,y,w.y),v=eye-b;float d=length(v);v/=d;
-float th=jangkau*(.68+.32*ac.w),k=1.-smoothstep(th*.7,th,d),h=tinggi[id]*(id==1?mix(.8,1.2,smoothstep(.2,.49,f.r)):1.)*(sawah?(.8+.4*ac.y)*(1.-.28*lem):(.35+.85*ac.y)*(1.+.45*bn+.35*lem))*(.55+.45*k);if(k<=0.)return;b.y-=h*.1;
+float th=jangkau*(.68+.32*ac.w),k=1.-smoothstep(th*.7,th,d),h=tinggi[id]*(id==1?mix(.8,1.2,smoothstep(.2,.49,f.r)):1.)*(sawah?(.8+.4*ac.y)*(1.-.28*lem):(.35+.85*ac.y)*(1.+.45*bn+.35*lem))*(.55+.45*k);if(k<=0.)return;if(bersih.z>0.){float lp=length(w-bersih.xy)/bersih.z;if(lp<.42)return;h*=mix(.22,1.,smoothstep(.42,1.,lp));}b.y-=h*.1;
 vec4 kk=rumpun[id*5+int(position.z+.5)];float a=(ac.z-.5)*.7;vec3 r=normalize(vec3(v.z,0.,-v.x)+vec3(1e-4,0.,0.));r=normalize(vec3(r.x*cos(a)-r.z*sin(a),0.,r.x*sin(a)+r.z*cos(a)));float aw=(ac.x*.4+.85)*(id<2?.7:1.);
 vec3 p=b+r*position.x*.5*h*aw*kk.z/kk.w;p.y+=position.y*h*mix(1.,.72,v.y);vec2 bl=-v.xz/max(length(v.xz),.05);p.xz+=bl*position.y*h*.8*v.y*v.y+vec2(sin(time*1.7+w.x*.35+w.y*.2),cos(time*1.3+w.y*.4))*.055*angin*position.y*position.y*h;
 vU=kk.xy+vec2(ac.y>.5?position.x*.5+.5:.5-position.x*.5,1.-position.y)*kk.zw;float lw=lawan(v),kb=jernih(p),px=${S}.*kk.w*d/(h*fokus);
@@ -258,7 +258,7 @@ vT=kb*warnaPadi[id]*mix(vec3(1.),sawah?vec3(1.42,1.08,.62):vec3(1.34,1.10,.88),l
     const st = B.ShaderStore ? B.ShaderStore.ShadersStore : B.Effect.ShadersStore, N = NAMA.length, KOTAK = Object.keys(K), NK = KOTAK.length, NO = {}, GER = KOTAK.filter(n => n.startsWith('h_')), BG = N * 3, BK = BG + GER.length; KOTAK.forEach((n, i) => NO[n] = i);
     const src = { inti: [jauhVS(1), intiFS], jauh: [jauhVS(0), jauhFS], kartu: [kartuVS(BK), kartuFS], daun: [daunVS(BK), daunFS], batang: [batangVS(BK), batangFS], bayang: [bayangVS, bayangFS], padi: [padiVS(), padiFS] };
     for (const k in src) { st['tanaman_' + k + 'VertexShader'] = src[k][0]; st['tanaman_' + k + 'FragmentShader'] = src[k][1]; }
-    const U = ['viewProjection', 'eye', 'sunDir', 'kabut', 'haze', 'fogD', 'fogK', 'cahaya', 'terang', 'dekat', 'kumpul', 'fokus', 'time', 'angin', 'lembut', 'jauhBayang', 'tajam', 'jangkau', 'size', 'arah', 'adaPeta', 'tahap', 'datar', 'tinggi', 'geser', 'sela', 'rumpun', 'warnaPadi'];
+    const U = ['bersih', 'viewProjection', 'eye', 'sunDir', 'kabut', 'haze', 'fogD', 'fogK', 'cahaya', 'terang', 'dekat', 'kumpul', 'fokus', 'time', 'angin', 'lembut', 'jauhBayang', 'tajam', 'jangkau', 'size', 'arah', 'adaPeta', 'tahap', 'datar', 'tinggi', 'geser', 'sela', 'rumpun', 'warnaPadi'];
     const halus = gl && gl.getParameter(gl.SAMPLES) > 1, msaa = () => o.lembut && halus && o.mutu >= .3 ? 1 : 0, mats = {}, daftarMat = [];
     // tabel bentuk: tiap baris satu pandangan. 0 letak di atlas, 1 lebar, tinggi, tinggi pusat, kaki; 2 warna, ada inti; 3 pusat inti; 4.. sudut luar + sudut inti
     const bar = BK + NK, tab = new Float32Array(LB * bar * 4), kisi = (b, k, v) => tab.set(v, (b * LB + k) * 4), baris = (b, nm, w, h, y0, warna, kaki = 0) => { const k = K[nm], L = k.luar || [...Array(KS)].flatMap((_, i) => { const a = i / KS * 6.2832, c = Math.cos(a), s = Math.sin(a), q = Math.min(1 / Math.max(Math.abs(c), Math.abs(s)), 1.3); return [.5 + c * q * .5, .5 + s * q * .5]; }), I = k.inti, pu = k.pusat || [.5, .5], ada = I && I.some((v, i) => Math.abs(v - pu[i & 1]) > .02) ? 1 : 0; kisi(b, 0, uv(nm)); kisi(b, 1, [w, h, y0, kaki]); kisi(b, 2, [...warna, ada]); kisi(b, 3, [...pu, 0, 0]); for (let i = 0; i < KS; i++) kisi(b, 4 + i, [L[i * 2], L[i * 2 + 1], ...(ada ? [I[i * 2], I[i * 2 + 1]] : pu)]); };
@@ -273,7 +273,7 @@ vT=kb*warnaPadi[id]*mix(vec3(1.),sawah?vec3(1.42,1.08,.62):vec3(1.34,1.10,.88),l
       m.backFaceCulling = false; if (k !== 'bayang') m.setTexture('atlas', atlas); else { m.alphaMode = 2; m.disableDepthWrite = true; } if (k !== 'bayang' && k !== 'padi') m.setTexture('tabel', tabel);
       m.setFloat('jauhBayang', o.bayang); m.setVector2('dekat', vDekat); m.setFloat('kumpul', o.kumpul);
     }
-    mats.padi.setArray4('rumpun', rumpun); mats.padi.setFloats('tinggi', TINGGI_PADI); mats.padi.setArray3('warnaPadi', WARNA_PADI.flat());
+    mats.padi.setArray4('rumpun', rumpun); mats.padi.setVector3('bersih', new B.Vector3(0, 0, 0)); mats.padi.setFloats('tinggi', TINGGI_PADI); mats.padi.setArray3('warnaPadi', WARNA_PADI.flat());
     const atur = p => { for (const m of daftarMat) for (const n in p) { const v = p[n]; if (v == null || n === 'dekat' || n === 'kumpul' || n === 'habis') continue; if (typeof v === 'number') m.setFloat(n, v); else if (v.length === 2) m.setVector2(n, new B.Vector2(...v)); else m.setVector3(n, Array.isArray(v) ? new B.Vector3(...v) : v); } if (p.sunDir) o.sunDir = Array.isArray(p.sunDir) ? p.sunDir : [p.sunDir.x, p.sunDir.y, p.sunDir.z]; for (const n of ['dekat', 'kumpul', 'habis']) if (p[n] != null) o[n] = p[n]; mutu(o.mutu); };
     let lx = 1e9, ly = 0, lz = 0, lf = 9, lp = 9, nx = 1e9, nz = 1e9, ny = 0;
 
@@ -431,7 +431,7 @@ vT=kb*warnaPadi[id]*mix(vec3(1.),sawah?vec3(1.42,1.08,.62):vec3(1.34,1.10,.88),l
       }
       return Object.assign(hsl, pohon(D, tinggi, opsi.luar == null ? 240 : opsi.luar));
     }
-    const api = { opsi: o, mesh: M, material: mats, pohon, dariPaket, padi, perbarui, atur, mutu, jumlahDekat: 0, jumlahPadi: 0, jumlahPohon: 0, jumlahGerombol: 0, halangan: new Float32Array(0), jumlahHalangan: 0, ikat: C => { for (const k in mats) if (k !== 'bayang') C.ikat(mats[k]); }, _d: 1, _p: 1, sembunyi: (k, v = true) => { mati[k] = v; if (k === 'jauh') api.sembunyi('inti', v); if (M[k]) { const w = wadah[k === 'inti' ? 'jauh' : k]; M[k].setEnabled(!v && !(cahayaNyala && k === 'bayang') && (k === 'padi' || !!(w && w.n > 0))); } }, buang: () => { scene.onBeforeRenderObservable.remove(pulih); for (const k in M) M[k] && M[k].dispose(); for (const k in mats) mats[k].dispose(); tabel.dispose(); } };
+    const api = { lapang: (x, z, r) => mats.padi.setVector3('bersih', new B.Vector3(x, z, r)), opsi: o, mesh: M, material: mats, pohon, dariPaket, padi, perbarui, atur, mutu, jumlahDekat: 0, jumlahPadi: 0, jumlahPohon: 0, jumlahGerombol: 0, halangan: new Float32Array(0), jumlahHalangan: 0, ikat: C => { for (const k in mats) if (k !== 'bayang') C.ikat(mats[k]); }, _d: 1, _p: 1, sembunyi: (k, v = true) => { mati[k] = v; if (k === 'jauh') api.sembunyi('inti', v); if (M[k]) { const w = wadah[k === 'inti' ? 'jauh' : k]; M[k].setEnabled(!v && !(cahayaNyala && k === 'bayang') && (k === 'padi' || !!(w && w.n > 0))); } }, buang: () => { scene.onBeforeRenderObservable.remove(pulih); for (const k in M) M[k] && M[k].dispose(); for (const k in mats) mats[k].dispose(); tabel.dispose(); } };
     atur({ sunDir: o.sunDir || [.408, .809, -.423], kabut: [.78, .81, .84], haze: .00085, fogD: .0001, fogK: .03, tajam: .72, cahaya: .34, terang: .97, time: 0, angin: 1, lembut: 0 }); dulukan();
     return api;
   }

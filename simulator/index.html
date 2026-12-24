@@ -101,7 +101,7 @@ b{font-weight:600}.n{font-variant-numeric:tabular-nums}
 const TEMPAT_BAWAAN = true, tempat = () => /^#tempat/.test(location.hash) || TEMPAT_BAWAAN && !/^#opsi-/.test(location.hash), aktif = tempat();
 addEventListener('hashchange', () => { if (tempat() !== aktif) location.reload(); });
 document.documentElement.classList.toggle('tempat', aktif);
-if (aktif) for (const s of ['cahaya.js', 'lensa.js', 'suara.js', 'aset/modul/kereta.js', 'aset/modul/bangunan.js', 'aset/modul/tanaman.js', 'tanah.js', 'rel.js', 'kendali.js', 'drone.js', 'pemain.js', 'tempat.js']) document.write('<script src="' + s + '"><\/script>');
+if (aktif) for (const s of ['cahaya.js', 'lensa.js', 'suara.js', 'aset/modul/kereta.js', 'aset/modul/bangunan.js', 'aset/modul/tanaman.js', 'tanah.js', 'rel.js', 'kendali.js', 'drone.js', 'pemain.js', 'misi.js', 'tempat.js']) document.write('<script src="' + s + '"><\/script>');
 }</script>
 <script src="main.js"></script>
 </body></html>

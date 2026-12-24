@@ -4,7 +4,7 @@
 window.Tempat = (() => {
   const DASAR = 'aset/peta/', MODUL = 'aset/modul/', LUAS = SIZE, TENGAH = HALF, BATAS = 17, RES_MIN = .7;   // BATAS = waktu bingkai yang masih dianggap lancar (ms)
   const API = { masalah: [], udara: null, paket: null, modul: {}, bagian: {}, siap: null }, kosong = new Float32Array(HN * HN);
-  let T = null, Rl = null, Bg = null, Tn = null, K = null, Dr = null, C = null, Ls = null, Su = null, Pm = null, mainScene = null, siapOk; API.siap = new Promise(ok => siapOk = ok);
+  let T = null, Rl = null, Bg = null, Tn = null, K = null, Dr = null, C = null, Ls = null, Su = null, Pm = null, Ms = null, mainScene = null, siapOk; API.siap = new Promise(ok => siapOk = ok);
   const catat = (nama, e) => { const t = nama + ': ' + (e && e.message || e); if (!API.masalah.includes(t)) { API.masalah.push(t); console.warn('[tempat]', t); } };
   const hitungMs = {}, blok = async (nama, fn) => { const t0 = performance.now(); try { return await fn(); } catch (e) { catat(nama, e); return null; } finally { bagi(nama); hitungMs[nama] = Math.round((hitungMs[nama] || 0) + performance.now() - t0); } };
   let nMesh = 0; const dikenal = new WeakSet(), bagi = nama => { if (!mainScene) return; for (const m of mainScene.meshes) if (!dikenal.has(m)) { dikenal.add(m); (API.bagian[nama] ||= []).push(m); } nMesh = mainScene.meshes.length; };   // mesh baru dicatat sebagai milik modul yang baru saja berjalan
@@ -151,12 +151,12 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
 
   // ---------- terbang dengan kendali.js (kalau tidak ada, fisika lama di main.js dipakai) ----------
   // Nama aksi dari gamepad; tombol papan tik C dan R sudah ditangani main.js, jadi dilewati di sini
-  function aksi(n) { if (window.event && window.event.type === 'keydown') return true; if (n === 'kamera') act('cam'); else if (n === 'ulang') { D.auto = true; reset(); } return true; }
+  function aksi(n) { if (window.event && window.event.type === 'keydown') return true; if (n === 'kamera') act('cam'); else if (n === 'ulang') { if (World.ulangi) World.ulangi(); else { D.auto = true; reset(); } } else if (n === 'foto') Ms && Ms.ambil(); else if (n === 'landas') Ms && Ms.landas(); return true; }
   let bab = 0; const tuju = { x: 0, y: 0, z: 0 }, tuju2 = { x: 0, y: 0, z: 0 }, tuju3 = { x: 0, y: 0, z: 0 }, letak = (s, o) => {     // titik jalur di jarak s, tanpa alokasi
     const n = path.length, d = path.d; s = (s % path.L + path.L) % path.L; if (bab >= n || d[bab] > s) bab = 0; while (bab + 1 < n && d[bab + 1] <= s) bab++; const a = path[bab], b = path[(bab + 1) % n], f = (s - d[bab]) / ((bab + 1 < n ? d[bab + 1] : path.L) - d[bab]); o.x = a.x + (b.x - a.x) * f; o.y = a.y + (b.y - a.y) * f; o.z = a.z + (b.z - a.z) * f; return bab;
   };
   World.terbang = dt => {
-    if (!K || TEST.shot) return false; cekKereta(); if (D.s === 0 && D.t === 0) K.ulang(D); K.tongkat(stick.l[0], -stick.l[1], stick.r[0], -stick.r[1]);
+    if (!K || TEST.shot) return false; cekKereta(); if (World.baru) { World.baru = false; if (World.dariTanah && World.keTanah) World.keTanah(); else K.ulang(D); } K.tongkat(stick.l[0], -stick.l[1], stick.r[0], -stick.r[1]);
     if (D.auto) {                                                    // pesawat mengejar titik yang berjalan di jalur, dengan fisika yang sama seperti terbang tangan. Titik menunggu kalau pesawat tertinggal
       const i = letak(D.s, tuju), v = path.laju[i] * Math.max(0, Math.min(1, 1.6 - Math.hypot(tuju.x - D.p.x, tuju.y - D.p.y, tuju.z - D.p.z) / 5)); letak(D.s + 7, tuju2); const yaw = Math.atan2(tuju2.x - tuju.x, tuju.z - tuju2.z); letak(D.s + v * .6, tuju3); letak(D.s + v * .6 + 1, tuju2);   // arah laju diambil 0,6 detik di depan supaya tidak melebar di tikungan
       const x = tuju2.x - tuju3.x, y = tuju2.y - tuju3.y, z = tuju2.z - tuju3.z, l = v / (Math.hypot(x, y, z) || 1); K.sasaran(tuju.x, tuju.y, tuju.z, x * l, y * l, z * l, yaw); D.s += v * dt;
@@ -241,13 +241,18 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     if (K) {                                                         // tulisan HUD: mode, angin, dan keadaan dari kendali.js. Elemen diganti salinan supaya tidak ikut ditulis hud()
       const a = document.querySelector('#h2 .bar b'), l = document.querySelector('#h2 [data-v=w]'), w = l.cloneNode(); w.removeAttribute('data-v'); l.replaceWith(w); let ta = '', tw = '';
       const NAMA = { tenang: 'Mode C, halus', normal: 'Mode N, normal', cepat: 'Mode S, sport' }, KET = { otomatis: 'Terbang otomatis', pulang: 'Pulang', mendarat: 'Mendarat', rem: 'Rem' };
-      perbaruan.push(['hud', () => { const k = K.keadaan, x = KET[k.status] || NAMA[k.mode] || k.mode, y = k.angin.toFixed(1).replace('.', ','); if (x !== ta) a.textContent = ta = x; if (time - tulis > .5 || time < tulis) { tulis = time; if (y !== tw) w.textContent = tw = y; } }]); let tulis = -1;
-      document.querySelector('#menu .ctl').innerHTML = '<b>Papan tik siap.</b> W S naik turun, A D putar, panah maju mundur dan geser. 1 2 3 = mode C N S (halus, normal, sport), Shift sport sementara, Spasi rem, Q E arah kamera, C ganti pandangan (belakang drone, kamera drone, pemain), V dekatkan layar HP, H pulang, R ulang, M suara. Gamepad juga bisa dipakai.';
+      perbaruan.push(['hud', () => { const k = K.keadaan, x = k.tugas ? k.tugas === 'naik' ? 'Lepas landas' : 'Mendarat' : k.darat ? 'Siap terbang' : KET[k.status] || NAMA[k.mode] || k.mode, y = k.angin.toFixed(1).replace('.', ','); if (x !== ta) a.textContent = ta = x; if (time - tulis > .5 || time < tulis) { tulis = time; if (y !== tw) w.textContent = tw = y; } }]); let tulis = -1;
+      document.querySelector('#menu .ctl').innerHTML = '<b>Papan tik siap.</b> W S naik turun, A D putar, panah maju mundur dan geser. 1 2 3 = mode C N S (halus, normal, sport), Shift sport sementara, Spasi rem, Q E arah kamera, C ganti pandangan (belakang drone, kamera drone, pemain), V dekatkan layar HP, T lepas landas atau mendarat, F ambil foto, H pulang, R ulang, Esc jeda, M suara. Roda tetikus juga menggerakkan kamera. Gamepad juga bisa dipakai.';
     } else document.querySelector('#menu .ctl').innerHTML = '<b>Papan tik siap.</b> Kiri W A S D, kanan tombol panah. Gamepad juga bisa dipakai.';
     for (const m of mainScene.meshes) if (m.subMeshes && m.getTotalVertices() > 0) for (const s of m.subMeshes) try { s.setBoundingInfo(m.getBoundingInfo()); } catch (e) { catat('batas ' + m.name, e); }      // modul yang memangkas indexCount (LOD) kehilangan batas submesh, lalu pengurutan benda tembus pandang galat
-    pasangPilihanMutu(); pasangPemain();
+    pasangPilihanMutu(); pasangPemain(); pasangMisi();
     engine.runRenderLoop(sekali);
   };
+  // permainan: alas, baterai, foto, gerbang
+  function pasangMisi() {
+    if (!K || !window.Misi) return; try { Ms = API.modul.misi = Misi.pasang({ D, K, scene: mainScene, cam, engine, tinggi: T ? T.tinggi : groundAt, kelas: T && T.kelas, penghalang, jadwal: API.modul.jadwal, jalur: deret, paket: API.paket, Pm, tanaman: Tn, sunDir: API.udara.sunDir, catat }); } catch (e) { catat('misi', e); return; }
+    bagi('misi'); World.sebelumBingkai = Ms.sebelum; World.sesudahBingkai = Ms.sesudah; perbaruan.push(['misi', Ms.perbarui]);
+  }
   // sudut pandang pemain dan pilihan mode C N S
   function pasangPemain() {
     if (!K) return; const g = $('kecepatan'), tb = [...g.children]; g.hidden = false; let lalu = ''; g.addEventListener('click', e => { const b = e.target.closest('button'); if (b) K.mode(b.dataset.m); });
@@ -259,7 +264,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     perbaruan.push(['titik', () => { if (!D.pemain) return; const d = Pm.jarak(); BABYLON.Vector3.TransformCoordinatesToRef(D.p, cam.getViewMatrix(), q); const ui = $('ui'), h = ui.clientHeight, f = h / 2 / Math.tan(cam.fov / 2), kecil = !D.menu && !Pm.dekat && q.z < -.5 && f * .25 / d < 9; titik.hidden = !kecil; if (kecil) titik.style.transform = `translate(${(ui.clientWidth / 2 - q.x * f / q.z).toFixed(1)}px,${(h / 2 + q.y * f / q.z).toFixed(1)}px)`; }]);
   }
   const sekali = async () => {
-    if (!$('load').hidden) return; engine.stopRenderLoop(sekali); document.querySelectorAll('#proto [data-o]').forEach(b => b.setAttribute('aria-pressed', 'false')); const bukaMenu = () => { if (/^#tempat-menu/.test(location.hash) && !D.menu) act('menu'); }; bukaMenu(); addEventListener('hashchange', bukaMenu); if (TEST.shot) kunciMutu(1, 1);
+    if (!$('load').hidden) return; engine.stopRenderLoop(sekali); document.querySelectorAll('#proto [data-o]').forEach(b => b.setAttribute('aria-pressed', 'false')); const bukaMenu = () => { if (/^#tempat-menu/.test(location.hash) && !D.menu) act('menu'); }; bukaMenu(); addEventListener('hashchange', bukaMenu); if (Ms && !D.menu && !TEST.shot && !/^#tempat-langsung/.test(location.hash)) act('menu'); if (TEST.shot) kunciMutu(1, 1);
     const belum = () => mainScene.meshes.filter(m => m.isEnabled() && m.isVisible && m.material && !m.material.isReady(m, !!m.hasThinInstances)); for (let i = 0; i < 300 && belum().length; i++) await tidur(100); for (const m of belum()) catat('shader', m.name + ' belum siap'); siapOk(API);   // Tempat.siap selesai saat semua yang tampak sudah bisa digambar
   };
   // satu sumber cahaya dan kabut untuk semua modul, drone, dan gerbang
