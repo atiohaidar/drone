@@ -249,10 +249,12 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     pasangPilihanMutu(); pasangPemain(); pasangMisi();
     engine.runRenderLoop(sekali);
   };
-  // remote DJI asli lewat jembatan USB (remote.js)
+  // remote DJI asli lewat kabel USB (remote.js)
   function pasangRemote() {
-    if (!K || !window.Remote) return; const p = document.createElement('p'); p.id = 'remote'; p.setAttribute('role', 'status'); p.hidden = true; document.querySelector('#menu .ctl').append(p);
-    K.remote(API.modul.remote = Remote.pasang(ada => { p.hidden = false; p.textContent = ada ? 'Remote DJI tersambung. Stik kiri naik turun dan putar, stik kanan maju mundur dan geser.' : 'Remote DJI terputus. Periksa kabel dan nyalakan remotenya.'; if (ada) sentuh(false); if (!D.menu) Ms?.pesan?.(ada ? 'Remote DJI tersambung' : 'Remote DJI terputus'); }));
+    if (!K || !window.Remote) return; const p = document.createElement('p'), b = document.createElement('button'); p.id = 'remote'; p.setAttribute('role', 'status'); p.hidden = true; b.type = 'button'; b.id = 'sambungRemote'; b.textContent = 'Sambungkan remote DJI';
+    b.style.cssText = 'padding:7px 12px;border:1px solid currentColor;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer'; const kabar = t => { p.hidden = false; p.textContent = t; };
+    const R = API.modul.remote = Remote.pasang(ada => { kabar(ada ? 'Remote DJI tersambung. Stik kiri naik turun dan putar, stik kanan maju mundur dan geser.' : 'Remote DJI terputus. Periksa kabel dan nyalakan remotenya.'); b.hidden = ada || !R.pilih; if (ada) sentuh(false); if (!D.menu) Ms?.pesan?.(ada ? 'Remote DJI tersambung' : 'Remote DJI terputus'); }, kabar);
+    K.remote(R); b.hidden = !R.pilih; b.addEventListener('click', () => R.pilih()); document.querySelector('#menu .ctl').append(p, b);
   }
   // permainan: alas, baterai, foto, gerbang
   function pasangMisi() {

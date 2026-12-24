@@ -11,10 +11,14 @@ W S naik turun, A D putar, panah maju mundur dan geser, 1 2 3 mode C/N/S (halus,
 Tanpa papan tik (HP, tablet) joystick layar muncul sendiri, dan hilang begitu ada tombol atau gamepad dipakai.
 
 ## Remote DJI asli
-Sambungkan remote (RC-N1 atau remote Mavic Mini) dengan kabel USB, nyalakan, lalu dari folder utama jalankan `npm run dev` dan buka `http://localhost:5173/simulator/`. Jembatan di `server/` membaca port serialnya. Stik kiri naik turun dan putar, stik kanan maju mundur dan geser, roda = arah kamera, sakelar C N S = mode, tombol foto = ambil foto, tombol rekam (atau Fn) = ganti pandangan, tombol pulang = pulang, tombol jeda = rem. Di situs yang sudah terbit remote tidak dicoba.
+Sambungkan remote (RC-N1 atau remote Mavic Mini) dengan kabel USB dan nyalakan. Di Chrome atau Edge di laptop, buka situsnya, tekan "Sambungkan remote DJI", lalu pilih portnya. Kunjungan berikutnya tersambung sendiri. Tidak perlu server.
+
+Cadangan untuk browser lain: dari folder utama jalankan `npm run dev` dan buka `http://localhost:5173/simulator/`; jembatan di `server/` yang membaca port serialnya. Port hanya bisa dipakai satu program, jadi matikan jembatan sebelum menyambung langsung.
+
+Stik kiri naik turun dan putar, stik kanan maju mundur dan geser, roda = arah kamera, sakelar C N S = mode, tombol foto = ambil foto, tombol rekam (atau Fn) = ganti pandangan, tombol pulang = pulang, tombol jeda = rem.
 
 ## Isi
-- `remote.js`: sambungan ke remote DJI asli.
+- `remote.js`: sambungan ke remote DJI asli, langsung dari browser atau lewat jembatan.
 - `kendali.js`: fisika dan masukan, angkanya disetel dari catatan laju Mavic Mini asli dan dari rekaman jempol di remote. Dari stik ke drone ada jeda 0,1 detik seperti aslinya: drone miring dulu, baru melaju.
 - `misi.js`: permainan (alas lepas landas, baterai, daftar foto, lomba gerbang, tombol layar).
 - `pemain.js`: sudut pandang pemain di tanah, remote dengan layar gambar langsung dari kamera drone.
