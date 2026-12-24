@@ -189,6 +189,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
   World.muat = async scene => {
     mainScene = scene; scene.autoClear = true; scene.clearColor = new BABYLON.Color4(...API.udara.kabut, 1);   // alfa kanvas harus 1: tepi daun tidak menulis alfa dan langit digambar terakhir
     scene.getEngine().onEffectErrorObservable.add(e => catat('shader', String(e.errors).slice(0, 300)));
+    window.Cahaya?.siapkan?.(scene);
     tex.leaf = noiseTex(scene); const J = API.paket, bar = p => { $('lp').style.width = p * 100 + '%'; }, M = API.modul; bar(.3);
     T = M.tanah = await blok('tanah', () => ada('Tanah', 'tanah.js').pasang(scene, { dasar: DASAR, mutu: MU().tanah })) || await blok('tanahDarurat', () => tanahDarurat(scene, J));
     if (T) { T.atur(cahaya()); perbaruan.push(['tanah', (E, t) => T.perbarui(E, t)]); } bar(.55);
@@ -310,12 +311,20 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
   const TANGGA = [[2, 1.25, 1], [2, 1, 1], [1, 1, 1], [1, .92, 1], [.85, .85, 1], [.7, .79, 1], [.55, .74, 1], [.4, .7, .4], [.25, .7, .4], [.25, .62, 0], [0, RES_MIN, 0]];
   let atas = 2; const Q = { tingkat: atas, kunci: false, jumlah: 0, n: 0, lega: 0, sabar: 10, naik: -1e9, lalu: 0, diam: 0, mutu: 1, lensa: 1, rata: 0, gpu: null }; let kueri = null, kuExt, kuTunggu = false, kuHitung = 0; API.lancar = Q;
   function terapkan(m, s, l = m >= .75 ? 1 : m > .2 ? .4 : 0) { if (Ls && Ls.mutu && l !== Q.lensa) try { Ls.mutu(l); } catch (e) { catat('lensa', e); } Q.lensa = l; if (Tn && Tn.mutu && m !== Q.mutu) try { Tn.mutu(m); } catch (e) { catat('tanaman', e); } if (Og && m !== Q.mutu) Og.mutu(m); Q.mutu = m; if (s !== res) { res = s; scaling(); } Q.jumlah = Q.n = 0; Q.diam = performance.now() + 700; }
-  const pindah = k => { Q.tingkat = k; terapkan(...TANGGA[k]); Q.lega = 0; };
+  // Taksiran waktu kartu grafis di anak tangga k, dihitung dari waktu terukur sekarang: seperempat tetap, sisanya sebanding jumlah piksel
+  const biaya = (m, r) => (.25 + .75 * r * r) * (1 + .12 * m), taksir = k => Q.gpu * biaya(...TANGGA[k]) / biaya(Q.mutu, res), INGAT = 'drone-tangga', layarnya = () => (window.Mutu ? Mutu.nama : '') + ' ' + innerWidth + 'x' + innerHeight + 'x' + devicePixelRatio;
+  const pindah = k => { const g = Q.gpu == null ? null : taksir(k); Q.tingkat = k; terapkan(...TANGGA[k]); Q.gpu = g; Q.lega = 0; };
+  // Titik mulai: yang terakhir terbukti lancar di layar dan pilihan yang sama, kalau belum ada dari tes perangkat di layar awal
+  function mulaiDari() {
+    try { const a = JSON.parse(localStorage.getItem(INGAT)); if (a && a.l === layarnya() && a.k >= atas && a.k < TANGGA.length) return a.k; } catch { }
+    const e = window.Mutu && Mutu.nama !== 'ringan' && Mutu.hasil && !Mutu.hasil.cpu && Mutu.perkiraan(Mutu.nama); if (!e) return atas; let k = atas; while (k < TANGGA.length - 3 && e * biaya(...TANGGA[k]) / biaya(...TANGGA[atas]) > 14.5) k++; return k;
+  }
   function jaga() {
     const t = performance.now(), ms = t - Q.lalu; Q.lalu = t; if (Q.kunci || document.hidden || ms > 400 || t < Q.diam) { if (ms > 400) Q.jumlah = Q.n = 0; return; }
     ukurGpu(); Q.jumlah += Math.min(ms, 50); Q.n++; if (Q.jumlah < 2000) return; const a = Q.rata = Q.jumlah / Q.n; Q.jumlah = Q.n = 0;
-    if (a > BATAS + 2.2 || a > BATAS && (Q.gpu == null || Q.gpu > 15)) { if (t - Q.naik < 15000) Q.sabar = Math.min(300, Q.sabar * 2); if (Q.tingkat < TANGGA.length - 1) pindah(Math.min(TANGGA.length - 1, Q.tingkat + (a > 25 ? 2 : 1))); Q.lega = 0; }
-    else if (Q.tingkat > atas && (Q.lega += 2) >= Q.sabar && (Q.gpu == null || Q.gpu < 12.5)) { pindah(Q.tingkat - 1); Q.naik = t; }
+    if (a > BATAS + 2.2 || a > BATAS && (Q.gpu == null || Q.gpu > 15)) { if (t - Q.naik < 15000) Q.sabar = Math.min(300, Q.sabar * 2); if (Q.tingkat < TANGGA.length - 1) { let k = Q.tingkat + 1; if (Q.gpu == null) k += a > 25 ? 1 : 0; else while (k < Q.tingkat + 4 && k < TANGGA.length - 1 && taksir(k) > 14) k++; pindah(Math.min(TANGGA.length - 1, k)); } Q.lega = 0; }
+    else { if ((Q.lega += 2) === 8) try { localStorage.setItem(INGAT, JSON.stringify({ l: layarnya(), k: Q.tingkat })); } catch { }          // delapan detik lancar: jadi titik mulai kunjungan berikutnya
+      if (Q.tingkat > atas && (Q.gpu == null ? Q.lega >= Q.sabar : Q.lega >= Q.sabar * .4 && taksir(Q.tingkat - 1) < 13.6)) { pindah(Q.tingkat - 1); Q.naik = t; } }
   }
   function ukurGpu() {                                               // satu contoh waktu GPU tiap 30 bingkai, tanpa menunggu hasilnya
     const g = engine._gl; if (kuExt === undefined) { kuExt = g.getExtension('EXT_disjoint_timer_query_webgl2'); if (kuExt) { kueri = g.createQuery(); mainScene.onAfterRenderObservable.add(() => { if (kuTunggu === 1) { g.endQuery(kuExt.TIME_ELAPSED_EXT); kuTunggu = 2; } }); } } if (!kuExt) return;
@@ -327,7 +336,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
   let tombolMutu = [];
   API.pilihMutu = n => { if (!window.Mutu) return; if (!Mutu.pilihan[n]) n = 'tinggi'; Mutu.pakai(n); atas = Mutu.p.anak; kunciMutu(); scaling(); for (const b of tombolMutu) b.setAttribute('aria-pressed', b.dataset.mutu === n); Mutu.ingat(n); return n; };
   function pasangPilihanMutu() {
-    if (!window.Mutu) return; pindah(atas = MU().anak); const p = document.createElement('div'), k = document.createElement('div'); p.className = 'suasana mutu'; k.className = 'pilih'; k.setAttribute('role', 'group'); k.setAttribute('aria-label', 'Mutu grafik'); p.append('Grafik', k);
+    if (!window.Mutu) return; atas = MU().anak; pindah(mulaiDari()); const p = document.createElement('div'), k = document.createElement('div'); p.className = 'suasana mutu'; k.className = 'pilih'; k.setAttribute('role', 'group'); k.setAttribute('aria-label', 'Mutu grafik'); p.append('Grafik', k);
     tombolMutu = Object.keys(Mutu.pilihan).map(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = Mutu.pilihan[n].judul; b.dataset.mutu = n; b.setAttribute('aria-pressed', n === Mutu.nama); b.addEventListener('click', () => API.pilihMutu(n)); k.append(b); return b; }); document.querySelector('#menu .ctl').before(p);
   }
 

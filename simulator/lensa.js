@@ -65,6 +65,23 @@ c=warnaAkhir(clamp(c,0.,1.));vec3 h=max(1.-c*6.25,0.);c+=nada.y*h*h;c*=1.-nada.z
 uvec2 g=uvec2(gl_FragCoord.xy);uint z=aduk(g.x+aduk(g.y+aduk(uint(bibit))));float b=float(z&65535u)/65535.+float(z>>16u)/65535.-1.;c+=b*nada.w*(1.-.6*dot(c,LM));
 gl_FragColor=vec4(c,1.);}`;
 
+// Hitungan murni di benang lain (Worker dari Blob), dimulai saat berkas ini dimuat. pakai = fungsi dan angka yang dipakai isi(). Hasilnya diminta lewat ambil(f): langsung kalau sudah ada, kalau belum f dipanggil nanti.
+// Worker ditolak, galat, atau diam 20 detik: dihitung di sini dengan fungsi yang sama, jadi isinya selalu sama
+const latar=(pakai,isi)=>{
+    let h=null,w=null,u='',jam=0;const antre=[],tutup=()=>{clearTimeout(jam);if(w)w.terminate();w=null;if(u)URL.revokeObjectURL(u);u=''},beres=d=>{if(h)return;h=d;tutup();for(const f of antre.splice(0))f(h)},gagal=()=>{tutup();if(antre.length)beres(isi())};
+    try{u=URL.createObjectURL(new Blob([...Object.entries(pakai).map(([n,v])=>`const ${n}=${typeof v==='function'?v:JSON.stringify(v)};\n`),`const h=(${isi})();postMessage(h,Object.values(h).filter(ArrayBuffer.isView).map(v=>v.buffer));`],{type:'text/javascript'}));w=new Worker(u);w.onmessage=e=>beres(e.data);w.onerror=e=>{e.preventDefault();gagal()};w.onmessageerror=gagal;jam=setTimeout(gagal,7000)}catch{tutup()}
+    const ambil=f=>{if(h)f(h);else if(w)antre.push(f);else beres(isi()),f(h)};ambil.kini=()=>h;return ambil;
+};
+const kanvas=(w,h)=>{if(typeof document==='undefined')return new OffscreenCanvas(w,h);const k=document.createElement('canvas');k.width=w;k.height=h;return k};
+// kotoran lensa: bintik dan usapan kabur, dibuat dari kode. Hanya tampak saat menghadap matahari
+function isiKotor() {
+  const n = 256, m = 144, g = kanvas(n, m).getContext('2d', { willReadFrequently: true }); let a = 7; const r = () => (a = a * 16807 % 2147483647) / 2147483647; g.fillStyle = '#000'; g.fillRect(0, 0, n, m); g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 46; i++) { const x = r() * n, y = r() * m, R = 1.5 + r() ** 3 * 13, v = .05 + r() * .16, q = g.createRadialGradient(x, y, 0, x, y, R); q.addColorStop(0, `rgba(255,255,255,${v})`); q.addColorStop(.7, `rgba(255,255,255,${v * .7})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); }
+  g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = r() * n, y = r() * m, s = r() * 6.3, l = 14 + r() * 40; g.strokeStyle = `rgba(255,255,255,${.02 + r() * .035})`; g.lineWidth = 3 + r() * 7; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(s) * l, y + Math.sin(s) * l, x + Math.cos(s + .5) * l * 1.8, y + Math.sin(s + .5) * l * 1.8); g.stroke(); }
+  return { d: new Uint8Array(g.getImageData(0, 0, n, m).data.buffer) };
+}
+const gambarKotor = latar({ kanvas, isiKotor }, () => isiKotor());
+
 function pasang(scene, kamera, o = {}) {
   const eng = scene.getEngine(), gl = eng._gl, Cn = B.Constants, S = { mutu: 1, sorot: .16, silau: 1, butir: 1, tajam: 1, otomatis: 1, ...o }, f = new B.Vector3(), arah = new B.Vector3(0, 1, 0), layar = new B.Vector3(), lalu = new B.Vector3(1e9, 0, 0), laluF = new B.Vector3(), titik = new B.Vector3();
   if (S.sunDir) arah.copyFromFloats(...S.sunDir).normalize(); const adaMatahari = () => arah.y < .9999;
@@ -89,16 +106,10 @@ function pasang(scene, kamera, o = {}) {
     buangTekstur(); W = w; H = h; const alfa = gl.getContextAttributes().alpha !== false, t = (n, w, h, s = Cn.TEXTURE_BILINEAR_SAMPLINGMODE, f = Cn.TEXTUREFORMAT_RGBA) => eng.createRenderTargetTexture({ width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) }, { generateDepthBuffer: false, generateStencilBuffer: false, generateMipMaps: false, samplingMode: s, format: f, type: Cn.TEXTURETYPE_UNSIGNED_BYTE, label: 'lensa-' + n });
     tx = { asal: t('asal', w, h, undefined, alfa ? undefined : Cn.TEXTUREFORMAT_RGB), k4: t('4', w / 4, h / 4), k8: t('8', w / 8, h / 8), k16: t('16', w / 16, h / 16), n8: t('n8', w / 8, h / 8), b8: t('b8', w / 8, h / 8), e: [0, 1].map(i => t('e' + i, 1, 1, Cn.TEXTURE_NEAREST_SAMPLINGMODE)) }; pertama = true;
   }
-  // kotoran lensa: bintik dan usapan kabur, dibuat dari kode. Hanya tampak saat menghadap matahari
-  function buatKotor() {
-    const n = 256, m = 144, k = document.createElement('canvas'); k.width = n; k.height = m; const g = k.getContext('2d', { willReadFrequently: true }); let a = 7; const r = () => (a = a * 16807 % 2147483647) / 2147483647; g.fillStyle = '#000'; g.fillRect(0, 0, n, m); g.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 46; i++) { const x = r() * n, y = r() * m, R = 1.5 + r() ** 3 * 13, v = .05 + r() * .16, q = g.createRadialGradient(x, y, 0, x, y, R); q.addColorStop(0, `rgba(255,255,255,${v})`); q.addColorStop(.7, `rgba(255,255,255,${v * .7})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); }
-    g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = r() * n, y = r() * m, s = r() * 6.3, l = 14 + r() * 40; g.strokeStyle = `rgba(255,255,255,${.02 + r() * .035})`; g.lineWidth = 3 + r() * 7; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(s) * l, y + Math.sin(s) * l, x + Math.cos(s + .5) * l * 1.8, y + Math.sin(s + .5) * l * 1.8); g.stroke(); }
-    const d = new Uint8Array(g.getImageData(0, 0, n, m).data.buffer); return eng.createRawTexture(d, n, m, Cn.TEXTUREFORMAT_RGBA, false, false, Cn.TEXTURE_BILINEAR_SAMPLINGMODE);
-  }
-  const siap = () => { for (const k in ew) if (!ew[k].effect.isReady()) return false; return true; }, lintas = (w, s, t) => { alat.sumber(s); er.render(w, t); };
+  const buatKotor = () => gambarKotor(h => { if (ew && !lepas && !kotor) kotor = eng.createRawTexture(h.d, 256, 144, Cn.TEXTUREFORMAT_RGBA, false, false, Cn.TEXTURE_BILINEAR_SAMPLINGMODE); });
+  const siap = () => { if (!kotor) return false; for (const k in ew) if (!ew[k].effect.isReady()) return false; return true; }, lintas = (w, s, t) => { alat.sumber(s); er.render(w, t); };
   function gambar(cam) {
-    if (cam !== kamera || cam.outputRenderTarget || S.mutu < 0 || lepas || eng._currentRenderTarget || gl.isContextLost()) return; if (!ew) { alat(); kotor = buatKotor(); } if (!siap()) return;
+    if (cam !== kamera || cam.outputRenderTarget || S.mutu < 0 || lepas || eng._currentRenderTarget || gl.isContextLost()) return; if (!ew) { alat(); buatKotor(); } if (!siap()) return;
     const w = eng.getRenderWidth(), h = eng.getRenderHeight(); if (w < 2 || h < 2) return; if (!tx || w !== W || h !== H) ukuran(w, h);
     eng._bindTextureDirectly(gl.TEXTURE_2D, tx.asal.texture, true); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h); eng._bindTextureDirectly(gl.TEXTURE_2D, null);
     eng.setAlphaMode(Cn.ALPHA_DISABLE); eng.setColorWrite(true); const penuh = S.mutu >= .5;
@@ -120,7 +131,7 @@ function pasang(scene, kamera, o = {}) {
     keadaan: () => ({ mutu: S.mutu, siap: !!ew && siap(), rusak, ukuran: [W, H], silau: silauK }), _ukur: () => { if (!tx) return null; const b = new Uint8Array(4); eng.bindFramebuffer(tx.e[ganti]); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); eng.unBindFramebuffer(tx.e[ganti]); return [(b[0] * 256 + b[1]) / 65535 - .5, b[2] / 255]; },   // hanya untuk tes
     buang() { lepas = true; scene.onAfterCameraRenderObservable.remove(pantau); eng.onContextRestoredObservable.remove(pulih); eng.onContextLostObservable.remove(putus); bersih(); }
   };
-  alat(); kotor = buatKotor(); return L;
+  alat(); buatKotor(); return L;
 }
 
 // ---------- suasana: asap + burung, debu, riak (paling banyak 3 draw call) ----------

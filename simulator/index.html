@@ -104,7 +104,7 @@ addEventListener('hashchange', () => { if (tempat() !== aktif) location.reload()
 document.documentElement.classList.toggle('tempat', aktif);
 // berkas gambar dan peta diminta sekarang juga, berbarengan. Modul memintanya lagi satu per satu nanti dan langsung dapat dari simpanan peramban
 if (aktif) for (const f of ['peta/peta.json', 'peta/tinggi.bin', 'peta/tanah.webp', 'peta/kelas.png', 'peta/petak.png', 'modul/atlas.jpg', 'modul/atlas-tanaman2.webp', 'modul/kereta-lok.jpg', 'modul/kereta-gerbong.jpg', 'modul/drone.json', 'modul/drone.bin']) fetch('aset/' + f).then(r => r.arrayBuffer()).catch(() => { });
-if (aktif) for (const s of ['suasana.js', 'cahaya.js', 'lensa.js', 'suara.js', 'aset/modul/kereta.js', 'aset/modul/bangunan.js', 'aset/modul/tanaman.js', 'tanah.js', 'rel.js', 'kendali.js', 'remote.js', 'drone.js', 'pemain.js', 'misi.js', 'orang.js', 'tempat.js']) document.write('<script src="' + s + '"><\/script>');
+if (aktif) for (const s of ['suasana.js', 'bahan.js', 'cahaya.js', 'lensa.js', 'suara.js', 'aset/modul/kereta.js', 'aset/modul/bangunan.js', 'aset/modul/tanaman.js', 'tanah.js', 'rel.js', 'kendali.js', 'remote.js', 'drone.js', 'pemain.js', 'misi.js', 'orang.js', 'tempat.js']) document.write('<script src="' + s + '"><\/script>');
 }</script>
 <script src="main.js"></script>
 </body></html>

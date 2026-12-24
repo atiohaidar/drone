@@ -178,7 +178,9 @@ async function pasang(scene,o={}){
     const pantau=scene.onBeforeRenderObservable.add(()=>{const c=scene.activeCamera;if(c)mata.copyFrom(c.globalPosition)});
     function grup(n){kGrup=n;for(const k in tingkat){tingkat[k].kerangka.renderingGroupId=n;tingkat[k].bilah.renderingGroupId=n}mC.renderingGroupId=n;if(mS)mS.renderingGroupId=n}
     if(o.grup)grup(o.grup);if(o.bayangan)bayangan(o.bayangan,o.gelap);susun(0,0,0);nyala();
-    await Promise.all([[bK,tingkat.dekat.kerangka],[bB,tingkat.dekat.bilah],[bC,mC]].map(([m,q])=>new Promise((ok,gagal)=>{const t0=performance.now(),cek=()=>m.isReady(q)?ok():performance.now()-t0>20000?gagal(new Error('Drone: shader tidak siap')):setTimeout(cek,15);cek()})));
+    // dengan Cahaya, shader yang dipakai baru lengkap setelah ikat(): versi itu yang disusun GPU di belakang, tidak ditunggu di sini (Tempat.siap menunggu semua bahan yang tampak)
+    if(window.Cahaya&&Cahaya.hangatkan){Cahaya.hangatkan(bK,tingkat.dekat.kerangka);Cahaya.hangatkan(bB,tingkat.dekat.bilah);if(bS)Cahaya.hangatkan(bS,mS);bC.isReady(mC)}
+    else await Promise.all([[bK,tingkat.dekat.kerangka],[bB,tingkat.dekat.bilah],[bC,mC]].map(([m,q])=>new Promise((ok,gagal)=>{const t0=performance.now(),cek=()=>m.isReady(q)?ok():performance.now()-t0>20000?gagal(new Error('Drone: shader tidak siap')):setTimeout(cek,15);cek()})));
     return {simpul,data:J,tapak:J.tapak,perbarui,atur,bayangan,ikat(C){for(const m of [bK,bB,bS])if(m)try{C.ikat(m)}catch(e){console.warn('drone: cahaya',e)}},grup,tampak(ya){aktif=!!ya;nyala();if(mS&&!aktif)mS.setEnabled(false)},baling(ya){hidup=!!ya},langsung(){for(let i=0;i<4;i++)w[i]=hidup&&lip<.02?1257:0},lipat(t){lip=jepit(+t||0,0,1);nyala()},jauh(ya){paksaJauh=ya??null},
         segitiga(){let n=0;for(const k in tingkat){const t=tingkat[k];for(const q of [t.kerangka,t.bilah])if(q.isEnabled())n+=q.getTotalIndices()/3}for(const q of [mC,mS])if(q&&q.isEnabled())n+=q.getTotalIndices()/3;return n},
         jaring(){return [...Object.values(tingkat).flatMap(t=>[t.kerangka,t.bilah]),mC,...(mS?[mS]:[])]},tulang:T,
