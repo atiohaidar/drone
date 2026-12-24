@@ -2,7 +2,7 @@
 // N = await Drone.pasang(scene, {dasar:'aset/modul/', sunDir, kabut, haze, fogD, fogK, urutan, bayangan, grup})
 //   -> {simpul, perbarui(D, dt), atur(udara), tampak(ya), baling(ya), lipat(0..1), bayangan(tinggi|null), grup(n), jauh(ya|null), segitiga(), buang()}
 // simpul: hidung -z, meter asli, pusat di tengah empat motor; telapak ski di y = N.tapak (-0,051). Tanpa induk, letak dan miring simpul diambil dari D.p, D.yaw, D.pitch, D.roll.
-// D.putaran[4] = rad/s (melayang sekitar 942), urutan depan kanan, depan kiri, belakang kanan, belakang kiri. Pemberi yang urutannya lain: opsi urutan (kendali.js: [1,0,3,2]).
+// D.putaran[4] = rad/s (melayang sekitar 1257), urutan depan kanan, depan kiri, belakang kanan, belakang kiri. Pemberi yang urutannya lain: opsi urutan (kendali.js: [1,0,3,2]).
 // D.gimbal = radian terhadap cakrawala, + ke atas. Kamera tetap datar melawan pitch dan roll badan.
 // Draw call: kerangka 1 + bilah 1 (hilang saat berputar cepat) + cakram kabur 1 (hanya saat berputar) + bayangan tanah 1 (opsi).
 window.Drone=(()=>{
@@ -142,7 +142,7 @@ async function pasang(scene,o={}){
     function perbarui(D,dt){
         dt=jepit(+dt||0,0,.1);jam[0]=(jam[0]+dt)%1.6;const P=D&&D.putaran;let berubah=false,jalan=0;
         for(let i=0;i<4;i++){
-            const l=J.lengan[i],v=P?+P[urutan[i]]:942,tuju=hidup&&lip<.02?Math.abs(v===v?v:0):0;w[i]+=(tuju-w[i])*(1-Math.exp(-dt*(tuju<w[i]*.5?2.2:7)));if(w[i]<.05&&!tuju)w[i]=0;jalan=Math.max(jalan,w[i]);
+            const l=J.lengan[i],v=P?+P[urutan[i]]:1257,tuju=hidup&&lip<.02?Math.abs(v===v?v:0):0;w[i]+=(tuju-w[i])*(1-Math.exp(-dt*(tuju<w[i]*.5?2.2:7)));if(w[i]<.05&&!tuju)w[i]=0;jalan=Math.max(jalan,w[i]);
             const s=w[i]*SHUTTER,p=1-halus(.12,.5,s),k=halus(.04,.32,s);fasa[i]=(fasa[i]+Math.min(w[i],45)*dt)%(2*PI);                                        // yang nyata tidak pernah melangkah lebih dari seperempat putaran per bingkai
             if(!tuju&&lip>0)fasa[i]+=(PI*Math.round(fasa[i]/PI)-fasa[i])*(1-Math.exp(-dt*8));                                                              // sebelum melipat, bilah kembali ke sudut asal
             if((p>.01)!==(pudar[i]>.01)||(k>.01)!==(kabur[i]>.01))berubah=true;pudar[i]=p;kabur[i]=k;sapu[i]=s;sudut[i]=mula[i]+(l.putar*RAD*lip+fasa[i]*l.arah);
@@ -168,7 +168,7 @@ async function pasang(scene,o={}){
     function grup(n){kGrup=n;for(const k in tingkat){tingkat[k].kerangka.renderingGroupId=n;tingkat[k].bilah.renderingGroupId=n}mC.renderingGroupId=n;if(mS)mS.renderingGroupId=n}
     if(o.grup)grup(o.grup);if(o.bayangan)bayangan(o.bayangan,o.gelap);susun(0,0,0);nyala();
     await Promise.all([[bK,tingkat.dekat.kerangka],[bB,tingkat.dekat.bilah],[bC,mC]].map(([m,q])=>new Promise((ok,gagal)=>{const t0=performance.now(),cek=()=>m.isReady(q)?ok():performance.now()-t0>20000?gagal(new Error('Drone: shader tidak siap')):setTimeout(cek,15);cek()})));
-    return {simpul,data:J,tapak:J.tapak,perbarui,atur,bayangan,grup,tampak(ya){aktif=!!ya;nyala();if(mS&&!aktif)mS.setEnabled(false)},baling(ya){hidup=!!ya},langsung(){for(let i=0;i<4;i++)w[i]=hidup&&lip<.02?942:0},lipat(t){lip=jepit(+t||0,0,1);nyala()},jauh(ya){paksaJauh=ya??null},
+    return {simpul,data:J,tapak:J.tapak,perbarui,atur,bayangan,grup,tampak(ya){aktif=!!ya;nyala();if(mS&&!aktif)mS.setEnabled(false)},baling(ya){hidup=!!ya},langsung(){for(let i=0;i<4;i++)w[i]=hidup&&lip<.02?1257:0},lipat(t){lip=jepit(+t||0,0,1);nyala()},jauh(ya){paksaJauh=ya??null},
         segitiga(){let n=0;for(const k in tingkat){const t=tingkat[k];for(const q of [t.kerangka,t.bilah])if(q.isEnabled())n+=q.getTotalIndices()/3}for(const q of [mC,mS])if(q&&q.isEnabled())n+=q.getTotalIndices()/3;return n},
         jaring(){return [...Object.values(tingkat).flatMap(t=>[t.kerangka,t.bilah]),mC,...(mS?[mS]:[])]},tulang:T,
         buang(){scene.onBeforeRenderObservable.remove(pantau);for(const k in tingkat){tingkat[k].kerangka.dispose();tingkat[k].bilah.dispose()}for(const b of penyangga)b.dispose();mC.dispose();mS&&mS.dispose();for(const m of semua)m.dispose();simpul.dispose()}};

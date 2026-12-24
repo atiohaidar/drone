@@ -24,11 +24,11 @@ const GLSL_INTI = `
 #ifdef CAHAYA
 uniform highp sampler2D caBayang,caLangit;uniform highp vec4 caA,caB;uniform highp vec3 caS;
 float caTepi(vec2 w){vec2 a=abs(w);return smoothstep(caB.y,caB.z,max(a.x,a.y));}
-float caHitung(vec2 m,float y){float d=y-m.x,v=max(m.y,.012);return d>=0.?1.:smoothstep(.16,.95,v/(v+d*d));}
+float caHitung(vec2 m,float y){float d=y-m.x,v=max(m.y,.012);return d>=0.?1.:clamp((v/(v+d*d)-.12)*1.136,0.,1.);}
 float caTeduh(vec3 p,vec3 n){vec3 q=p+n*.22;float y=q.y-caA.z;return max(caHitung(texture2D(caBayang,(q.xz-caA.xy*y)*caA.w+.5).rg,y+.16),caTepi(p.xz));}
 float caRimbun(vec3 p,float r){return caTeduh(p+caS*r,vec3(0.));}
 float caTeduhTanah(vec3 p,float jarak){return caTeduh(p+caS*min(jarak*.005,1.5),vec3(0.,1.,0.));}
-float caBuka(vec3 p){vec4 k=texture2D(caLangit,p.xz*caB.x+.5);float t=clamp((p.y-caA.z-k.z)/max(k.w-k.z,.4),0.,1.);return mix(mix(k.x,k.y,t*t),1.,caTepi(p.xz));}
+float caBuka(vec3 p){vec4 k=texture2D(caLangit,p.xz*caB.x+.5);float t=clamp((p.y-caA.z-k.z)/max(k.w-k.z,.4),0.,1.);return mix(.36+.64*mix(k.x,k.y,t*t),1.,caTepi(p.xz));}          // .36: tajuk pohon berlubang dan kolong jembatan terbuka di samping, jadi tempat teduh di rekaman tidak pernah hitam
 #define CA_MATAHARI caS
 #else
 float caTeduh(vec3 p,vec3 n){return 1.;}
@@ -80,7 +80,7 @@ async function pasang(scene, { sunDir = ARAH, batas = 480, ukuran = 4096, langit
   if (!engine.getCaps().textureHalfFloatRender && !engine.getCaps().textureFloatRender) throw Error('Cahaya: GPU tidak bisa menggambar ke tekstur setengah float');
   const sasaran = (n, format, type, mode, mip, dalam) => { const r = engine.createRenderTargetTexture({ width: n, height: n }, { generateMipMaps: !!mip, generateDepthBuffer: false, type, format, samplingMode: mode, label: 'cahaya' }); if (dalam) r._cahayaDalam = r.createDepthStencilTexture(0, false, false, 1, K.TEXTUREFORMAT_DEPTH32_FLOAT); return r; };
   const bungkus = r => { const t = new B.BaseTexture(scene, r.texture); t.wrapU = t.wrapV = 0; return t; };
-  const akhirB = sasaran(ukuran, RG, HF, TRI, true), akhirL = sasaran(langit, RGBA, HF, TRI, true), bayangT = bungkus(akhirB), langitT = bungkus(akhirL); bayangT.anisotropicFilteringLevel = ukuran >= 4096 ? 4 : 2; langitT.anisotropicFilteringLevel = 1;
+  const akhirB = sasaran(ukuran, RG, HF, TRI, true), akhirL = sasaran(langit, RGBA, HF, TRI, true), bayangT = bungkus(akhirB), langitT = bungkus(akhirL); bayangT.anisotropicFilteringLevel = 2; langitT.anisotropicFilteringLevel = 1;
   const kosongkan = (r, c) => { engine.bindFramebuffer(r); engine.clear(c, true, false, false); engine.unBindFramebuffer(r); };
   kosongkan(akhirB, new B.Color4(-1000, 0, 0, 1)); kosongkan(akhirL, new B.Color4(1, 1, 0, 0));                  // sebelum dipanggang semua terang
   const pelukis = new B.EffectRenderer(engine), L = {}; for (const [n, [samplers, uniforms, f]] of Object.entries(LINTAS)) { L[n] = new B.EffectWrapper({ engine, name: 'cahaya-' + n, useShaderStore: false, fragmentShader: f, uniformNames: uniforms, samplerNames: samplers }); }

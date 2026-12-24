@@ -59,8 +59,8 @@ function pasang(scene, kamera, o = {}) {
     ew.ukur.onApplyObservable.add(() => { const e = ew.ukur.effect, d = Math.min(tunda, .25); e._bindTexture('asal', tx.k16.texture); e._bindTexture('lama', tx.e[1 - ganti].texture); e.setFloat4('laju', 1 - Math.exp(-d / 1.1), 1 - Math.exp(-d / 2), pertama ? 1 : 0, 1 - Math.exp(-d / .7)); e.setFloat2('batas', .40, .66); });
     const terap = w => w.onApplyObservable.add(() => {
       const e = w.effect, k = 1 + .7 * fpvK, m = halus(0, .6, muat), kecil = Math.min(1, H / 1080); e._bindTexture('asal', tx.asal.texture); e._bindTexture('ukurT', tx.e[ganti].texture); if (w === ew.penuh) { e._bindTexture('sorotT', tx.n8.texture); e._bindTexture('kotorT', kotor); }
-      e.setFloat4('layar', W, H, 1 / W, 1 / H); e.setFloat4('tajam', (.33 + .05 * fpvK + .06 * cepatK * fpvK) * kecil, (.3 + .08 * fpvK) * S.tajam, .05, .07);
-      e.setFloat4('nada', S.sorot * (1 + .25 * fpvK), .045, .026 * (1 + 1.1 * fpvK), 2.1 / 255 * k * S.butir); e.setFloat2('gerak', getarK * fpvK * .8, waktu * 47); e.setFloat('bibit', no); e.setFloat('pakai', S.otomatis * m);
+      e.setFloat4('layar', W, H, 1 / W, 1 / H); e.setFloat4('tajam', (.33 + .05 * fpvK + .06 * cepatK * fpvK) * kecil, (.2 + .08 * fpvK) * S.tajam, .05, .07);
+      e.setFloat4('nada', S.sorot * (1 + .25 * fpvK), .012, .026 * (1 + 1.1 * fpvK), 1.2 / 255 * k * S.butir); e.setFloat2('gerak', getarK * fpvK * .8, waktu * 47); e.setFloat('bibit', no); e.setFloat('pakai', S.otomatis * m);
       e.setFloat4('silau', 1, .985, .945, silauK * .13 * S.silau * m); e.setFloat4('silauP', sx, sy, halus(.45, .9, silauK) * .035 * S.silau * m, fpvK * .55);
     }); terap(ew.penuh); terap(ew.ringan); alat.sumber = t => { sumber = t; };
   }
@@ -106,13 +106,13 @@ function pasang(scene, kamera, o = {}) {
 const UDARA0 = `vec3 udara(vec3 c,vec3 p){float d=length(p-eye);return mix(kabut,c,exp(-d*(haze+fogD*exp(-fogK*max(p.y,0.)))));}`, SERAGAM = `uniform vec3 eye,sunDir,kabut;uniform float haze,fogD,fogK,udaraArah;\n`, NJ = 12, JEDA = .14;
 const VA = `precision highp float;precision highp int;attribute vec3 position;attribute vec4 sumber,sifat;uniform mat4 viewProjection;uniform float waktu;uniform vec3 angin;varying vec4 vS;varying vec3 vP;varying vec3 vG;varying vec2 vW;TANAH
 vec3 sumbu(float t){float a=sumber.w*6.2831;vec3 g=normalize(vec3(-angin.z,0.,angin.x)+1e-4);return sumber.xyz+vec3(0.,sifat.x*pow(t,.8),0.)+angin*sifat.x*.62*pow(t,1.7)+g*sifat.y*(.55*sin(t*7.-waktu*.31+a)+.3*sin(t*15.-waktu*.52+a*2.))*t;}
-void main(){vec3 p;if(sifat.w<.5){float t=position.y;p=sumbu(t);vec3 d=normalize(sumbu(t+.03)-p),v=normalize(eye-p),s=cross(d,v);s/=max(length(s),.25);float w=sifat.y*(.3+2.1*pow(t,.75));p+=s*w*position.x;vS=vec4(position.x,t,sumber.w,0.);vW=vec2(w,sifat.x);
+void main(){vec3 p;if(sifat.w<.5){float t=position.y;p=sumbu(t);vec3 d=normalize(vec3(0.,1.,0.)+angin*.5),v=normalize(eye-p),s=cross(d,v);s/=max(length(s),.25);float w=sifat.y*(.3+2.1*pow(t,.75));p+=s*w*position.x;vS=vec4(position.x,t,sumber.w,0.);vW=vec2(w,sifat.x);
 vG=vec3(sifat.z*smoothstep(8.,30.,distance(p,eye)),sifat.x/sifat.y,smoothstep(0.,1.5,p.y-tinggiTanah(p.xz)));vP=p;gl_Position=viewProjection*vec4(p+v*2.5,1.);}
 else{vW=vec2(0.);float a=sumber.w,k=waktu*sifat.y+a,o=sifat.w;vec3 c=sumber.xyz+vec3(cos(k),0.,sin(k))*sifat.x+vec3(sin(k*2.3+o)*7.,sin(k*3.1+o)*3.5,cos(k*1.9+o)*7.),f=normalize(vec3(-sin(k),0.,cos(k)))*sign(sifat.y),r=vec3(f.z,0.,-f.x);
 float kp=waktu*(9.+o*1.7)+o*5.,tk=.3+.7*step(.2,sin(waktu*.7+o*2.4));p=c+f*position.z*sifat.z+r*position.x*sifat.z+vec3(0.,1.,0.)*sifat.z*abs(position.x)*(.12+.55*sin(kp)*tk);float d=distance(c,eye);vS=vec4(0.,0.,0.,1.);vG=vec3(.8*smoothstep(25.,60.,d)*(1.-smoothstep(320.,480.,d)),0.,1.);vP=p;gl_Position=viewProjection*vec4(p,1.);}}`;
 const FA = `precision highp float;varying vec4 vS;varying vec3 vP;varying vec3 vG;varying vec2 vW;uniform sampler2D acakT;uniform float waktu;UDARA
 void main(){float a;vec3 c;if(vS.w<.5){float u=vS.x,t=vS.y,e=1.-u*u;vec2 q=vec2(u*vW.x*.042+vS.z*7.,pow(t,.8)*vW.y*.042-waktu*.05);float n=texture2D(acakT,q).r,m=texture2D(acakT,q*2.3+vec2(.37,-waktu*.02)).g;
-float d=smoothstep(0.,1.,(n*.95+m*.65-.76)*1.7+e*1.05-.30-.16*t);a=vG.x*vG.z*d*min(1.,e*1.6)*smoothstep(0.,.05,t)*mix(1.5,.95,smoothstep(.05,.5,t))*(1.-t);
+float d=smoothstep(0.,1.,(n*.95+m*.65-.76)*1.7+e*1.05-.30-.16*t);a=vG.x*vG.z*d*min(1.,e*1.6)*smoothstep(0.,.05,t)*mix(1.8,1.25,smoothstep(.05,.5,t))*(1.-t);
 float s=max(dot(normalize(vP-eye),sunDir),0.);c=mix(vec3(.76,.80,.84),vec3(.93,.94,.95),clamp(.42+.5*n+.4*s*s,0.,1.));}else{a=vG.x;c=vec3(.13,.13,.12);}
 if(a<.003)discard;float d=length(vP-eye);gl_FragColor=vec4(udara(c,vP),min(a,.85)*exp(-d*haze*.6));}`;
 const VB = `precision highp float;precision highp int;attribute vec3 position;attribute vec4 acak;uniform mat4 viewProjection,view;uniform float waktu,layarH,laju,lewat;uniform vec3 angin,tona;uniform vec4 jejak[${NJ}];varying vec4 vS;varying vec3 vP;TANAH

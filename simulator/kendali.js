@@ -2,13 +2,14 @@
 // x = timur, y = atas, z = selatan. Hadap 0 = utara, maju = [sin yaw, 0, -cos yaw]. pitch + = hidung turun (maju), roll + = miring kanan, semua radian.
 // Dari Mavic Mini User Manual v1.2 (dl.djicdn.com, bab Specifications): laju 13/8/4 m/s, naik 4/2/1,5, turun 3/1,8/1, miring 30/20/20 derajat, putar 150/130/30 derajat/s (S/P/C),
 //   gimbal -90..+20, tahan angin 8 m/s, melayang +-0,1 m tegak dan +-0,3 m datar (vision), pulang 8 m/s, naik ke 20 m kalau jarak > 20 m.
-// Perkiraan (tidak ada di manual): hambatan udara, laju perubahan miring, gaya rem, putaran motor melayang sekitar 9000 per menit, kurva tongkat, efek tanah.
+// Perkiraan (tidak ada di manual): hambatan udara, laju perubahan miring, gaya rem, kurva tongkat, efek tanah.
+// Diukur dari 69 rekaman asli pemilik (referensi/riset/fisika/UKURAN.md, banding.js): gas ks (tanggapan) dan ka (m/s2), rem kr dan kb, turun at, dan putaran melayang 12.000 per menit (nada baling 400 Hz).
 (typeof window !== 'undefined' ? window : globalThis).Kendali = (() => {
-const DR = Math.PI / 180, G = 9.81, H = 1 / 240, KAKI = .051, KEPALA = .1, RJ = .196, G0 = -.1, TANPA = -1e9, PUTAR0 = 942;
+const DR = Math.PI / 180, G = 9.81, H = 1 / 240, KAKI = .051, KEPALA = .1, RJ = .196, G0 = -.1, TANPA = -1e9, PUTAR0 = 1257;
 //            batas dari manual                                                     perkiraan rasa: kp tanggapan laju, rem miring saat tongkat lepas, lm laju miring, ak percepatan putar, av percepatan tegak, sl perubahan laju yang diminta per detik
 const MODE = { tenang: { laju: 4, naik: 1.5, turun: 1, miring: 20 * DR, putar: 30 * DR, kp: 1.15, rem: 12 * DR, lm: 45 * DR, ak: 70 * DR, av: 2.5, sl: 2.4 },
-  normal: { laju: 8, naik: 2, turun: 1.8, miring: 20 * DR, putar: 130 * DR, kp: 1.7, rem: 20 * DR, lm: 130 * DR, ak: 420 * DR, av: 5, sl: 14 },
-  cepat: { laju: 13, naik: 4, turun: 3, miring: 30 * DR, putar: 150 * DR, kp: 2, rem: 28 * DR, lm: 190 * DR, ak: 620 * DR, av: 8, sl: 60 } };
+  normal: { laju: 8, naik: 2, turun: 1.8, miring: 20 * DR, putar: 130 * DR, kp: 1.7, rem: 20 * DR, lm: 130 * DR, ak: 420 * DR, av: 5, sl: 14, ks: .36, ka: 2.15, kr: 2.1, kb: 4.4, at: 1.3 },
+  cepat: { laju: 13, naik: 4, turun: 3, miring: 30 * DR, putar: 150 * DR, kp: 2, rem: 28 * DR, lm: 190 * DR, ak: 620 * DR, av: 8, sl: 60, ks: .39, ka: 3.9, kr: 2.1, kb: 4.6, at: 1.15 } };
 const NAMA = ['tenang', 'normal', 'cepat'], CX = [0], CZ = [0]; for (let i = 0; i < 8; i++) { CX.push(Math.cos(i * Math.PI / 4) * RJ); CZ.push(Math.sin(i * Math.PI / 4) * RJ); }
 const jepit = (v, a, b) => v < a ? a : v > b ? b : v, sudut = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), angka = v => v === v && v - v === 0 ? v : 0;
 const hambat = v => .255 + .0062 * v;                                       // percepatan hambatan per m/s: 13 m/s perlu miring 24 derajat, 8 m/s 14 derajat
@@ -131,13 +132,16 @@ function buat(opsi) {
     for (let i = 0; i < 2; i++) { const d = dd[i]; if (!d.ada) continue; if (!(halang(s.px - d.nx * (RJ + .4), s.pz - d.nz * (RJ + .4), s.py + KEPALA) > s.py - KAKI)) { d.ada = false; continue; } const q = (.2 - (s.px - d.cx) * d.nx - (s.pz - d.cz) * d.nz) * 1.6, n = vx * d.nx + vz * d.nz; if (n < q) { vx += (q - n) * d.nx; vz += (q - n) * d.nz; } }
     if (darat) { s.vx = s.vy = s.vz = 0; yr = 0; s.td += H; } else s.td = 0;                             // 1,6 detik setelah mendarat motor berhenti, seperti aslinya
     // laju yang diminta -> percepatan -> kemiringan. gx..gz = taksiran gangguan (angin, efek tanah) yang dipelajari pelan, jadi hembusan tetap terasa sedikit
-    const vv = Math.hypot(s.vx, s.vz), dm = hambat(vv), ngerem = vx * vx + vz * vz < vv * vv * .5, kp = rem ? 2.8 : m.kp; let ax = kp * (vx - s.vx) + dm * s.vx - s.gx, az = kp * (vz - s.vz) + dm * s.vz - s.gz; const mm = G * Math.tan(rem ? 32 * DR : ngerem ? m.rem : m.miring), l = Math.hypot(ax, az); if (l > mm) { ax *= mm / l; az *= mm / l; }
+    const vv = Math.hypot(s.vx, s.vz), dm = hambat(vv), ngerem = vx * vx + vz * vz < vv * vv * .5, kp = rem ? 2.8 : m.kp; let ex = kp * (vx - s.vx), ez = kp * (vz - s.vz);
+    if (manual && !rem && m.ks && !kunciXZ && !dd[0].ada && !dd[1].ada) {          // searah gerak: gas landai, rem rata seperti aslinya; menyamping (belok) tetap kp supaya tidak melebar
+      const vq = Math.hypot(vx, vz), pakaiV = vv > .6, q = pakaiV ? 1 / vv : vq > .01 ? 1 / vq : 0, hx = (pakaiV ? s.vx : vx) * q, hz = (pakaiV ? s.vz : vz) * q, dx = vx - s.vx, dz = vz - s.vz, e = dx * hx + dz * hz, a = e > 0 ? Math.min(e * m.ks, m.ka) : Math.max(e * m.kr, -m.kb); ex = kp * (dx - e * hx) + a * hx; ez = kp * (dz - e * hz) + a * hz; }
+    let ax = ex + dm * s.vx - s.gx, az = ez + dm * s.vz - s.gz; const mm = G * Math.tan(rem ? 32 * DR : ngerem ? m.rem : m.miring), l = Math.hypot(ax, az); if (l > mm) { ax *= mm / l; az *= mm / l; }
     const goyah = darat ? 0 : (.0035 + .011 * dekat + .008 * jepit(-s.vy - 1, 0, 2) + .02 * s.daun) * (angin > 0 ? 1 : 0), tp = darat ? 0 : Math.atan((ax * S - az * C) / G) + goyah * (Math.sin(t * 5.3) + .7 * Math.sin(t * 8.9 + 1.3)), tr = darat ? 0 : Math.atan((ax * C + az * S) / G) + goyah * (Math.sin(t * 4.7 + .6) + .7 * Math.sin(t * 9.7 + 2.2));
     const W = 11, lm = rem ? 220 * DR : m.lm; let ap = W * W * (tp - s.pt) - 1.75 * W * s.ptr, ar = W * W * (tr - s.rl) - 1.75 * W * s.rlr; ap = jepit(ap, -45, 45); ar = jepit(ar, -45, 45); const p0 = s.ptr, r0 = s.rlr; s.ptr += ap * H; s.rlr += ar * H;
     if (Math.abs(s.ptr) > lm) s.ptr += (Math.sign(s.ptr) * lm - s.ptr) * 25 * H; if (Math.abs(s.rlr) > lm) s.rlr += (Math.sign(s.rlr) * lm - s.rlr) * 25 * H; s.pt = jepit(s.pt + s.ptr * H, -.75, .75); s.rl = jepit(s.rl + s.rlr * H, -.75, .75); ap = (s.ptr - p0) / H; ar = (s.rlr - r0) / H;
     const ya = jepit((yr - s.yr) * 7, -m.ak, m.ak); s.yr += ya * H; s.yaw += s.yr * H;
     // daya angkat: laju tegak yang diminta, dibagi kemiringan, lalu lewat lembam motor
-    const cp = Math.cos(s.pt), cr = Math.cos(s.rl), ayM = jepit(5 * (vy - s.vy), -m.av, m.av), Tt = darat ? s.td > 1.6 ? 0 : G * .1 : jepit((G + ayM - s.gy) / (cp * cr), G * .3, G * 1.85); s.T += (Tt - s.T) * H / .055;
+    const cp = Math.cos(s.pt), cr = Math.cos(s.rl), ayM = jepit(5 * (vy - s.vy), manual && m.at && vy < -.1 && s.vy < .3 ? -m.at : -m.av, m.av), Tt = darat ? s.td > 1.6 ? 0 : G * .1 : jepit((G + ayM - s.gy) / (cp * cr), G * .3, G * 1.85); s.T += (Tt - s.T) * H / .055;
     if (!darat) {
       const rx = s.vx - s.wx, rz = s.vz - s.wz, dr = hambat(Math.hypot(rx, rz)), tanah = 1 + .13 * dekat * dekat, F = s.T * cp * Math.tan(s.pt) * cr, Rr = s.T * Math.sin(s.rl), kx = S * F + C * Rr, kz = -C * F + S * Rr, bx = kx - dr * rx, bz = kz - dr * rz, by = s.T * tanah * cp * cr - G - .4 * (s.vy - s.wy);
       s.gx += (bx - (kx - dm * s.vx) - s.gx) * H / .9; s.gz += (bz - (kz - dm * s.vz) - s.gz) * H / .9; s.gy += (by - (s.T * cp * cr - G) - s.gy) * H / .35; s.vx += bx * H; s.vy += by * H; s.vz += bz * H;

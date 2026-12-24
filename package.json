@@ -7,7 +7,7 @@
     "dev": "concurrently \"vite\" \"tsx watch server/index.ts\"",
     "dev:client": "vite",
     "dev:bridge": "tsx watch server/index.ts",
-    "build": "tsc && vite build && node -e \"fs.cpSync('prototype','dist/prototype',{recursive:true})\"",
+    "build": "tsc && vite build && node alat/susun-situs.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

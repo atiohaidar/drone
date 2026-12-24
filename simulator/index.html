@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
-<title>Drone Sim: 3 opsi tampilan</title>
+<title>Simulator Drone</title>
 <meta name="claude:search" content="Prototipe simulator drone 3D di browser dengan tiga arah visual: diorama ringan, lembah pagi yang realistis, dan sinematik sore. Penonton bisa menerbangkan drone dengan keyboard atau joystick sentuh, ganti opsi, dan membaca FPS di perangkatnya sendiri.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Nunito:wght@700;800&display=swap">
@@ -62,6 +62,8 @@ b{font-weight:600}.n{font-variant-numeric:tabular-nums}
 @media(max-height:480px){.h2 .tele b{font-size:20px}.h1 .bc{gap:14px;padding:7px 14px}.h1 .bc b{font-size:18px}.st{width:108px;height:108px}}
 @media(max-width:700px){.h2 .bar{gap:12px;padding:0 10px;font-size:13px}.wide{display:none}.h1 .bc{gap:12px;padding:8px 12px}#menu{background:none}#menu .p{width:100%;background:#fcfcfa;top:38%}.h3 svg{width:200px;margin-left:-100px}}
 @media(max-width:480px){.touch .h1 .bc{bottom:160px}.touch .h2 .tele{left:12px;right:12px;transform:none;bottom:156px;grid-template-columns:repeat(4,auto);gap:0 8px;justify-content:space-between}.h2 .tele b{font-size:17px}.h2 .bar .sp{flex:1}.h2 .bar{gap:8px}}
+/* dunia tempat asli: tanpa bilah opsi dan tanpa pilihan peta lain */
+.tempat #proto,.tempat #menu .map~.map{display:none}.tempat #c{height:100%}.tempat #ui{inset:0}
 </style></head><body>
 <canvas id="c" tabindex="0" aria-label="Pemandangan 3D dari drone"></canvas>
 <div id="ui">
@@ -91,10 +93,11 @@ b{font-weight:600}.n{font-variant-numeric:tabular-nums}
 <div id="load"><b>Menyiapkan lembah</b><i><i id="lp"></i></i></div>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"></script>
 <script src="world.js"></script><script src="sawah.js"></script>
-<script>{ // dunia tempat asli (tempat.js) hanya dimuat kalau alamat dimulai #tempat. Ubah jadi true supaya jadi bawaan; opsi lama tetap lewat #opsi-1, 2, 3
-const TEMPAT_BAWAAN = false, tempat = () => /^#tempat/.test(location.hash) || TEMPAT_BAWAAN && !/^#opsi-/.test(location.hash), aktif = tempat();
+<script>{ // dunia tempat asli (tempat.js) dimuat kalau alamat tanpa #opsi-. Sekarang bawaan; opsi lama tetap lewat #opsi-1, 2, 3
+const TEMPAT_BAWAAN = true, tempat = () => /^#tempat/.test(location.hash) || TEMPAT_BAWAAN && !/^#opsi-/.test(location.hash), aktif = tempat();
 addEventListener('hashchange', () => { if (tempat() !== aktif) location.reload(); });
-if (aktif) for (const s of ['aset/modul/kereta.js', 'aset/modul/bangunan.js', 'aset/modul/tanaman.js', 'tanah.js', 'rel.js', 'kendali.js', 'drone.js', 'tempat.js']) document.write('<script src="' + s + '"><\/script>');
+document.documentElement.classList.toggle('tempat', aktif);
+if (aktif) for (const s of ['cahaya.js', 'lensa.js', 'suara.js', 'aset/modul/kereta.js', 'aset/modul/bangunan.js', 'aset/modul/tanaman.js', 'tanah.js', 'rel.js', 'kendali.js', 'drone.js', 'tempat.js']) document.write('<script src="' + s + '"><\/script>');
 }</script>
 <script src="main.js"></script>
 </body></html>

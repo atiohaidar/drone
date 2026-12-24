@@ -223,6 +223,8 @@ const Kereta = (() => {
 
   // ---------- bahan ----------
   const UDARA = `uniform vec3 eye,sunDir,kabut;uniform float haze,fogD,fogK;vec3 udara(vec3 c,vec3 p){float d=length(p-eye);return mix(kabut,c,exp(-d*(haze+fogD*exp(-fogK*max(p.y,0.)))));}`;
+  // Bayangan pohon, jembatan, dan bangunan dari cahaya.js. Baru aktif sesudah C.ikat(bahan); tanpa itu nilainya 1 dan tidak ada tekstur yang diambil.
+  const TEDUH = typeof window !== 'undefined' && window.Cahaya ? Cahaya.GLSL_INTI : 'float caTeduh(vec3 p,vec3 n){return 1.;}float caBuka(vec3 p){return 1.;}';
   const VS = lok => `precision highp float;attribute vec3 position,normal;attribute vec4 color,jenis;attribute vec2 uv;uniform mat4 viewProjection;uniform vec3 sunDir;
 #include<instancesDeclaration>
 varying vec3 vP,vN,vQ,vS;varying vec2 vU;varying vec3 vL;
@@ -233,10 +235,10 @@ ${lok ? `float h=step(1.5,jenis.x);if(color.y>.5&&color.y<1.5)u.y+=jenis.x*336./
       : `if(color.y>.5){u.y+=jenis.x*238./2048.;if(jenis.y>3.5)q.y-=.2;}float pakai=k<.5?1.:(k>4.5?1.-step(3.5,jenis.y):1.-step(.5,abs(k-jenis.y)));q=mix(vec3(0.,1.,0.),q,pakai);`}
 vec4 w=finalWorld*vec4(q,1.);vP=w.xyz;mat3 m=mat3(finalWorld);vN=m*normal;vQ=q;vS=sunDir*m;vU=u;vL=vec3(color.z,gl*color.w,jenis.z);gl_Position=viewProjection*w;}`;
   // Cahaya sama dengan cahaya.js (matahari hangat, langit kebiruan, pantulan tanah). Teduh kolong dihitung langsung: sinar ke matahari yang terhalang lantai (setengah lebar uK.x, tinggi uK.y).
-  const FS = `precision highp float;uniform sampler2D atlasT;uniform float terang;uniform vec3 uK;varying vec3 vP,vN,vL,vQ,vS;varying vec2 vU;${UDARA}
+  const FS = `precision highp float;uniform sampler2D atlasT;uniform float terang;uniform vec3 uK;varying vec3 vP,vN,vL,vQ,vS;varying vec2 vU;${UDARA}${TEDUH}
 void main(){vec3 a=texture2D(atlasT,vU,-.6).rgb,n=normalize(vN),v=normalize(eye-vP);if(dot(n,v)<0.)n=-n;
 float b=max(uK.y-vQ.y,0.),kol=smoothstep(.0,.10,b),e=b/max(vS.y,.12),tb=max(abs(vQ.z+vS.z*e)-uK.x,abs(vQ.x+vS.x*e)-uK.z),dl=min(uK.x-abs(vQ.z),uK.z-abs(vQ.x)),t=mix(1.,smoothstep(-.05,.09,tb),kol),l=vL.y*mix(1.,mix(1.,.55,smoothstep(.05,.95,dl)),kol);
-float d=max(dot(n,sunDir),0.),s=n.y*.5+.5;vec3 M=vec3(.816,.729,.655)*d*t*mix(1.,vL.y,.5),L=M+vec3(.34,.41,.47)*s*l*mix(1.25,1.,abs(n.y))+vec3(.135,.122,.105)*(1.-s)*mix(.5+.5*l,2.7*l+.35,kol);
+t*=caTeduh(vP,n);l*=mix(1.,caBuka(vP),.6);float d=max(dot(n,sunDir),0.),s=n.y*.5+.5;vec3 M=vec3(.880,.787,.707)*d*t*mix(1.,vL.y,.5),L=M+vec3(.34,.41,.47)*s*l*mix(1.25,1.,abs(n.y))+vec3(.135,.122,.105)*(1.-s)*mix(.5+.5*l,2.7*l+.35,kol);
 vec3 c=1.-pow(1.-clamp(a,0.,.985),L*terang*vL.z);
 float g=dot(a,vec3(.3,.6,.1)),kc=step(.8,vL.x)*smoothstep(.55,.32,g),nv=max(dot(n,v),0.),f=pow(1.-nv,5.),ry=2.*dot(n,v)*n.y-v.y;vec3 lg=mix(vec3(.30,.31,.25),mix(kabut,vec3(.80,.82,.84),clamp(ry*2.,0.,1.)),smoothstep(-.08,.10,ry));
 c=mix(c,lg,(kc*(.16+.7*f)+(1.-kc)*vL.x*.42*f)*clamp(l+.15,0.,1.))+(kc*1.2+vL.x*.16)*t*vec3(1.,.95,.86)*pow(max(dot(n,normalize(sunDir+v)),0.),mix(38.,260.,kc))*step(.001,d);
@@ -248,10 +250,10 @@ varying vec3 vP;varying vec2 vQ,vS;varying float vH;
 void main(){
 #include<instancesVertex>
 vH=jenis.w;vec3 q=vec3(position.x*(vH+2.),alas,position.z*3.4);vQ=q.xz;vec4 w=finalWorld*vec4(q,1.);vP=w.xyz;vec2 s=-sunDir.xz/max(sunDir.y,.25);vS=vec2(dot(s,normalize(finalWorld[0].xz)),dot(s,normalize(finalWorld[2].xz)));gl_Position=viewProjection*w;}`;
-  const FB = `precision highp float;uniform float kuat;varying vec3 vP;varying vec2 vQ,vS;varying float vH;${UDARA}
+  const FB = `precision highp float;uniform float kuat;varying vec3 vP;varying vec2 vQ,vS;varying float vH;${UDARA}${TEDUH}
 void main(){ // tapak langsung + kotak 3.5 m yang disapu searah sinar: irisan selang waktu tiap sumbu
 vec2 b=vec2(vH,1.4),d=abs(vQ)-b,m=(step(0.,vS)*2.-1.)*max(abs(vS),vec2(.02)),a=(vQ-b*sign(m))/m,z=(vQ+b*sign(m))/m;float t0=max(max(a.x,a.y),0.),t1=min(min(z.x,z.y),3.5),w=.12+.06*t0;
-float s=max(smoothstep(.12,-.12,d.x)*smoothstep(.35,-.35,d.y)*.95,smoothstep(-w,w*2.,(t1-t0)*length(vS))*.8);s*=1.-smoothstep(2.5,3.3,abs(vQ.y));gl_FragColor=vec4(vec3(.035,.032,.04),s*kuat*exp(-length(vP-eye)*haze));}`;
+float s=max(smoothstep(.12,-.12,d.x)*smoothstep(.35,-.35,d.y)*.95,smoothstep(-w,w*2.,(t1-t0)*length(vS))*.8);s*=1.-smoothstep(2.5,3.3,abs(vQ.y));gl_FragColor=vec4(vec3(.035,.032,.04),s*kuat*mix(.35,1.,caTeduh(vP,vec3(0.,1.,0.)))*exp(-length(vP-eye)*haze));}`;
 
   // Susunan yang terlihat di rekaman (lihat catatan di uji.html).
   const FORMASI = {

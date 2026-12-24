@@ -47,36 +47,56 @@ void main(){float s=simpul.z;vec2 p=simpul.w>0.?floor(position.xz*.5):position.x
 const GLSL_BARIS = `float barisPadi(vec2 P,vec2 tegak){return dot(P,tegak)+.12*sin(P.x*.61+1.7*sin(P.y*.31))+.07*sin(P.y*1.07-P.x*.42);}\n`; // nomor baris padi (bulat = tengah baris), sedikit berkelok seperti ditanam tangan; tegak = [cos arahBaris, sin arahBaris] / jarakBaris
 
 // padiT, satu ulangan = PETAK_PADI meter: R tutupan rumpun muda, G terang daun x tutupan, B terang tajuk rapat. padi = [arah searah baris / ulangan, rata-rata R, G, B]; rata-ratanya dikembalikan ke warna foto, jadi dari jauh hilang sendiri lewat mipmap tanpa pola palsu
-const FRAG = `precision highp float;varying vec3 vP;
-uniform sampler2D tanahT,kelasA,kelasB,normalT,butirT,riakT,padiT;uniform vec4 tn,baris,luar;uniform vec3 padi;
-${GLSL_SERAGAM}${GLSL_UDARA}${GLSL_LATAR}${GLSL_BARIS}
-void main(){
+// warnaT: RGB warna petak sawah dan pematang yang dilukis dari kelas dan petak (bukan foto), sudah disinari menurut lereng; A jarak ke tengah pematang / 4 m
+// cahaya.js boleh ada atau tidak: potongannya dibaca saat pasang
+const cahayaGL = () => window.Cahaya && Cahaya.GLSL_INTI ? Cahaya.GLSL_INTI + 'vec3 tnSinar(vec3 c,vec3 p,float d,out float t){t=caTeduhTanah(p,d);return caFoto(c,FOTO_TANAH,vec3(0.,1.,0.),t,caBuka(p));}\n' : 'vec3 tnSinar(vec3 c,vec3 p,float d,out float t){t=1.;return c;}\n';
+const frag = () => `precision highp float;varying vec3 vP;
+uniform sampler2D tanahT,kelasA,kelasB,normalT,butirT,riakT,padiT,warnaT;uniform vec4 tn,baris,luar;uniform vec3 padi;
+${GLSL_SERAGAM}${GLSL_UDARA}${GLSL_LATAR}${GLSL_BARIS}${cahayaGL()}void main(){
  vec3 v=vP-eye;float d=length(v);v/=d;vec2 P=vP.xz,uv=P/${UK}.+.5,gx=dFdx(P),gy=dFdy(P),ux=gx/${UK}.,uy=gy/${UK}.,sd=sudut(v),sx=dFdx(sd),sy=dFdy(sd),pl=vec2(P.x*.8-P.y*.6,P.x*.6+P.y*.8)/31.;
- vec3 c,n=vec3(0.,1.,0.);vec4 L=texture2D(butirT,pl),A;float dekat=1.-smoothstep(tn.x*.4,tn.x,d),bercak=(L.a-.5)*2.,liar=0.,tahap=.35,buka=1.,genang;
- if(dekat>0.){
-  float rapat=1.-smoothstep(8.,40.,d);vec3 D=vec3(0.);
-  vec2 uk=uv+(L.ab-.5)*.0011*dekat;A=textureGrad(kelasA,uk,ux,uy);vec4 K=textureGrad(kelasB,uk,ux,uy),M=textureGrad(normalT,uv,ux,uy);
-  // tajamkan topeng halus: tepi tetap melengkung tetapi tidak lebar. Dua macam sawah tetap bercampur menurut tahap tumbuh
-  float o=max(0.,1.-dot(A,vec4(1.))-K.r-K.g),sw=A.x+A.y,w=A.x/max(sw,.001);vec4 a=vec4(sw,A.z,A.w,o);vec2 b=K.rg;a*=a*a;b*=b*b;float j=1./max(dot(a,vec4(1.))+b.x+b.y,1e-4);a=mix(vec4(sw,A.z,A.w,o),a*j,dekat);b=mix(K.rg,b*j,dekat);A=vec4(a.x*w,a.x*(1.-w),a.y,a.z);liar=M.a*a.x*dekat;
-  if(a.x<.985||liar>.02){float l=L.a*9.,li=floor(l),t=smoothstep(.3,.7,l-li);vec2 pa=P/4.6,x=gx/4.6,y=gy/4.6;                                                                    // rincian: dua letak acak dari tekstur yang sama supaya ulangannya tidak kelihatan. Petak sawah penuh tidak memerlukannya
-   if(t<1.)D=textureGrad(butirT,pa+sin(vec2(3.,7.)*li)*.5,x,y).rgb*(1.-t);if(t>0.)D+=textureGrad(butirT,pa+sin(vec2(3.,7.)*(li+1.))*.5,x,y).rgb*t;D=D*2.-1.;}
-  c=textureGrad(tanahT,uv+D.rb*.00022*rapat*(1.-a.x),ux*.7,uy*.7).rgb;                                                               // titik foto 23 cm terlihat kabur dari dekat: tepinya dibuat bergerigi mengikuti butir
-  if(a.x<.5&&rapat>0.){vec3 t=c-textureLod(tanahT,uv,3.).rgb;c=max(c+(min(t,0.)*.6+max(t,0.)*.15)*rapat*(1.-2.*a.x),c*.6);}
-  tahap=mix(tahap,K.b,dekat);float r=D.r*(A.z*.85+liar*.3)+D.g*b.y*.85+D.b*A.z*.15+mix(D.b*.12+D.g*.08,mix(D.b*.55+D.g*.25,D.r*.85+D.b*.15,smoothstep(-.05,.04,c.g-c.r)),a.w+b.x*smoothstep(.08,.2,max(c.r,c.g)-c.b))*(a.w+b.x);
-  c*=1.+dekat*(r+bercak*(A.z*.16+a.w*.1));c+=dekat*bercak*A.z*mix(vec3(.02,.03,.005),vec3(.07,.035,-.01),K.a);
+ vec3 c,n=vec3(0.,1.,0.);float lg=.5*log2(max(dot(gx,gx),dot(gy,gy)))+9.4;vec4 L=textureLod(butirT,pl,lg-4.95),W=vec4(1.),D=vec4(0.);
+ float dekat=1.-smoothstep(tn.x*.4,tn.x,d),tengah=1.-smoothstep(110.,300.,d),bercak=(L.a-.5)*2.,liar=0.,tahap=.35,buka=1.,genang,pem=0.,rapat=1.-smoothstep(8.,40.,d),tm;
+ vec2 uk=uv+(L.rg-.5)*.0005*dekat;vec4 A=dekat>0.?textureGrad(kelasA,uk,ux,uy):textureLod(kelasA,uv,max(lg-9.4-.0931,0.)),K=vec4(0.);
+ // tajamkan topeng halus: tepi tetap melengkung tetapi tidak lebar. Dua macam sawah tetap bercampur menurut basahnya
+ float sw=A.x+A.y,w=A.x/max(sw,.001),sm=0.;
+ if(sw>.01){W=textureGrad(warnaT,uv,ux*.8,uy*.8);pem=1.-smoothstep(.1,.28,W.a);}
+ if(dekat>0.)K=textureGrad(kelasB,uk,ux,uy);else if(sw+A.z+A.w<.9)K=textureLod(kelasB,uv,max(lg-9.4,0.));
+ float o=max(0.,1.-dot(A,vec4(1.))-K.r-K.g);vec4 a=vec4(sw,A.z,A.w,o);
+ if(dekat>0.){vec4 b=a*a*a;vec2 e=K.rg*K.rg*K.rg;float j=1./max(dot(b,vec4(1.))+e.x+e.y,1e-4);a=mix(a,b*j,dekat);K.rg=mix(K.rg,e*j,dekat);}
+ sm=a.x;
+ if(sm<.985||dekat>0.&&W.a<.4){float l=L.b*9.,li=floor(l),t=smoothstep(.3,.7,l-li);vec2 pa=P/4.6,x=gx/4.6,y=gy/4.6;                                         // rincian: dua letak acak dari tekstur yang sama supaya ulangannya tidak kelihatan
+  if(dekat>0.){if(t<1.)D=textureGrad(butirT,pa+sin(vec2(3.,7.)*li)*.5,x,y)*(1.-t);if(t>0.)D+=textureGrad(butirT,pa+sin(vec2(3.,7.)*(li+1.))*.5,x,y)*t;D=(D*2.-1.)*dekat;}}
+ if(sm<.985){c=textureGrad(tanahT,uv+D.rb*.0002*rapat,ux*.7,uy*.7).rgb;                                                               // titik foto 23 cm terlihat kabur dari dekat: tepinya dibuat bergerigi mengikuti butir
+  float warni=smoothstep(.04,.11,max(c.r,c.g)-c.b);
+  c*=1.-.3*smoothstep(.48,.75,c.g)*a.w*warni;
+  if(tengah>0.){vec2 q=vec2(P.x*.6+P.y*.8,P.y*.6-P.x*.8)/19.;vec4 S=textureLod(butirT,q,lg-4.25);          // rumpun rumput dan semak di atas tanah kering, 0,3 sampai 4 m
+   float r=smoothstep(.44,.6,S.a+(L.a-.5)*.5+D.r*.09+D.a*.12),k=(a.y+(a.w+K.r)*warni)*tengah,h=smoothstep(-.03,.05,c.g-c.r);
+   vec3 kering=c*vec3(1.,1.,.94)+vec3(.035,.026,.012),rumput=mix(c*vec3(.86,.9,.76),c*vec3(.74,.82,.66),h);c=mix(c,mix(kering,rumput,r)*(1.+(S.r-.5)*.9*(1.-.5*dekat)),k*.85);
+   float ru=D.r*(.5+.5*r)+D.b*.35*(1.-r)+D.g*.3*(1.-r);c*=1.+dekat*(ru*k+(D.b*.2+D.g*.12)*a.w*(1.-warni)+D.g*.85*K.g+(D.b*.12+D.g*.08)*K.r+bercak*.1*(a.y+a.w));}
+ }else c=W.rgb;
+ if(sm>.015){vec3 s=W.rgb;
+  if(dekat>0.){                                                       // pematang tajam: tepi tidak rata oleh rumpun rumput, kaki lumpur basah gelap, punggung rumput kering dan setapak
+   float J=W.a*4.+D.a*.16+D.r*.13,lb=max(length(gx),length(gy)),p=1.-smoothstep(.5-lb,.62+lb,J),kaki=smoothstep(.4,.6,J)*(1.-smoothstep(.62,1.05+lb,J)),q=smoothstep(-.35,.5,D.a+bercak*.6);
+   vec3 rm=mix(vec3(.51,.47,.31),vec3(.34,.40,.18),q)*(.55+dot(s,vec3(.36)))*(1.+D.r*.7+D.b*.3);s=mix(s,s*vec3(.62,.6,.55),kaki*.6*dekat);s=mix(s,rm,p*dekat);pem=mix(pem,p,dekat);
+  }
+  s*=1.-.34*pem*max(udHadap(v),0.);c=mix(c,s,sm);A.xy*=1.-pem;
+ }
+ if(dekat>0.){vec4 M=textureGrad(normalT,uv,ux,uy);liar=M.a*sm*dekat;tahap=mix(tahap,K.b,dekat);
+  c*=1.+D.r*liar*.3;
   if(A.x+A.w>.02){vec4 k=textureGrad(riakT,P/3.1,gx/3.1,gy/3.1)*2.-1.;vec2 e=(k.xy*cos(tn.w)+k.zw*sin(tn.w))*(A.w>A.x?.1:.022);n=normalize(vec3(e.x,1.,e.y));}
-  vec3 m=vec3(M.r*2.-1.,0.,M.g*2.-1.);m.y=sqrt(max(1.-dot(m,m),.04));c*=1.+dekat*(.42*(clamp(dot(m,sunDir)/sunDir.y,.25,1.5)-1.)-.3*(M.b-.25)*step(.25,M.b));
- }else{c=texture2D(tanahT,uv,tn.y).rgb;A=texture2D(kelasA,uv);if(max(abs(P.x),abs(P.y))>${UK / 2}.){vec2 k=textureLod(kelasB,uv,3.).rg;c=mix(c,textureLod(tanahT,uv+.03,7.).rgb,min(1.,3.*(k.x+k.y)));}}
+  vec3 m=vec3(M.r*2.-1.,0.,M.g*2.-1.);m.y=sqrt(max(1.-dot(m,m),.04));c*=1.+dekat*(1.-sm)*(.42*(clamp(dot(m,sunDir)/sunDir.y,.25,1.5)-1.)-.3*(M.b-.25)*step(.25,M.b));
+ }
+ float tp=max(abs(P.x),abs(P.y));if(tp>${UK / 2 - 2}.){vec2 k=textureLod(kelasB,uv,2.).rg;vec4 S=textureLod(butirT,P/23.,lg-4.5);c=mix(c,mix(vec3(.45,.41,.27),vec3(.29,.35,.16),smoothstep(.38,.62,S.a+(L.a-.5)*.7))*(.7+.6*S.r),smoothstep(.05,.3,k.x+k.y)*smoothstep(${UK / 2 - 2}.,${UK / 2 + 14}.,tp));}   // cermin di luar peta: jalan dan rel tidak ikut, diganti semak
  // rumpun padi dalam baris. Hanya diambil selama barisnya masih lebih lebar dari titik layar
  vec2 gb=vec2(dot(gx,baris.xy),dot(gy,baris.xy));float g2=dot(gb,gb);if(g2<.5&&A.x+A.y>.02){
   vec2 al=vec2(-baris.y,baris.x)*${BARIS / PETAK_PADI[0]};vec3 q=textureGrad(padiT,vec2(dot(P,al),barisPadi(P,baris.xy)/${PETAK_PADI[1]}.),vec2(dot(gx,al),gb.x/${PETAK_PADI[1]}.)*.75,vec2(dot(gy,al),gb.y/${PETAK_PADI[1]}.)*.75).rgb;
   float f=1.-smoothstep(.2,.5,g2),h=mix(.8,1.6,smoothstep(.0,.45,tahap))*(1.+.5*bercak)*(1.25+.35*v.y),k=min(q.r*h,1.),kr=padi.x*h;vec3 daun=c*.3+vec3(.085,.19,.015),air=max((c-daun*padi.y*h)/(1.-kr),c*.6);air=mix(air,vec3(dot(air,vec3(.3,.6,.1)))*vec3(1.02,1.,.93),.4);
   c=mix(c,(A.x*(air*(1.-k)+daun*min(q.g*h,1.))+A.y*c*(.42+.58*q.b/padi.z)+c*max(0.,1.-A.x-A.y)),f*(1.-.5*liar));buka=mix(1.,(1.-k)/(1.-kr),f);
  }
- c*=1.+bercak*(A.x+A.y)*.1;c=max(c,0.)*tn.z*(1.-.14*max(udHadap(v),0.));                       // melawan matahari yang terlihat sisi teduhnya
+ c*=1.+bercak*(A.x+A.y)*.07;c=tnSinar(max(c,0.)*tn.z*(1.-.14*max(udHadap(v),0.)),vP,d,tm);                       // melawan matahari yang terlihat sisi teduhnya
  // pantulan langit di air, hanya di sela rumpun: makin miring dan makin ke arah matahari makin kuat, pada sudut sangat miring tertutup batang padi. Warna foto digelapkan dulu supaya rata-ratanya kembali ke foto
- genang=A.x*(1.+.75*bercak);if(A.x+A.w>.02){float s=max(-v.y,.02),f=clamp(-dot(v,n),.02,1.),q=1.-f,F=q*q;F=.02+.98*F*F*q;vec3 r=reflect(v,n);r.y=abs(r.y);
-  float h=max(udHadap(r),0.),k=max(dot(r,sunDir),0.);k*=k;k*=k;k*=k;k*=k;k*=k;k*=k;c*=1.-.2*A.x*min(buka,1.);c=mix(c,langit(r),clamp(F*(1.7+1.5*h*h)*(A.w+genang*exp(-.15*sqrt(1.-s*s)/s)*buka),0.,.85))+k*k*k*.5*(A.w+genang*buka)*vec3(1.,.98,.94);}
+ genang=A.x*(1.+.35*bercak);if(A.x+A.w>.02){float s=max(-v.y,.02),f=clamp(-dot(v,n),.02,1.),q=1.-f,F=q*q;F=.02+.98*F*F*q;vec3 r=reflect(v,n);r.y=abs(r.y);
+  float h=max(udHadap(r),0.),k=max(dot(r,sunDir),0.);k*=k;k*=k;k*=k;k*=k;k*=k;k*=k;c*=1.-.1*A.x*min(buka,1.);c=mix(c,langit(r),clamp(F*(1.+1.9*h*h)*(A.w+genang*exp(-.15*sqrt(1.-s*s)/s)*buka),0.,.85))+k*k*k*.5*tm*(A.w+genang*buka)*vec3(1.,.98,.94);}
  float R=length(P);c=udara(c,vP);if(R>${UK / 2}.)c=mix(c,latar(v,sd,sx,sy),smoothstep(${UK / 2 + 120}.,luar.z,R));
  gl_FragColor=vec4(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.,1.);}`;
 
@@ -135,11 +155,12 @@ function halus(A, n, kali = 1) {                                                
   const t = new Float32Array(n * n); while (kali--) { for (let y = 0; y < n; y++) { const o = y * n; for (let x = 0; x < n; x++) t[o + x] = (A[o + (x ? x - 1 : 0)] + 2 * A[o + x] + A[o + (x < n - 1 ? x + 1 : x)]) * .25; }
     for (let y = 0; y < n; y++) { const o = y * n, a = (y ? y - 1 : 0) * n, b = (y < n - 1 ? y + 1 : y) * n; for (let x = 0; x < n; x++) A[o + x] = (t[a + x] + 2 * t[o + x] + t[b + x]) * .25; } } return A;
 }
-function topeng(kelas, petak, H) {
+function topeng(kelas, petak, H, basah, wil) {
   const n2 = N * N, F = () => new Float32Array(n2), a = [F(), F(), F(), F()], b = [F(), F(), F(), F()], sw = F(), liar = F(), P = new Uint8Array(n2 * 4), KA = new Uint8Array(n2 * 4), KB = new Uint8Array(n2 * 4), NT = new Uint8Array(n2 * 4);
   for (let i = 0, j = 0; i < n2; i++, j += 4) { const k = kelas[i], R = petak[j]; P[j] = R; P[j + 1] = petak[j + 1]; P[j + 2] = petak[j + 2];
-    if (k === 1) { const h = Math.max(0, Math.min(1, (R - 20) / 130)), g = h * h * (3 - 2 * h); a[0][i] = 1 - g; a[1][i] = g; b[2][i] = R / 255; sw[i] = 1; liar[i] = petak[j + 2] / 255; P[j + 3] = 255; }
-    else if (k === 2 || k === 3 || k === 4) { a[2][i] = 1; if (k > 2) b[3][i] = 1; } else if (k === 8) a[3][i] = 1; else if (k === 5) b[0][i] = 1; else if (k === 6) b[1][i] = 1; }
+    if (wil[i]) { a[0][i] = basah[i]; a[1][i] = 1 - basah[i]; } else if (k === 1) a[2][i] = 1;
+    if (k === 1) { b[2][i] = R / 255; sw[i] = 1; liar[i] = petak[j + 2] / 255; P[j + 3] = 255; }
+    else if (wil[i]); else if (k === 2 || k === 3 || k === 4) { a[2][i] = 1; if (k > 2) b[3][i] = 1; } else if (k === 8) a[3][i] = 1; else if (k === 5) b[0][i] = 1; else if (k === 6) b[1][i] = 1; }
   [...a, ...b, sw, liar].forEach(A => halus(A, N));
   for (let y = 0, i = 0, j = 0; y < N; y++) for (let x = 0; x < N; x++, i++, j += 4) {
     const s = Math.max(sw[i], .02); for (let k = 0; k < 4; k++) { KA[j + k] = a[k][i] * 255 + .5; KB[j + k] = (k === 2 ? Math.min(1, b[2][i] / s) : b[k][i]) * 255 + .5; }
@@ -147,9 +168,39 @@ function topeng(kelas, petak, H) {
     NT[j] = (nx * q * .5 + .5) * 255 + .5; NT[j + 1] = (nz * q * .5 + .5) * 255 + .5; NT[j + 2] = Math.max(0, Math.min(1, .25 + (l + r + u + d - 4 * H[i]) * .7)) * 255; NT[j + 3] = Math.min(1, liar[i] / s) * 255;
   } return { P, KA, KB, NT, sw };
 }
+// Warna sawah dari kelas dan petak saja, supaya petak tetap jelas dengan foto apa pun. Tiap petak satu warna (zaitun, hijau, cokelat, berair), pematang diberi sisi terang dan sisi gelap menurut arah matahari.
+function lukisSawah(kelas, petak, H, foto, sun, NW) {
+  const n2 = N * N, no = new Int32Array(n2), basah = new Float32Array(n2), J = new Float32Array(n2).fill(99), W = [0, 1, 2].map(() => new Float32Array(n2)), st = new Int32Array(n2), wil = new Uint8Array(n2), P = [[0, 0, 0, 0, 1e9]], ac = (a, b) => { let t = Math.imul(a ^ 0x9E3779B9, 0x85EBCA6B) ^ Math.imul(b + 77, 0xC2B2AE35); t = Math.imul(t ^ t >>> 15, 0x2C1B3C6D); return ((t ^ t >>> 13) >>> 0) / 4294967296; };
+  for (let i = 0, id = 0; i < n2; i++) { if (kelas[i] !== 1 || no[i]) continue; id++; let a = 0, b = 1, t = 0, hj = 0; st[0] = i; no[i] = id;                                      // satu petak = titik sawah yang bersambungan
+    while (a < b) { const k = st[a++], x = k % N, j = k * 4; t += petak[j]; hj += foto[j + 1] - Math.max(foto[j], foto[j + 2]); for (const q of [x ? k - 1 : -1, x < N - 1 ? k + 1 : -1, k - N, k + N]) if (q >= 0 && q < n2 && kelas[q] === 1 && !no[q]) { no[q] = id; st[b++] = q; } }
+    t /= b * 255; hj /= b * 255; const u = ac(id, 1), r = ac(id, 2), g = ac(id, 3), rapat = hj > .13 && t > .3, bs = rapat ? 0 : t < .32 ? .65 + .35 * u : u < .16 ? .55 + 2.5 * u : u < .5 ? .28 : .05, T = 1 + (r - .5) * .16;
+    let c = rapat ? [.29, .43, .11] : [.39 + .04 * g, .455 - .01 * g, .175 + .05 * g]; if (!rapat && g < .3) c = [.355, .455, .15]; const air = r < .5 ? [.45, .43, .27] : [.445, .455, .29]; c = c.map((v, k) => (v + (air[k] - v) * Math.min(1, bs * 1.15)) * T); P.push([...c, bs, b]); }
+  // petak terdekat merambat ke pita pematang, lalu garis tengah pematang = batas antar petak. Pita di kelas.png lebarnya 1 sampai 6 m, jadi tidak dipakai langsung
+  const Q = new Float32Array(n2); for (let i = 0; i < n2; i++) { if (P[no[i]][4] < 34) no[i] = 0; Q[i] = no[i] ? 0 : 1e6; }
+  const sapu = petakSaja => { for (let arah = 0; arah < 2; arah++) for (let k = 0; k < n2; k++) { const i = arah ? n2 - 1 - k : k, x = i % N, y = i / N | 0, s = arah ? 1 : -1, x1 = x + s, y1 = y + s; const c = (q, w) => { if (!petakSaja) { if (J[q] + w < J[i]) J[i] = J[q] + w; } else if (Q[q] + w < Q[i]) { Q[i] = Q[q] + w; no[i] = no[q]; } };
+    if (x1 >= 0 && x1 < N) c(i + s, 1); if (y1 >= 0 && y1 < N) { c(i + s * N, 1); if (x1 >= 0 && x1 < N) c(i + s * N + s, 1.414); if (x - s >= 0 && x - s < N) c(i + s * N - s, 1.414); } } };
+  sapu(true); const ikut = i => no[i] && (Q[i] === 0 || Q[i] < 7 && (kelas[i] === 2 || kelas[i] === 1)) ? no[i] : 0; for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) { const a = ikut(i); wil[i] = a ? 1 : 0; if (x < N - 1 && ikut(i + 1) !== a || y < N - 1 && ikut(i + N) !== a) J[i] = 0; } sapu(false);
+  for (let i = 0; i < n2; i++) { const p = P[no[i]]; W[0][i] = p[0]; W[1][i] = p[1]; W[2][i] = p[2]; basah[i] = p[3]; J[i] = Math.min(J[i], 5); } halus(J, N, 1); for (let i = 0; i < n2; i++) J[i] = Math.max(0, J[i] - .3) * SEL;
+  // cahaya: lereng tanah dan punggung pematang ke arah matahari
+  const L = new Float32Array(n2), sx = Math.sign(sun[0]) * (Math.abs(sun[0]) > .2 ? 1 : 0), sy = Math.sign(sun[2]) * (Math.abs(sun[2]) > .2 ? 1 : 0), o = sy * N + sx, ls = Math.hypot(sx, sy) * SEL * 2 || 1;
+  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) { const i = y * N + x, nx = (H[i - 1] - H[i + 1]) / (2 * SEL), nz = (H[i - N] - H[i + N]) / (2 * SEL), l = (nx * sun[0] + sun[1] + nz * sun[2]) / Math.sqrt(1 + nx * nx + nz * nz) / sun[1]; L[i] = .75 * (Math.max(.2, Math.min(1.5, l)) - 1) + .22 * (J[i + o] - J[i - o]) / ls * Math.max(0, 1 - J[i] / 1.7); }
+  const d1 = derau(N, 48, 4, .6, 61), d2 = derau(N, 160, 3, .7, 62), D = new Uint8Array(NW * NW * 4), sk = N / NW;
+  for (let y = 0, j = 0; y < NW; y++) { const v = Math.max(0, Math.min(N - 1.001, (y + .5) * sk - .5)), y0 = v | 0, fy = v - y0, yn = Math.min(N - 1, (y + .5) * sk | 0) * N; for (let x = 0; x < NW; x++, j += 4) {
+    const u = Math.max(0, Math.min(N - 1.001, (x + .5) * sk - .5)), x0 = u | 0, fx = u - x0, i = y0 * N + x0, n = yn + Math.min(N - 1, (x + .5) * sk | 0); if (Q[n] > 12) { D[j] = 100; D[j + 1] = 108; D[j + 2] = 55; D[j + 3] = 255; continue; }
+    const a = (1 - fx) * (1 - fy), b = fx * (1 - fy), c = (1 - fx) * fy, d = fx * fy, f = A => A[i] * a + A[i + 1] * b + A[i + N] * c + A[i + N + 1] * d, jr = f(J), l = 1 + f(L), e = f(d1), h = f(d2);
+    const tb = Math.max(0, Math.min(1, (e * .8 + h * .35 - .18) * 1.6)) * .55, lp = 1 + h * .05 + e * .05, p = Math.max(0, Math.min(1, (.55 + h * .17 + e * .1 - jr) / .28)), kk = 1 - .26 * Math.max(0, 1 - Math.abs(jr - .75) / .3), kr = Math.max(0, Math.min(1, .55 + e * .9 + h * .4));   // tb = gerombol hijau dalam petak, p = pematang, kk = kaki basah, kr = kering
+    for (let k = 0; k < 3; k++) { const s = W[k][n] * lp * kk, w = s + ([.33, .44, .15][k] - s) * tb * (basah[n] > .1 ? .8 : .3), g = [.37, .43, .19][k] + ([.60, .55, .37][k] - [.37, .43, .19][k]) * kr; D[j + k] = Math.max(0, Math.min(255, (w + (g - w) * p) * l * 255)); }
+    D[j + 3] = Math.min(255, jr * 63.75); } }
+  return { D, basah, wil };
+}
 function arahDominan(S) {                                                           // arah tepi petak yang paling banyak; hasil arah hadap (0 = utara) yang sejajar baris
   let c = 0, s = 0; for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) { const i = y * N + x, gx = S[i + 1] - S[i - 1], gz = S[i + N] - S[i - N]; c += gx * gx - gz * gz; s += 2 * gx * gz; }
   const g = .5 * Math.atan2(s, c) + Math.PI / 2, x = Math.cos(g), z = Math.sin(g); return Math.atan2(x, -z);
+}
+
+function landai(b) {                                                              // punggung bukit cakrawala: dihaluskan mendatar dan dipendekkan, aslinya landai dan samar di kabut
+  const w = b.width, h = b.height, a = Math.round(h * .3), z = Math.round(h * .7), n = document.createElement('canvas'), k = document.createElement('canvas'), x = n.getContext('2d'), y = k.getContext('2d'); k.width = w; k.height = h; n.width = w / 32; n.height = z - a; x.imageSmoothingQuality = y.imageSmoothingQuality = 'high';
+  x.drawImage(b, 0, a, w, z - a, 0, 0, w / 32, z - a); const t = Math.round((z - a) * .6); y.drawImage(b, 0, z, w, h - z, 0, z, w, h - z); for (const g of [-w, 0, w]) y.drawImage(n, 0, 0, w / 32, z - a, g, z - t, w, t); return createImageBitmap(k, { premultiplyAlpha: 'premultiply' });
 }
 
 // ---------- pasang ----------
@@ -160,7 +211,7 @@ async function pasang(scene, { dasar = 'aset/peta/', mutu = 1 } = {}) {
   const kanvas = (n, b) => { const k = document.createElement('canvas'); k.width = k.height = n; const x = k.getContext('2d', { willReadFrequently: n === N && b !== foto }); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, n, n); return k; };
   const titik = b => { const d = kanvas(N, b).getContext('2d').getImageData(0, 0, N, N).data; b.close(); return d; }, kd = titik(kb), petak = titik(pb), kanvasPeta = kanvas(1024, foto);
   const U = new Uint16Array(hb), a0 = paket.tinggi.min, sk = (paket.tinggi.max - a0) / 65535, H = new Float32Array(N * N), kelas = new Uint8Array(N * N); for (let i = 0; i < H.length; i++) { H[i] = a0 + U[i] * sk; kelas[i] = kd[i * 4]; }
-  const urut = H.slice().sort(), rata = urut[urut.length * .3 | 0], tp = topeng(kelas, petak, H), arahBaris = arahDominan(tp.sw);
+  const urut = H.slice().sort(), rata = urut[urut.length * .3 | 0], ls = lukisSawah(kelas, petak, H, kanvasPeta.getContext('2d').getImageData(0, 0, N, N).data, paket.matahari, mutu >= 1 ? 2048 : 1024), tp = topeng(kelas, petak, H, ls.basah, ls.wil), arahBaris = arahDominan(tp.sw);
 
   // tinggi: persis segitiga yang digambar
   const cermin = i => { i &= 2 * N - 1; return i >= N ? 2 * N - 1 - i : i; }, r0 = LUAR[0], r1 = LUAR[1];
@@ -172,16 +223,16 @@ async function pasang(scene, { dasar = 'aset/peta/', mutu = 1 } = {}) {
   const buangan = [], C = B.Constants, tek = (t, wu, wv, an) => { t.wrapU = wu; t.wrapV = wv; t.anisotropicFilteringLevel = an; buangan.push(t); return t; }, CM = B.Texture.MIRROR_ADDRESSMODE, UL = B.Texture.WRAP_ADDRESSMODE, TRI = B.Texture.TRILINEAR_SAMPLINGMODE, DEKAT = B.Texture.NEAREST_SAMPLINGMODE;
   const mentah = (d, n, mip, m, an = 1) => tek(new B.RawTexture(d, n, n, C.TEXTUREFORMAT_RGBA, scene, mip, false, mip ? TRI : DEKAT), m, m, an), bit = (b, wu, wv, an) => new Promise((ok, no) => { engine.createTexture('', false, false, scene, TRI, t => ok(tek(new B.BaseTexture(scene, t), wu, wv, an)), (m, e) => no(e || Error(m)), b); });
   const tinggiT = tek(new B.RawTexture(H, N, N, C.TEXTUREFORMAT_R, scene, false, false, DEKAT, C.TEXTURETYPE_FLOAT), CM, CM, 1), petakT = mentah(tp.P, N, false, CM);
-  const [tanahT, cakraT] = await Promise.all([bit(foto, CM, CM, mutu >= 1 ? 16 : 4), bit(cb, UL, B.Texture.CLAMP_ADDRESSMODE, 1)]); foto.close(); cb.close();
-  const kelasA = mentah(tp.KA, N, true, CM, 4), kelasB = mentah(tp.KB, N, true, CM, 2), normalT = mentah(tp.NT, N, true, CM, 2), butirT = mentah(butir(paket.matahari), 1024, true, UL, mutu >= 1 ? 4 : 2), riakT = mentah(riak(), 256, true, UL, 1), rp = padiRumpun(mutu >= 1 ? 2048 : 1024), padiT = await bit(await createImageBitmap(rp.kanvas, { colorSpaceConversion: 'none' }), UL, UL, mutu >= 1 ? 4 : 2);
+  const [tanahT, cakraT] = await Promise.all([bit(foto, CM, CM, mutu >= 1 ? 16 : 4), bit(await landai(cb), UL, B.Texture.CLAMP_ADDRESSMODE, 1)]); foto.close(); cb.close();
+  const warnaT = mentah(ls.D, mutu >= 1 ? 2048 : 1024, true, CM, mutu >= 1 ? 8 : 4), kelasA = mentah(tp.KA, N, true, CM, 4), kelasB = mentah(tp.KB, N, true, CM, 2), normalT = mentah(tp.NT, N, true, CM, 2), butirT = mentah(butir(paket.matahari), 1024, true, UL, mutu >= 1 ? 4 : 2), riakT = mentah(riak(), 256, true, UL, 1), rp = padiRumpun(mutu >= 1 ? 2048 : 1024), padiT = await bit(await createImageBitmap(rp.kanvas, { colorSpaceConversion: 'none' }), UL, UL, mutu >= 1 ? 4 : 2);
 
   // seragam: nilainya diubah di tempat, jadi tidak ada benda baru tiap bingkai
   const eye = new B.Vector3(), sunDir = new B.Vector3(...paket.matahari), kabut = new B.Vector3(.78, .81, .84), lod = new B.Vector4(0, 0, 0, 60 * mutu), tn = new B.Vector4(68 * mutu, -.5, 1, 0), luar = new B.Vector4(rata, r0, r1, 0);
   const baris = new B.Vector4(Math.cos(arahBaris) / BARIS, Math.sin(arahBaris) / BARIS, 0, 0), UD = ['eye', 'sunDir', 'kabut', 'haze', 'fogD', 'fogK', 'udaraArah'], S = B.Effect.ShadersStore;
-  S.tanahVertexShader = VERT; S.tanahFragmentShader = FRAG; S.tanahLangitVertexShader = LVERT; S.tanahLangitFragmentShader = LFRAG;
+  S.tanahVertexShader = VERT; S.tanahFragmentShader = frag(); S.tanahLangitVertexShader = LVERT; S.tanahLangitFragmentShader = LFRAG;
   const isi = b => { b.setVector3('eye', eye); b.setVector3('sunDir', sunDir); b.setVector3('kabut', kabut); b.setFloat('haze', .00085); b.setFloat('fogD', .0001); b.setFloat('fogK', .03); b.setFloat('udaraArah', 1); buangan.push(b); return b; };
-  const bahan = isi(new B.ShaderMaterial('tanah', scene, { vertex: 'tanah', fragment: 'tanah' }, { attributes: ['position', 'simpul'], uniforms: ['viewProjection', 'lod', 'luar', 'tn', 'baris', 'padi', ...UD], samplers: ['tinggiT', 'tanahT', 'kelasA', 'kelasB', 'normalT', 'butirT', 'riakT', 'padiT', 'cakraT'] }));
-  bahan.setVector4('lod', lod); bahan.setVector4('luar', luar); bahan.setVector4('tn', tn); bahan.setVector4('baris', baris); bahan.setVector3('padi', new B.Vector3(...rp.rata)); for (const [k, t] of Object.entries({ tinggiT, tanahT, kelasA, kelasB, normalT, butirT, riakT, padiT, cakraT })) bahan.setTexture(k, t);
+  const bahan = isi(new B.ShaderMaterial('tanah', scene, { vertex: 'tanah', fragment: 'tanah' }, { attributes: ['position', 'simpul'], uniforms: ['viewProjection', 'lod', 'luar', 'tn', 'baris', 'padi', ...UD], samplers: ['tinggiT', 'tanahT', 'kelasA', 'kelasB', 'normalT', 'butirT', 'riakT', 'padiT', 'warnaT', 'cakraT'] }));
+  bahan.setVector4('lod', lod); bahan.setVector4('luar', luar); bahan.setVector4('tn', tn); bahan.setVector4('baris', baris); bahan.setVector3('padi', new B.Vector3(...rp.rata)); for (const [k, t] of Object.entries({ tinggiT, tanahT, kelasA, kelasB, normalT, butirT, riakT, padiT, warnaT, cakraT })) bahan.setTexture(k, t);
   const bahanLangit = isi(new B.ShaderMaterial('langit', scene, { vertex: 'tanahLangit', fragment: 'tanahLangit' }, { attributes: ['position'], uniforms: ['view', 'projection', ...UD], samplers: ['cakraT'], needAlphaBlending: true }));
   bahanLangit.setTexture('cakraT', cakraT); bahanLangit.backFaceCulling = false; bahanLangit.alphaMode = C.ALPHA_DISABLE;             // masuk antrean tembus pandang paling awal: digambar setelah semua benda padat, jadi hanya mengisi titik yang masih kosong
 
