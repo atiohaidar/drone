@@ -7,7 +7,7 @@
 (typeof window !== 'undefined' ? window : globalThis).Kendali = (() => {
 const DR = Math.PI / 180, G = 9.81, H = 1 / 240, KAKI = .051, KEPALA = .1, RJ = .196, G0 = -.1, TANPA = -1e9, PUTAR0 = 1257;
 //            batas dari manual                                                     perkiraan rasa: kp tanggapan laju, rem miring saat tongkat lepas, lm laju miring, ak percepatan putar, av percepatan tegak, sl perubahan laju yang diminta per detik
-const MODE = { tenang: { laju: 4, naik: 1.5, turun: 1, miring: 20 * DR, putar: 30 * DR, kp: 1.15, rem: 12 * DR, lm: 45 * DR, ak: 70 * DR, av: 2.5, sl: 2.4 },
+const MODE = { tenang: { laju: 4, naik: 1.5, turun: 1, miring: 20 * DR, putar: 30 * DR, kp: 1.15, rem: 12 * DR, lm: 45 * DR, ak: 70 * DR, av: 2.5, sl: 2.4, ks: .52, ka: 1.1, kr: .9, kb: 1.5, at: .8 },
   normal: { laju: 8, naik: 2, turun: 1.8, miring: 20 * DR, putar: 130 * DR, kp: 1.7, rem: 20 * DR, lm: 130 * DR, ak: 420 * DR, av: 5, sl: 14, ks: .36, ka: 2.15, kr: 2.1, kb: 4.4, at: 1.3 },
   cepat: { laju: 13, naik: 4, turun: 3, miring: 30 * DR, putar: 150 * DR, kp: 2, rem: 28 * DR, lm: 190 * DR, ak: 620 * DR, av: 8, sl: 60, ks: .39, ka: 3.9, kr: 2.1, kb: 4.6, at: 1.15 } };
 const NAMA = ['tenang', 'normal', 'cepat'], CX = [0], CZ = [0]; for (let i = 0; i < 8; i++) { CX.push(Math.cos(i * Math.PI / 4) * RJ); CZ.push(Math.sin(i * Math.PI / 4) * RJ); }

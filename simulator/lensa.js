@@ -78,7 +78,7 @@ function pasang(scene, kamera, o = {}) {
   }
   const siap = () => { for (const k in ew) if (!ew[k].effect.isReady()) return false; return true; }, lintas = (w, s, t) => { alat.sumber(s); er.render(w, t); };
   function gambar(cam) {
-    if (cam !== kamera || S.mutu <= .01 || lepas || eng._currentRenderTarget || gl.isContextLost()) return; if (!ew) { alat(); kotor = buatKotor(); } if (!siap()) return;
+    if (cam !== kamera || cam.outputRenderTarget || S.mutu <= .01 || lepas || eng._currentRenderTarget || gl.isContextLost()) return; if (!ew) { alat(); kotor = buatKotor(); } if (!siap()) return;
     const w = eng.getRenderWidth(), h = eng.getRenderHeight(); if (w < 2 || h < 2) return; if (!tx || w !== W || h !== H) ukuran(w, h);
     eng._bindTextureDirectly(gl.TEXTURE_2D, tx.asal.texture, true); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h); eng._bindTextureDirectly(gl.TEXTURE_2D, null);
     eng.setAlphaMode(Cn.ALPHA_DISABLE); eng.setColorWrite(true); const penuh = S.mutu >= .5;

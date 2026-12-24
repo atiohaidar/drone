@@ -4,7 +4,7 @@
 window.Tempat = (() => {
   const DASAR = 'aset/peta/', MODUL = 'aset/modul/', LUAS = SIZE, TENGAH = HALF, BATAS = 17, RES_MIN = .7;   // BATAS = waktu bingkai yang masih dianggap lancar (ms)
   const API = { masalah: [], udara: null, paket: null, modul: {}, bagian: {}, siap: null }, kosong = new Float32Array(HN * HN);
-  let T = null, Rl = null, Bg = null, Tn = null, K = null, Dr = null, C = null, Ls = null, Su = null, mainScene = null, siapOk; API.siap = new Promise(ok => siapOk = ok);
+  let T = null, Rl = null, Bg = null, Tn = null, K = null, Dr = null, C = null, Ls = null, Su = null, Pm = null, mainScene = null, siapOk; API.siap = new Promise(ok => siapOk = ok);
   const catat = (nama, e) => { const t = nama + ': ' + (e && e.message || e); if (!API.masalah.includes(t)) { API.masalah.push(t); console.warn('[tempat]', t); } };
   const hitungMs = {}, blok = async (nama, fn) => { const t0 = performance.now(); try { return await fn(); } catch (e) { catat(nama, e); return null; } finally { bagi(nama); hitungMs[nama] = Math.round((hitungMs[nama] || 0) + performance.now() - t0); } };
   let nMesh = 0; const dikenal = new WeakSet(), bagi = nama => { if (!mainScene) return; for (const m of mainScene.meshes) if (!dikenal.has(m)) { dikenal.add(m); (API.bagian[nama] ||= []).push(m); } nMesh = mainScene.meshes.length; };   // mesh baru dicatat sebagai milik modul yang baru saja berjalan
@@ -163,7 +163,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     }
     K.langkah(dt, D); return true;
   };
-  World.kamera = dt => { if (!K || TEST.shot) return; if (D.menu) cam.fov = .92; else K.kamera(D, dt, cam, D.fpv ? 'fpv' : 'kejar'); };
+  World.kamera = dt => { if (!K || TEST.shot) return; const pm = Pm && D.pemain && !D.menu; if (Pm) { Pm.tampil(!!pm); if (!pm) Pm.arah(); } if (D.menu) cam.fov = .92; else if (pm) Pm.kamera(dt); else K.kamera(D, dt, cam, D.fpv ? 'fpv' : 'kejar'); };
 
   // ---------- peta kecil ----------
   function bingkaiPeta(J) {                                          // pusat dan lebar dari lintasan, dijepit supaya tetap di dalam peta
@@ -220,7 +220,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
   // suara drone, angin, dan kereta. Baru berbunyi setelah pengguna menekan sesuatu. Galat = simulator jalan tanpa suara
   function pasangSuara() {
     if (!window.Suara || !K) return; let S = null, t0 = performance.now(); try { S = API.modul.suara = Suara.pasang({ kereta: API.modul.jadwal, jalur: deret }); } catch (e) { catat('suara', e); return; }
-    const k = { D, K: K.keadaan, mata: cam.position, yaw: 0, fpv: false, diam: false }; perbaruan.push(['suara', () => { const t = performance.now(), dt = Math.min(.1, (t - t0) / 1000); t0 = t; k.mata = cam.position; k.yaw = Math.PI - cam.rotation.y; k.fpv = D.fpv; k.diam = D.menu; S.perbarui(dt, k); }]);
+    const k = { D, K: K.keadaan, mata: cam.position, yaw: 0, fpv: false, diam: false }; perbaruan.push(['suara', () => { const t = performance.now(), dt = Math.min(.1, (t - t0) / 1000); t0 = t; k.mata = cam.position; k.yaw = Math.PI - cam.rotation.y; k.fpv = D.fpv; k.pemain = D.pemain; k.diam = D.menu; S.perbarui(dt, k); }]);
   }
   // lintasan akhir layar dan suasana udara. Tanpa lensa.js, atau kalau galat, gambarnya langsung ke layar seperti biasa
   function pasangLensa(scene) {
@@ -240,14 +240,24 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     nav.addEventListener('click', e => { const o = e.target.closest('[data-o]'); if (o) { e.stopPropagation(); location.hash = '#opsi-' + o.dataset.o; } }, true);   // index.html memuat ulang halaman saat pindah dunia
     if (K) {                                                         // tulisan HUD: mode, angin, dan keadaan dari kendali.js. Elemen diganti salinan supaya tidak ikut ditulis hud()
       const a = document.querySelector('#h2 .bar b'), l = document.querySelector('#h2 [data-v=w]'), w = l.cloneNode(); w.removeAttribute('data-v'); l.replaceWith(w); let ta = '', tw = '';
-      const NAMA = { tenang: 'Mode tenang', normal: 'Mode normal', cepat: 'Mode cepat' }, KET = { otomatis: 'Terbang otomatis', pulang: 'Pulang', mendarat: 'Mendarat', rem: 'Rem' };
+      const NAMA = { tenang: 'Mode C, halus', normal: 'Mode N, normal', cepat: 'Mode S, sport' }, KET = { otomatis: 'Terbang otomatis', pulang: 'Pulang', mendarat: 'Mendarat', rem: 'Rem' };
       perbaruan.push(['hud', () => { const k = K.keadaan, x = KET[k.status] || NAMA[k.mode] || k.mode, y = k.angin.toFixed(1).replace('.', ','); if (x !== ta) a.textContent = ta = x; if (time - tulis > .5 || time < tulis) { tulis = time; if (y !== tw) w.textContent = tw = y; } }]); let tulis = -1;
-      document.querySelector('#menu .ctl').innerHTML = '<b>Papan tik siap.</b> W S naik turun, A D putar, panah maju mundur dan geser. 1 2 3 mode, Shift cepat, Spasi rem, Q E arah kamera, C ganti pandangan, H pulang, R ulang, M suara. Gamepad juga bisa dipakai.';
+      document.querySelector('#menu .ctl').innerHTML = '<b>Papan tik siap.</b> W S naik turun, A D putar, panah maju mundur dan geser. 1 2 3 = mode C N S (halus, normal, sport), Shift sport sementara, Spasi rem, Q E arah kamera, C ganti pandangan (belakang drone, kamera drone, pemain), V dekatkan layar HP, H pulang, R ulang, M suara. Gamepad juga bisa dipakai.';
     } else document.querySelector('#menu .ctl').innerHTML = '<b>Papan tik siap.</b> Kiri W A S D, kanan tombol panah. Gamepad juga bisa dipakai.';
     for (const m of mainScene.meshes) if (m.subMeshes && m.getTotalVertices() > 0) for (const s of m.subMeshes) try { s.setBoundingInfo(m.getBoundingInfo()); } catch (e) { catat('batas ' + m.name, e); }      // modul yang memangkas indexCount (LOD) kehilangan batas submesh, lalu pengurutan benda tembus pandang galat
-    pasangPilihanMutu();
+    pasangPilihanMutu(); pasangPemain();
     engine.runRenderLoop(sekali);
   };
+  // sudut pandang pemain dan pilihan mode C N S
+  function pasangPemain() {
+    if (!K) return; const g = $('kecepatan'), tb = [...g.children]; g.hidden = false; let lalu = ''; g.addEventListener('click', e => { const b = e.target.closest('button'); if (b) K.mode(b.dataset.m); });
+    perbaruan.push(['mode', () => { const m = K.keadaan.mode; if (m !== lalu) { lalu = m; for (const b of tb) b.setAttribute('aria-pressed', b.dataset.m === m); } }]);
+    if (!window.Pemain) return; try { const J = API.paket.mulai; Pm = API.modul.pemain = Pemain.pasang({ scene: mainScene, cam, engine, K, D, tinggi: T ? T.tinggi : groundAt, kelas: T && T.kelas, penghalang, mulai: J, sunDir: API.udara.sunDir, sembunyi: v => M.dr.setEnabled(!v) }); } catch (e) { catat('pemain', e); return; }
+    Pm.siapkan(); bagi('pemain'); World.pemain = true; const layar = $('layar'), titik = $('titik'), q = new BABYLON.Vector3();
+    World.gantiKamera = () => { document.body.classList.toggle('pemain', D.pemain); layar.hidden = !D.pemain; if (!D.pemain) titik.hidden = true; }; World.dekatkanLayar = () => { if (D.pemain) { Pm.dekat = !Pm.dekat; layar.setAttribute('aria-pressed', Pm.dekat); } };
+    addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) World.dekatkanLayar(); });
+    perbaruan.push(['titik', () => { if (!D.pemain) return; const d = Pm.jarak(); BABYLON.Vector3.TransformCoordinatesToRef(D.p, cam.getViewMatrix(), q); const ui = $('ui'), h = ui.clientHeight, f = h / 2 / Math.tan(cam.fov / 2), kecil = !D.menu && !Pm.dekat && q.z < -.5 && f * .25 / d < 9; titik.hidden = !kecil; if (kecil) titik.style.transform = `translate(${(ui.clientWidth / 2 - q.x * f / q.z).toFixed(1)}px,${(h / 2 + q.y * f / q.z).toFixed(1)}px)`; }]);
+  }
   const sekali = async () => {
     if (!$('load').hidden) return; engine.stopRenderLoop(sekali); document.querySelectorAll('#proto [data-o]').forEach(b => b.setAttribute('aria-pressed', 'false')); const bukaMenu = () => { if (/^#tempat-menu/.test(location.hash) && !D.menu) act('menu'); }; bukaMenu(); addEventListener('hashchange', bukaMenu); if (TEST.shot) kunciMutu(1, 1);
     const belum = () => mainScene.meshes.filter(m => m.isEnabled() && m.isVisible && m.material && !m.material.isReady(m, !!m.hasThinInstances)); for (let i = 0; i < 300 && belum().length; i++) await tidur(100); for (const m of belum()) catat('shader', m.name + ' belum siap'); siapOk(API);   // Tempat.siap selesai saat semua yang tampak sudah bisa digambar
@@ -269,7 +279,9 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
   }
 
   // ---------- tiap bingkai ----------
+  const UMPAN = { tanah: 1, rel: 1, bangunan: 1, tanaman: 1 }, susunUmpan = E => { for (const p of perbaruan) if (UMPAN[p[0]] && !p[2]) p[1](E, time); for (const m of mats) m.setVector3('eye', E); };      // untuk layar HP: hanya bagian yang bergantung letak kamera
   World.tiapFrame = E => {
+    if (Pm && D.pemain && !D.menu) try { Pm.umpan(susunUmpan); } catch (e) { Pm = null; World.pemain = D.pemain = false; catat('pemain', e); }
     slow = 0; if (!asli) jaga();                                     // slow = 0: penurun resolusi lama di hud() tidak ikut campur
     for (let i = 0; i < perbaruan.length; i++) { const p = perbaruan[i]; if (p[2]) continue; try { p[1](E, time); } catch (e) { p[2] = true; catat(p[0] + ' (berhenti diperbarui)', e); } if (mainScene.meshes.length !== nMesh) bagi(p[0]); }
   };
