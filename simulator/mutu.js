@@ -12,6 +12,7 @@ window.Mutu = (() => {
   }, NAMA = Object.keys(PILIHAN), KUNCI = 'drone-grafik';
   // Patokan dari laptop acuan (Radeon 680M): nilai tes ACUAN, dan waktu gambar Tinggi = TETAP + PER_MPX x juta piksel (ms)
   const ACUAN = .71, TETAP = 4.2, PER_MPX = 4.4, SASARAN = 15;
+  const Lk = window.Lokasi, tempat = Lk && Lk.daftar.length > 1 ? Lk.daftar : [];                    // pilihan tempat baru muncul kalau ada lebih dari satu
   const ingat = n => { try { if (n) localStorage.setItem(KUNCI, n); else return localStorage.getItem(KUNCI); } catch (e) { } return null; };
   const alamat = new URLSearchParams(location.search).get('grafik'), kecil = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900;
   let janji, M = { nama: 'tinggi', p: PILIHAN.tinggi, pilihan: PILIHAN, hasil: null, ingat, siap: new Promise(ok => { janji = ok; }), tes, perkiraan, saran, pakai };
@@ -55,11 +56,15 @@ window.Mutu = (() => {
 #pilihGrafik input{margin:0;width:18px;height:18px;accent-color:#292925}#pilihGrafik .j{font-weight:600;font-size:16px}#pilihGrafik .j i{font-style:normal;font-weight:500;font-size:13px;margin-left:8px;padding:2px 8px;border-radius:20px;background:#292925;color:#fcfcfa}
 #pilihGrafik .f{font-size:13px;color:#5c5c55;font-variant-numeric:tabular-nums;white-space:nowrap}#pilihGrafik .k{grid-column:2/4;font-size:14px;color:#5c5c55}
 #pilihGrafik .go1{display:block;width:100%;height:50px;margin:16px 0 0;border-radius:10px;background:#292925;color:#fcfcfa;font:600 17px Inter,system-ui,sans-serif}#pilihGrafik .kc{margin:12px 0 0;font-size:13px;color:#5c5c55}
-@media(min-width:600px){#pilihGrafik .st1{min-height:22px}}@media(max-height:560px){#pilihGrafik{padding:12px 16px}#pilihGrafik h1{font-size:21px}#pilihGrafik .st1{min-height:0;margin-bottom:10px}}@media(max-height:560px) and (min-width:600px){#pilihGrafik form{max-width:760px}#pilihGrafik fieldset{grid-template-columns:1fr 1fr}#pilihGrafik .go1{height:44px;margin-top:10px}}`;
-    e.innerHTML = `<form><h1>Pilih grafik</h1><p class="st1" role="status">Mengetes perangkatmu sebentar…</p><fieldset aria-label="Mutu grafik">${NAMA.map(n => `<label><input type="radio" name="g" value="${n}"><span class="j">${PILIHAN[n].judul}</span><span class="f"></span><span class="k">${PILIHAN[n].ket}</span></label>`).join('')}</fieldset><button class="go1" type="submit">Muat simulator</button><p class="kc">Kalau berat, mutu turun sendiri. Pilihan bisa diganti lagi di menu.</p></form>`;
+@media(min-width:600px){#pilihGrafik .st1{min-height:22px}}@media(max-height:560px){#pilihGrafik{padding:12px 16px}#pilihGrafik h1{font-size:21px}#pilihGrafik .st1{min-height:0;margin-bottom:10px}}@media(max-height:560px) and (min-width:600px){#pilihGrafik form{max-width:760px}#pilihGrafik fieldset{grid-template-columns:1fr 1fr}#pilihGrafik .go1{height:44px;margin-top:10px}}`+ (tempat.length ? `
+#pilihGrafik h2{font-size:16px;font-weight:600;margin:18px 0 8px}#pilihGrafik h1+fieldset{margin-top:14px}#pilihGrafik h2+.st1{margin:-4px 0 10px}@media(min-width:480px){#pilihGrafik .tmp{grid-template-columns:1fr 1fr}}@media(min-width:600px){#pilihGrafik form{max-width:760px}#pilihGrafik fieldset{grid-template-columns:1fr 1fr}#pilihGrafik label{padding:9px 14px}}
+#pilihGrafik .go1{position:sticky;bottom:0;box-shadow:0 0 0 8px #fcfcfa,0 24px 0 8px #fcfcfa}` : '');
+    e.innerHTML = `<form>${tempat.length ? `<h1>Pilih tempat</h1><fieldset class="tmp" aria-label="Tempat">${tempat.map(t => `<label><input type="radio" name="l" value="${t.nama}"${t.nama === Lk.nama ? ' checked' : ''}><span class="j">${t.judul}</span><span></span><span class="k">${t.ket}</span></label>`).join('')}</fieldset><h2>Grafik</h2>` : '<h1>Pilih grafik</h1>'}<p class="st1" role="status">Mengetes perangkatmu sebentar…</p><fieldset aria-label="Mutu grafik">${NAMA.map(n => `<label><input type="radio" name="g" value="${n}"><span class="j">${PILIHAN[n].judul}</span><span class="f"></span><span class="k">${PILIHAN[n].ket}</span></label>`).join('')}</fieldset><button class="go1" type="submit">Muat simulator</button><p class="kc">Kalau berat, mutu turun sendiri. Pilihan bisa diganti lagi di menu.</p></form>`;
     document.head.append(s); document.body.append(e); const f = e.querySelector('form'), st = e.querySelector('.st1'), radio = n => f.querySelector(`[value=${n}]`), lama = ingat(); let disentuh = false; radio(PILIHAN[lama] ? lama : kecil ? 'ringan' : 'sedang').checked = true;
-    f.addEventListener('change', () => { disentuh = true; }); f.addEventListener('keydown', k => k.stopPropagation());
-    f.addEventListener('submit', k => { k.preventDefault(); ingat(pakai(f.elements.g.value)); e.remove(); s.remove(); document.getElementById('c')?.focus(); janji(M.nama); });
+    f.addEventListener('change', k => { if (k.target.name === 'g') disentuh = true; }); f.addEventListener('keydown', k => k.stopPropagation());
+    f.addEventListener('submit', k => { k.preventDefault(); ingat(pakai(f.elements.g.value));
+      if (tempat.length) { const l = Lk.ingat(Lk.pakai(f.elements.l.value)); if (l !== Lk.nama) { f.querySelector('.go1').disabled = true; f.querySelector('.go1').textContent = 'Membuka tempat…'; location.replace(Lk.alamat(l, M.nama)); return; } }          // paket yang sudah dimuat bukan yang dipilih: buka lagi, langsung masuk
+      e.remove(); s.remove(); document.getElementById('c')?.focus(); janji(M.nama); });
     const mulai = () => tes().catch(() => ({ nilai: 0, kartu: '', ada: false })).then(h => {
       M.hasil = h; if (!e.isConnected) return; const n = saran(h), kartu = namaKartu(h.kartu); st.textContent = '';
       if (!h.ada) { st.textContent = 'Peramban ini tidak bisa menampilkan grafik 3D (WebGL 2). Coba Chrome atau Edge terbaru.'; return; }
@@ -70,6 +75,8 @@ window.Mutu = (() => {
     });
     requestAnimationFrame(() => setTimeout(mulai, 60));
   }
+  // tanda dari pilihan tempat di layar awal dibuang, supaya muat ulang menampilkan layar awal lagi
+  if (PILIHAN[alamat] && new URLSearchParams(location.search).has('lanjut')) { const u = new URL(location.href); u.searchParams.delete('grafik'); u.searchParams.delete('lanjut'); history.replaceState(null, '', u); }
   if (PILIHAN[alamat]) janji(pakai(alamat)); else if (/^#(tempat-langsung|opsi-)/.test(location.hash) || window.__test) janji(pakai('tinggi')); else layar();
   return M;
 })();

@@ -152,11 +152,11 @@ float ambil(float k,vec2 u){vec2 c=vec2(mod(k,8.),floor(k/8.));return texture2D(
 float isi(vec2 u){return mix(ambil(pilih.x,u),ambil(pilih.y,u),pilih.z);}
 void main(){float b=.012+.075*vU.y,a=.28*isi(vU);for(int i=0;i<6;i++){float t=float(i)*1.0472;a+=.12*isi(vU+vec2(cos(t),sin(t)*pilih.w)*b);}float s=length(vP.xz-kaki.xz);a*=smoothstep(0.,.03,min(min(vU.x,1.-vU.x),min(vU.y,1.-vU.y)));a=max(a*.66*vT,.55*exp(-s*s*22.));gl_FragColor=vec4(vec3(.05,.055,.05),a);}`;
 
-function pasang({ scene, cam, engine, K, D, tinggi, kelas, penghalang, mulai, sunDir, sembunyi }) {
+function pasang({ scene, cam, engine, K, D, tinggi, kelas, penghalang, mulai, tempat, sunDir, sembunyi }) {          // tempat = [x, z] tetap dari paket; tanpa itu dicari di belakang mulai
   // ---------- tempat berdiri: pematang terdekat di belakang titik mulai yang lapang ----------
   const lapang = (x, z) => { const y = tinggi(x, z); for (let i = 0; i < 9; i++) { const a = i * .7, r = i ? 1.6 : 0; const h = penghalang(x + Math.cos(a) * r, z + Math.sin(a) * r, y + 3); if (h > y + .3) return false; } return true; };
   const datar = (x, z) => Math.max(...[[.5, 0], [-.5, 0], [0, .5], [0, -.5]].map(([a, b]) => Math.abs(tinggi(x + a, z + b) - tinggi(x, z))));
-  let dx = mulai[0], dz = mulai[1] + 6, baik = 1e9;
+  let dx = mulai[0], dz = mulai[1] + 6, baik = 1e9; if (tempat) [dx, dz] = tempat; else
   for (let r = 5; r < 34; r += .5) for (let a = -1.2; a <= 1.2; a += .08) { const x = mulai[0] + Math.sin(a) * r, z = mulai[1] + Math.cos(a) * r, n = Math.abs(r - 9) * .25 + Math.abs(a) * 2 + datar(x, z) * 14 + (!kelas || kelas(x, z) === 2 ? 0 : 6); if (n < baik && lapang(x, z)) { baik = n; dx = x; dz = z; } }
   const kaki = tinggi(dx, dz), mata = new V(dx, kaki + 1.62, dz);
 

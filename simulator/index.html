@@ -95,6 +95,8 @@ b{font-weight:600}.n{font-variant-numeric:tabular-nums}
 </div>
 <nav id="proto" aria-label="Pilih opsi"><button data-o="1">1 Diorama</button><button data-o="2">2 Lembah pagi</button><button data-o="3">3 Sinematik sore</button><button data-a="menu">Menu awal</button><button data-a="touch">Joystick</button><span id="perf" class="n"></span></nav>
 <div id="load"><b>Menyiapkan lembah</b><i><i id="lp"></i></i></div>
+<script src="lokasi.js"></script>
+<script>if (!Lokasi.bawaan) document.querySelector('#load b').textContent = 'Menyiapkan ' + Lokasi.p.judul.toLowerCase();</script>
 <script src="mutu.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"></script>
 <script src="world.js"></script><script src="sawah.js"></script>
@@ -103,9 +105,9 @@ const TEMPAT_BAWAAN = true, tempat = () => /^#tempat/.test(location.hash) || TEM
 addEventListener('hashchange', () => { if (tempat() !== aktif) location.reload(); });
 document.documentElement.classList.toggle('tempat', aktif);
 // berkas gambar dan peta diminta sekarang juga, berbarengan. Modul memintanya lagi satu per satu nanti dan langsung dapat dari simpanan peramban
-if (aktif) for (const f of ['peta/peta.json', 'peta/tinggi.bin', 'peta/tanah.webp', 'peta/kelas.png', 'peta/petak.png', 'modul/atlas.jpg', 'modul/kereta-lok.jpg', 'modul/kereta-gerbong.jpg', 'modul/drone.json', 'modul/drone.bin']) fetch('aset/' + f).then(r => r.arrayBuffer()).catch(() => { });
+if (aktif) for (const f of [...['peta.json', 'tinggi.bin', 'tanah.webp', 'kelas.png', 'petak.png'].map(f => Lokasi.p.dasar + f), ...['atlas.jpg', 'kereta-lok.jpg', 'kereta-gerbong.jpg', 'drone.json', 'drone.bin'].map(f => 'aset/modul/' + f)]) fetch(f).then(r => r.arrayBuffer()).catch(() => { });
 if (aktif) (window.Mutu && Mutu.siap || Promise.resolve()).then(() => fetch('aset/modul/atlas-tanaman3' + (window.Mutu && /^(ringan|sedang)$/.test(Mutu.nama) ? '-kecil' : '') + '.webp')).then(r => r.arrayBuffer()).catch(() => { });   // gambar pohon menurut tingkat grafik yang dipilih
-if (aktif) for (const s of ['suasana.js', 'bahan.js', 'cahaya.js', 'lensa.js', 'suara.js', 'aset/modul/kereta.js', 'aset/modul/bangunan.js', 'aset/modul/tanaman.js', 'aset/modul/remote-sirip.js', 'tanah.js', 'rel.js', 'kendali.js', 'remote.js', 'drone.js', 'pemain.js', 'misi.js', 'orang.js', 'tempat.js']) document.write('<script src="' + s + '"><\/script>');
+if (aktif) for (const s of ['suasana.js', 'bahan.js', 'cahaya.js', 'lensa.js', 'suara.js', 'aset/modul/kereta.js', 'aset/modul/bangunan.js', ...(Lokasi.p.modul || []).map(m => 'aset/modul/' + m + '.js'), 'aset/modul/tanaman.js', 'aset/modul/remote-sirip.js', 'tanah.js', 'rel.js', 'tabrak.js', 'jatuh.js', 'kendali.js', 'remote.js', 'drone.js', 'rusak.js', 'pemain.js', 'misi.js', 'orang.js', 'tempat.js']) document.write('<script src="' + s + '"><\/script>');
 }</script>
 <script src="main.js"></script>
 </body></html>
