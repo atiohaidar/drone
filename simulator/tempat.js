@@ -4,7 +4,7 @@
 window.Tempat = (() => {
   const MU = () => window.Mutu ? Mutu.p : { anak: 2, tanah: 1, bayang: 4096, dekat: 2048, jauh: 1 }, DASAR = window.Lokasi ? Lokasi.p.dasar : 'aset/peta/', MODUL = 'aset/modul/', LUAS = window.Lokasi ? Lokasi.ukuran : SIZE, TENGAH = LUAS / 2, BATAS = 17, RES_MIN = .55;   // BATAS = waktu bingkai yang masih dianggap lancar (ms)
   const API = { masalah: [], udara: null, paket: null, modul: {}, bagian: {}, siap: null }, kosong = new Float32Array(HN * HN);
-  let V2 = false, T = null, Rl = null, Bg = null, Tn = null, K = null, Dr = null, C = null, Ls = null, Su = null, Pm = null, Ms = null, Og = null, Rk = null, Bt = null, benturNyata = true, mainScene = null, siapOk; API.siap = new Promise(ok => siapOk = ok);
+  let V2 = false, T = null, Rl = null, Bg = null, Tn = null, K = null, Dr = null, C = null, Ls = null, Su = null, Pm = null, Ms = null, Og = null, Rk = null, Bt = null, Bl = null, benturNyata = true, mainScene = null, siapOk; API.siap = new Promise(ok => siapOk = ok);
   const catat = (nama, e) => { const t = nama + ': ' + (e && e.message || e); if (!API.masalah.includes(t)) { API.masalah.push(t); console.warn('[tempat]', t); } };
   const hitungMs = {}, blok = async (nama, fn) => { const t0 = performance.now(); try { return await fn(); } catch (e) { catat(nama, e); return null; } finally { bagi(nama); hitungMs[nama] = Math.round((hitungMs[nama] || 0) + performance.now() - t0); } };
   let nMesh = 0; const dikenal = new WeakSet(), bagi = nama => { if (!mainScene) return; for (const m of mainScene.meshes) if (!dikenal.has(m)) { dikenal.add(m); (API.bagian[nama] ||= []).push(m); } nMesh = mainScene.meshes.length; };   // mesh baru dicatat sebagai milik modul yang baru saja berjalan
@@ -166,7 +166,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
       const i = letak(D.s, tuju), v = path.laju[i] * Math.max(0, Math.min(1, 1.6 - Math.hypot(tuju.x - D.p.x, tuju.y - D.p.y, tuju.z - D.p.z) / 5)); letak(D.s + 7, tuju2); const yaw = Math.atan2(tuju2.x - tuju.x, tuju.z - tuju2.z); letak(D.s + v * .6, tuju3); letak(D.s + v * .6 + 1, tuju2);   // arah laju diambil 0,6 detik di depan supaya tidak melebar di tikungan
       const x = tuju2.x - tuju3.x, y = tuju2.y - tuju3.y, z = tuju2.z - tuju3.z, l = v / (Math.hypot(x, y, z) || 1); K.sasaran(tuju.x, tuju.y, tuju.z, x * l, y * l, z * l, yaw); D.s += v * dt;
     }
-    K.langkah(dt, D); if (Bt) try { Bt.langkah(dt); } catch (e) { catat('bot', e); try { Bt.buang(); } catch { } Bt = null; } return true;
+    K.langkah(dt, D); if (Bt) try { Bt.langkah(dt); } catch (e) { catat('bot', e); try { Bt.buang(); } catch { } Bt = null; } if (Bl && Bl.fase) Bl.langkah(dt); return true;
   };
   World.kamera = dt => { if (!K || TEST.shot) return; const pm = Pm && D.pemain && !D.menu; if (Bt && Bt.keadaan.menonton && !D.menu) { if (Pm) { Pm.tampil(false); Pm.arah(); } Bt.kamera(dt); return; } if (Pm) { Pm.tampil(!!pm); if (!pm) Pm.arah(); } if (D.menu) cam.fov = .92; else if (pm) Pm.kamera(dt); else K.kamera(D, dt, cam, D.fpv ? 'fpv' : 'kejar'); };
 
@@ -294,7 +294,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     } else document.querySelector('#menu .ctl').innerHTML = '<b>Papan tik siap.</b> Kiri W A S D, kanan tombol panah. Gamepad juga bisa dipakai.';
     pasangRemote();
     for (const m of mainScene.meshes) if (m.subMeshes && m.getTotalVertices() > 0) for (const s of m.subMeshes) try { s.setBoundingInfo(m.getBoundingInfo()); } catch (e) { catat('batas ' + m.name, e); }      // modul yang memangkas indexCount (LOD) kehilangan batas submesh, lalu pengurutan benda tembus pandang galat
-    pasangPilihanMutu(); pasangPemain(); pasangMisi(); pasangBot();
+    pasangPilihanMutu(); pasangPemain(); pasangMisi(); pasangBot(); pasangBalap();
     engine.runRenderLoop(sekali);
   };
   // remote DJI asli lewat kabel USB (remote.js)
@@ -332,9 +332,14 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     try { Bt = API.modul.bot = Bot.pasang({ scene: mainScene, cam, engine, D, K, Pm, paket: API.paket, tinggi: T ? T.tinggi : groundAt, halangan: diamnya, puncak, jalurDi: (x, z) => { const k = sel(x, z); return k < 0 ? 0 : LARANG[k]; }, tajuk: tajukB, batas: API.batasTerbang, T: API.modul.tabrak, jalurRel: API.modul.jalurRel, jalur: deret, jadwal: API.modul.jadwal, drone: { dasar: MODUL, ...cahaya() }, cahaya: C, suara: () => API.modul.suara, misi: () => Ms, nyata: () => benturNyata, jatuhP: () => API.modul.jatuh, benih, nyala: localStorage.getItem('drone-bot') !== '0', catat }); } catch (e) { catat('bot', e); return; }
     let t0 = 0; bagi('bot'); World.gantiPandangan = () => !!Bt && Bt.gantiPandangan(); World.letakBot = () => Bt && Bt.keadaan.nyala ? Bt.D.p : null; perbaruan.push(['bot', (E, t) => { if (Bt) Bt.perbarui(Math.max(0, Math.min(.1, t - t0))); t0 = t; }]);
   }
+  // mode balapan (balap.js): di sini hanya tombolnya, lintasan dan drone bot dibuat saat pertama dibuka
+  function pasangBalap() {
+    if (!K || !window.Balap || !API.modul.tabrak) return; try { Bl = API.modul.balap = Balap.pasang({ scene: mainScene, cam, engine, D, K, tinggi: T ? T.tinggi : groundAt, tajuk, batas: API.batasTerbang, T: API.modul.tabrak, misi: () => Ms, bot: () => Bt, jatuhP: () => API.modul.jatuh, nyata: () => benturNyata, suara: () => API.modul.suara, udara: cahaya, cahaya: C, dasar: MODUL, lokasi: window.Lokasi ? Lokasi.nama : 'lembah-kereta', benih: +new URLSearchParams(location.search).get('benih') || undefined, catat }); } catch (e) { catat('balap', e); return; }
+    if (!Bl) return; let t0 = 0; perbaruan.push(['balap', (E, t) => { Bl.perbarui(Math.max(0, Math.min(.1, t - t0))); t0 = t; }]);
+  }
   // satu sumber cahaya dan kabut untuk semua modul, drone, dan gerbang
   function sebar() {
-    const u = API.udara, v = BABYLON.Vector3.FromArray(u.sunDir).normalize(), kb = new BABYLON.Color3(...u.kabut); for (const [n, f] of [['tanah', () => T && T.atur(cahaya())], ['rel', () => Rl && Rl.atur(cahaya())], ['kereta', () => API.modul.kereta && API.modul.kereta.set(cahaya())], ['bangunan', () => Bg && Bg.atur(cahaya())], ['tanaman', () => Tn && Tn.atur(cahaya())], ['rusak', () => Rk && Rk.atur(cahaya())], ['drone', () => Dr && Dr.atur(cahaya())], ['suasana', () => Su && Su.atur && Su.atur(cahaya())], ['orang', () => Og && Og.atur(cahaya())], ['lensa', () => Ls && Ls.atur && Ls.atur({ sunDir: API.udara.sunDir })], ['bot', () => Bt && Bt.atasi(cahaya())]]) try { f(); } catch (e) { catat(n, e); }
+    const u = API.udara, v = BABYLON.Vector3.FromArray(u.sunDir).normalize(), kb = new BABYLON.Color3(...u.kabut); for (const [n, f] of [['tanah', () => T && T.atur(cahaya())], ['rel', () => Rl && Rl.atur(cahaya())], ['kereta', () => API.modul.kereta && API.modul.kereta.set(cahaya())], ['bangunan', () => Bg && Bg.atur(cahaya())], ['tanaman', () => Tn && Tn.atur(cahaya())], ['rusak', () => Rk && Rk.atur(cahaya())], ['drone', () => Dr && Dr.atur(cahaya())], ['suasana', () => Su && Su.atur && Su.atur(cahaya())], ['orang', () => Og && Og.atur(cahaya())], ['lensa', () => Ls && Ls.atur && Ls.atur({ sunDir: API.udara.sunDir })], ['bot', () => Bt && Bt.atasi(cahaya())], ['balap', () => Bl && Bl.atur()]]) try { f(); } catch (e) { catat(n, e); }
     for (const m of mats) { m.setColor3('kabut', kb); m.setVector3('sunDir', v); for (const k of ['haze', 'fogD', 'fogK']) m.setFloat(k, u[k]); } Object.assign(OPT[2], { sun: u.sunDir, haze: u.haze, fogD: u.fogD, fogK: u.fogK });
   }
   API.atur = u => { Object.assign(API.udara, u); sebar(); };

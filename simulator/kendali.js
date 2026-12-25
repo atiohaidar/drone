@@ -218,7 +218,8 @@ function buat(opsi) {
 
   // ---------- pulang otomatis ----------
   const atas = (x, z) => { let a = tinggi(x, z); const b = halang(x, z, 1e9), c = tajuk ? tajuk.atas(x, z) : TANPA; if (b > a) a = b; return c > a ? c : a; };
-  function pulang() { if (putus) { aksi?.('tolak', true); return false; } return mulaiPulang(); }          // tombol pulang: tidak sampai ke drone selama sinyal putus
+  let balapan = false;
+  function pulang() { if (balapan) return false; if (putus) { aksi?.('tolak', true); return false; } return mulaiPulang(); }          // tombol pulang: tidak sampai ke drone selama sinyal putus
   function mulaiPulang() {
     tugas = 0; if (tahap) { batalPulang(); return false; } if (!rumah.ada || darat) return false; const ex = rumah.x - s.px, ez = rumah.z - s.pz, d = Math.hypot(ex, ez), n = Math.min(900, 4 + Math.ceil(d / 1.5)); let a = TANPA;
     for (let i = 0; i <= n; i++) { const x = s.px + ex * i / n, z = s.pz + ez * i / n, q = d > .1 ? 1.2 / d : 0; a = Math.max(a, atas(x, z), atas(x - ez * q, z + ex * q), atas(x + ez * q, z - ex * q)); }
@@ -239,7 +240,7 @@ function buat(opsi) {
   // putus = drone tidak menerima stik, rem, dan tombol; mengerem dan melayang TUNGGU detik, lalu pulang otomatis (RTH). Tersambung lagi sesudah SAMBUNG m di dalam batas; pulangnya tetap jalan sampai diambil alih
   const PUTUS = 25, SAMBUNG = 50, LEMAH = 90, TUNGGU = 3; let putus = false, tPutus = 0;
   function hubungan(dt, otomatis) {          // dipanggil di langkah tetap, jadi hasilnya sama di semua fps
-    const k = keadaan, sisa = batas - Math.max(Math.abs(s.px), Math.abs(s.pz)), diam = darat || !!(jatuh && jatuh.aktif); if (otomatis || opsi.radio === false) { putus = false; k.mutu = 1; } else { k.mutu = jepit((sisa - PUTUS) / (LEMAH - PUTUS), 0, 1);
+    const k = keadaan, sisa = batas - Math.max(Math.abs(s.px), Math.abs(s.pz)), diam = darat || !!(jatuh && jatuh.aktif); if (otomatis || balapan || opsi.radio === false) { putus = false; k.mutu = 1; } else { k.mutu = jepit((sisa - PUTUS) / (LEMAH - PUTUS), 0, 1);
       if (!putus && sisa < PUTUS && !diam) { putus = true; tPutus = 0; rd = 0; remTk = false; aksi?.('putus', true); } else if (putus && (sisa > SAMBUNG || diam)) { putus = siapAmbil = false; aksi?.('sambung', true); }
       if (putus && (tPutus += dt) > TUNGGU && !tahap && tugas !== 2) mulaiPulang(); }
     k.putus = putus; k.tPutus = putus ? tPutus : 0;
@@ -308,7 +309,8 @@ function buat(opsi) {
 
   return { langkah, tongkat, kamera, pulang, ulang, keadaan, arahPutar: [1, -1, -1, 1],
     // tombol lepas landas dan mendarat: naik sendiri ke 1,2 m, atau turun pelan di tempat. Tekan lagi = batal
-    landas(paksa) { if (putus && !paksa) return 'putus'; if (tahap) batalPulang(); if (tugas) { tugas = 0; return 'batal'; } const q = darat || !!(jatuh && jatuh.diam); if (jatuh && jatuh.diam && !jatuh.layak()) return 'patah'; tugas = q ? 1 : 2; return q ? 'naik' : 'turun'; }, roda(v) { rd = jepit(angka(v), -1, 1); }, rem(v) { remTk = !!v; },
+    lomba(ya) { balapan = !!ya; if (ya) { batalPulang(); tugas = 0; } },          // selama balapan: tanpa batas sinyal, pulang otomatis, dan tombol landas
+    landas(paksa) { if (balapan) return 'batal'; if (putus && !paksa) return 'putus'; if (tahap) batalPulang(); if (tugas) { tugas = 0; return 'batal'; } const q = darat || !!(jatuh && jatuh.diam); if (jatuh && jatuh.diam && !jatuh.layak()) return 'patah'; tugas = q ? 1 : 2; return q ? 'naik' : 'turun'; }, roda(v) { rd = jepit(angka(v), -1, 1); }, rem(v) { remTk = !!v; },
     daratkan(D) { D.p.y = tinggi(D.p.x, D.p.z) + KAKI; raba(D.p.x, D.p.y, D.p.z, D.p.y - KAKI); D.p.y = s.lantai + KAKI; ulang(D); darat = true; s.td = 9; s.T = 0; s.m0 = s.m1 = s.m2 = s.m3 = 0; },      // mulai dari tanah, motor mati
     mode(n) { const i = NAMA.indexOf(n); if (i >= 0) modeDipilih = i; return NAMA[modeDipilih]; },
     sasaran(x, y, z, vx, vy, vz, yaw) { jalan.ada = true; jalan.x = x; jalan.y = y; jalan.z = z; jalan.vx = vx; jalan.vy = vy; jalan.vz = vz; jalan.yaw = yaw; },      // terbang otomatis: drone mengejar titik ini dengan fisika yang sama (dipanggil tiap bingkai selama D.auto)
