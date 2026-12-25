@@ -73,9 +73,9 @@ void main(){vec3 p=position,n=normal;vO=p;
 #else
  p+=gerak.x>0.?geser1*gerak.x:-geser0*gerak.x;
 #ifdef ALAT
- // tekan = tombol arah (-1..1), pulang, rem, foto; putar = roda gimbal, arah pulang, letak penunjuk gimbal
- float id=floor(gerak.y+.5);if(id>.5){if(id<1.5){float a=tekan.x*(p.x+.045);p.z+=.10*a-.0004*abs(tekan.x);n.x-=.10*tekan.x;}else if(id<2.5)p.z-=.0015*tekan.y;else if(id<3.5)p.z-=.0015*tekan.z;else if(id<4.5)p.y-=.0014*tekan.w;
-  else if(id<5.5){float c=cos(putar.x),s=sin(putar.x);mat2 m=mat2(c,s,-s,c);p.yz=m*(p.yz-RODA)+RODA;n.yz=m*n.yz;}else if(id<6.5){float c=cos(putar.y),s=sin(putar.y);p.xy=mat2(c,-s,s,c)*(p.xy-RUMAH)+RUMAH;}else p.x+=putar.z;}
+ // tekan = letak sakelar mode (-1..1), pulang, rem, foto; putar = roda gimbal, tombol terbang, arah panahnya (1 naik, -1 turun)
+ float id=floor(gerak.y+.5);if(id>.5){if(id<1.5)p.x+=.0070*tekan.x;else if(id<2.5)p.z-=.0015*tekan.y;else if(id<3.5)p.z-=.0015*tekan.z;else if(id<4.5)p.y-=.0014*tekan.w;
+  else if(id<5.5){float c=cos(putar.x),s=sin(putar.x);mat2 m=mat2(c,s,-s,c);p.yz=m*(p.yz-RODA)+RODA;n.yz=m*n.yz;}else{p.z-=.0015*putar.y;if(id>6.5)p.xy=(p.xy-TERBANG)*putar.z+TERBANG;}}
 #endif
 #endif
  vec4 w=world*vec4(p,1.);vP=w.xyz;vec3 s2=vec3(dot(world[0].xyz,world[0].xyz),dot(world[1].xyz,world[1].xyz),dot(world[2].xyz,world[2].xyz));vN=mat3(world)*(n/s2);vW=warna;vS=sifat;
@@ -88,7 +88,7 @@ void main(){vec3 p=position,n=normal;vO=p;
 const FS = () => KEPALA() + udaraGL() + cahayaGL() + `
 varying vec3 vP,vO,vN;varying vec4 vW,vS;varying vec2 vT;uniform mat4 world;uniform highp sampler3D medanT;uniform sampler2D acakT;uniform vec3 lo,uk,geser0,geser1;uniform vec4 bayang;
 #ifdef ALAT
-uniform vec4 nyala;          // baterai 0..1, sinyal 0..4, kedip, sedang pulang
+uniform vec4 nyala;          // baterai 0..1, -, kedip, sedang pulang
 #endif
 // bayang = [jangkau medan, awal, panjang langkah, lembut]
 float medan(vec3 p){vec3 q=(vec3(abs(p.x),p.yz)-lo)*uk;return max(max(abs(q.x-.5),abs(q.y-.5)),abs(q.z-.5))>.5?bayang.x*.65:(texture(medanT,q).r-.35)*bayang.x;}
@@ -117,7 +117,7 @@ void main(){vec3 n=normalize(vN),p=vO,v=normalize(eye-vP);float jenis=floor(vW.a
 #ifdef ALAT
  if(jenis>2.5){vec4 q=acak(U*(jenis<3.5?60.:26.));kasar=vS.w;kilap=.05;h=(q.g-.5)*.00007*step(.3,kasar);w*=.94+.12*acak(U*4.).r;
   if(jenis>5.5&&jenis<6.5){kilap=.50;kasar=.34;}
-  if(jenis>6.5&&jenis<7.5){float a=vS.x<.5?1.:vS.x<1.5?step(vS.y,nyala.x)*(nyala.x<.26?nyala.z:1.):vS.x<2.5?step(vS.y,nyala.y):nyala.w;lampu=a;w=mix(vS.x>2.5?w:w*.16,w,a);kasar=.6;h=0.;}
+  if(jenis>6.5&&jenis<7.5){float a=vS.x<.5?1.:vS.x<1.5?step(vS.y,nyala.x)*(nyala.x<.26?nyala.z:1.):nyala.w;lampu=a;w=mix(vS.x>2.5?w:w*.16,w,a);kasar=.6;h=0.;}
   if(jenis>7.5){kilap=.45;kasar=.28;}}
 #endif
 #ifdef ORANG
@@ -142,9 +142,9 @@ void main(){vec3 n=normalize(vN),p=vO,v=normalize(eye-vP);float jenis=floor(vW.a
 const VL = () => KEPALA() + cahayaGL() + `attribute vec3 position,normal;attribute vec2 uv,uv2;uniform mat4 world,viewProjection;uniform vec3 tempat;varying vec2 vU,vK;varying vec3 vP,vN;varying float vT;void main(){vec4 w=world*vec4(position,1.);vP=w.xyz;vN=mat3(world)*normal;vU=uv;vK=uv2;vT=caTeduh(tempat,vec3(0.,1.,0.));gl_Position=viewProjection*w;}`;
 const FL = () => KEPALA() + udaraGL() + `varying vec2 vU,vK;varying vec3 vP,vN;varying float vT;uniform sampler2D umpanT,tulisT,acakT;
 void main(){vec3 v=normalize(eye-vP),n=normalize(vN),r=reflect(-v,n),c;float nv=max(dot(n,v),0.),F=.045+.95*pow(1.-nv,5.);
- if(vK.x<.5){vec2 m=(vU-.5)*vec2(.1500,.0710),q=abs(m)-vec2(.0722,.0334)+.0062;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-.0062,a=fwidth(d);{vec2 k=abs(m)-vec2(.0750,.0355)+.0082;if(length(max(k,0.))>.0082)discard;}vec2 u=m/vec2(.1444,.0668)+.5;vec4 t=texture2D(tulisT,vec2(u.x,1.-(1.-u.y)*.759375));
+ if(vK.x<.5){vec2 m=(vU-.5)*vec2(.1500,.0710),q=abs(m)-vec2(.0722,.0334)+.0062;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-.0062,a=fwidth(d);{vec2 k=abs(m)-vec2(.0750,.0355)+.0082;if(length(max(k,0.))>.0082)discard;}vec2 u=m/vec2(.1444,.0668)+.5;vec4 t=texture2D(tulisT,vec2(u.x,1.-(1.-u.y)*.4673077));
   c=mix(texture2D(umpanT,u).rgb,t.rgb,t.a);c=mix(c,vec3(.012,.013,.016),smoothstep(-a,a,d));c=mix(c,vec3(.01),1.-smoothstep(.0016,.0019,length(m-vec2(-.0692,0.))));}
- else{vec4 t=texture2D(tulisT,vU);if(t.a<.5)discard;c=vK.x<1.5?mix(vec3(.030,.036,.040),t.rgb,t.a):mix(vec3(.05),t.rgb,t.a);F*=.8;}
+ else{vec4 t=texture2D(tulisT,vU);c=mix(vec3(.030,.036,.040),t.rgb,t.a);F*=.8;}
  float noda=.75+.5*acak(vP);vec3 R=pantulLangit(vec3(r.x,abs(r.y),r.z),.1);R=mix(vec3(.34,.33,.27),R,smoothstep(-.1,.2,r.y));c=c*(1.-F)+R*F*noda;c+=${v3(Su.matahari)}*vT*min(pow(max(dot(r,sunDir),0.),900.)*3.+pow(max(dot(r,sunDir),0.),60.)*.10,1.4);gl_FragColor=vec4(c,1.);}`.replace('acak(vP)', 'texture2D(acakT,vU*vec2(1.3,.6)).r');
 const VB = () => KEPALA() + cahayaGL() + `attribute vec3 position;attribute vec2 uv;uniform mat4 viewProjection;varying vec2 vU;varying vec3 vP;varying float vT;void main(){vU=uv;vP=position;vT=caTeduh(position+vec3(0.,.3,0.),vec3(0.,1.,0.));gl_Position=viewProjection*vec4(position,1.);}`;
 const FB = () => KEPALA() + `varying vec2 vU;varying vec3 vP;varying float vT;uniform sampler2D bentukT;uniform vec4 pilih;uniform vec3 kaki;
@@ -199,36 +199,55 @@ function pasang({ scene, cam, engine, K, D, tinggi, kelas, penghalang, mulai, te
   // bentuk kasar remote untuk bayangan dan gelap sentuh (separuh kanan)
   const alatD = (x, y, z) => Math.min(kotak(x, y, z, 0, .0890, -.0015, .0855, .0360, .0165, .014), kotak(x, y, z, 0, 0, 0, .0772, .0377, .0042, .003), batang(x, y, z, [.060, .110, -.008, .0135], [.0705, .087, -.016, .0160]), batang(x, y, z, [.0705, .087, -.016, .0160], [.0765, .056, -.0195, .0165]), batang(x, y, z, [.071, .140, -.0147, .0045], [.088, .194, -.0147, .0050]), batang(x, y, z, [.056, .0996, .012, .0024], [.056, .0996, .0255, .0068]), kotak(x, y, z, 0, .028, -.0110, .0330, .0230, .0030, .002));
   const mTangan = medan3((x, y, z) => Math.min(tangan(x, y, z), manset.f(x, y, z), alatD(x, y, z)), [0, -.095, -.080], [.182, .180, .066], .003, .04), byT = new B.Vector4(.04, .0016, .011, 9);
-  // Remote Sirip (aset/modul/remote-sirip.js, model milik pemilik proyek). Yang bergerak: dua stik, roda kiri = gimbal, tombol bahu kanan = foto, tombol arah = mode C N S, tombol rumah = pulang, tombol merah = rem.
-  // Layar kecil: sinyal, panah ke titik pulang, baterai, garis sudut gimbal. Empat lampu di samping tombol daya = baterai.
+  // Remote Sirip (aset/modul/remote-sirip.js, model milik pemilik proyek). Hanya berisi yang berguna: dua stik, roda kiri = gimbal, tombol bahu kanan = foto, sakelar geser = mode C N S, tombol panah = lepas landas atau mendarat, tombol rumah = pulang, tombol merah = rem.
+  // Semuanya bergerak dari keadaan terbang sebenarnya dan bisa ditekan dengan tetikus atau jari (TEKAN di bawah). Empat lampu = baterai. Layar kecil dan huruf C N S digambar di tulis().
   const R = new Jaring(), ks = k => () => [0, 0, 0, k];
   R.lempeng(.1545, .0755, .0085, .0105, .0030, [.20, .205, .215, .8], { sifat: ks(.3) });
   { const M = window.RemoteSirip, buka = (t, C) => new C(Uint8Array.from(atob(t), c => c.charCodeAt(0)).buffer), p = buka(M.p, Int16Array), n = buka(M.n, Int8Array), ix = buka(M.ix, Uint16Array), a0 = R.p.length / 3, BAHAN = { Shell: [.3, .46], ShellDark: [.3, .60], Rubber: [.3, .90], Accent: [.3, .58], Metal: [.6, .3], Glass: [.8, .3], ScreenLight: [.7, 0] };
-    for (const [nama, bhn, awal, jml, X, Y, Z] of M.bagian) { const h = parseInt(M.warna[bhn].slice(1), 16), [jn, kasar] = BAHAN[bhn], w = [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255, jn], L = +(/^Layar_(\d+)/.exec(nama) || [])[1], sifat = [0, 0, 0, kasar], stik = nama === 'Stick_L' ? -1 : nama === 'Stick_R' ? 1 : 0; let id = { Dpad: 1, Button_Home: 2, Button_Record: 3, Shoulder_R: 4, Wheel_L: 5 }[nama] || 0;
-      if (L >= 4 && L <= 10) { const k = L - 4, i = k >> 1; if (k === 6 || !(k & 1)) { sifat[0] = 2; sifat[1] = (k === 6 ? 3 : i) + .5; } else { sifat[0] = 1; sifat[1] = i / 3 + .02; } } if (L === 3) id = 6; if (L === 13) id = 7; if (/^Lampu/.test(nama)) { sifat[0] = 1; sifat[1] = +nama.slice(6) / 4 + .02; } if (nama === 'Button_Home' && bhn === 'Shell') { w[3] = .7; sifat[0] = 3; }
+    for (const [nama, bhn, awal, jml, X, Y, Z] of M.bagian) { const h = parseInt(M.warna[bhn].slice(1), 16), [jn, kasar] = BAHAN[bhn], w = [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255, jn], sifat = [0, 0, 0, kasar], stik = nama === 'Stick_L' ? -1 : nama === 'Stick_R' ? 1 : 0; const id = { Sakelar_Mode: 1, Button_Home: 2, Tombol_Rem: 3, Shoulder_R: 4, Wheel_L: 5, Tombol_Terbang: 6, Ikon_Terbang: 7 }[nama] || 0;
+      if (/^Lampu/.test(nama)) { sifat[0] = 1; sifat[1] = +nama.slice(6) / 4 + .02; } if (nama === 'Button_Home' && bhn === 'Shell') { w[3] = .7; sifat[0] = 3; }
       for (let i = awal; i < awal + jml; i++) { const q = [p[i * 3] / 15e4, p[i * 3 + 1] / 15e4, p[i * 3 + 2] / 15e4], l = pj(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]) || 1; R.titik(q, [n[i * 3] / l, n[i * 3 + 1] / l, n[i * 3 + 2] / l], w, sifat, [stik * jepit((q[2] - Z) / .0215, 0, 1.03), id]); } }
     for (const i of ix) R.ix.push(a0 + i); }
   // kabel dari colokan bawah remote ke HP
   R.tabung([[0, .0600, -.0017], [-.0010, .0500, .0010], [-.0140, .0432, .0035], [-.0480, .0424, .0040], [-.0790, .0410, .0030], [-.0905, .0270, .0010], [-.0905, .0080, 0], [-.0850, 0, 0]], .0014, [.150, .152, .148, .3], [0, 0, 0, .7]); R.lempeng(.0100, .0085, .0055, .0020, .0014, [.170, .172, .168, .3], { di: [-.0815, 0, 0], sifat: ks(.55) }); R.lempeng(.0090, .0070, .0048, .0018, .0012, [.170, .172, .168, .3], { di: [0, .0555, -.0017], sifat: ks(.55) });
-  const bT = bentuk('tangan', [], mTangan, byT), bR = bentuk('alat', ['#define ALAT', '#define RODA vec2(.12806,-.00022)', '#define RUMAH vec2(0.,.09556)'], mTangan, byT); const mT = G.mesh('tangan', scene, bT), mR = R.mesh('alat', scene, bR); mT.parent = mR.parent = akar;
+  const bT = bentuk('tangan', [], mTangan, byT), bR = bentuk('alat', ['#define ALAT', '#define RODA vec2(.12806,-.00022)', '#define TERBANG vec2(0.,.06756)'], mTangan, byT); const mT = G.mesh('tangan', scene, bT), mR = R.mesh('alat', scene, bR); mT.parent = mR.parent = akar;
   // layar: gambar kamera drone, di atasnya angka seperti di aplikasi remote
   const LW = 640, LH = 304, umpanT = new B.RenderTargetTexture('pemain-umpan', { width: LW, height: LH }, scene, false, true, Kt.TEXTURETYPE_UNSIGNED_BYTE); umpanT.samples = engine.getCaps().maxMSAASamples > 1 ? 4 : 1; umpanT.clearColor = scene.clearColor;
-  const tulisT = new B.DynamicTexture('pemain-tulisan', { width: 1024, height: 640 }, scene, true); tulisT.hasAlpha = true; tulisT.anisotropicFilteringLevel = 4;
+  const TT = 1040, tulisT = new B.DynamicTexture('pemain-tulisan', { width: 1024, height: TT }, scene, true); tulisT.hasAlpha = true; tulisT.anisotropicFilteringLevel = 4;
   const bL = bahan('layar', VL(), FL(), ['position', 'normal', 'uv', 'uv2'], [], ['umpanT', 'tulisT', 'acakT']); bL.setTexture('umpanT', umpanT); bL.setTexture('tulisT', tulisT); bL.setTexture('acakT', acakT);
-  const mL = new B.Mesh('pemain-layar', scene); { const d = new B.VertexData(), p = [], u = [], k = [], ix = [], n = [], q = (x, y, z, w, h, U, j) => { const o = p.length / 3; for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { p.push(x + (a - .5) * w, y + (b - .5) * h, z); n.push(0, 0, 1); u.push(U[0] + (U[2] - U[0]) * a, U[1] + (U[3] - U[1]) * b); k.push(j, 0); } ix.push(o, o + 1, o + 2, o, o + 2, o + 3); }, H = y => 1 - y / 640; q(0, 0, .0044, .1500, .0710, [0, 0, 1, 1], 0); d.positions = p; d.normals = n; d.uvs = u; d.uvs2 = k; d.indices = ix; d.applyToMesh(mL); } mL.material = bL; mL.isPickable = false; mL.parent = akar;
+  const mL = new B.Mesh('pemain-layar', scene); { const d = new B.VertexData(), p = [], u = [], k = [], ix = [], n = [], q = (x, y, z, w, h, U, j) => { const o = p.length / 3; for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { p.push(x + (a - .5) * w, y + (b - .5) * h, z); n.push(0, 0, 1); u.push(U[0] + (U[2] - U[0]) * a, U[1] + (U[3] - U[1]) * b); k.push(j, 0); } ix.push(o, o + 1, o + 2, o, o + 2, o + 3); }, H = y => 1 - y / TT; q(0, 0, .0044, .1500, .0710, [0, 0, 1, 1], 0); q(0, .09356, .01672, .0366, .0256, [0, H(1018), 740 / 1024, H(500)], 1); d.positions = p; d.normals = n; d.uvs = u; d.uvs2 = k; d.indices = ix; d.applyToMesh(mL); } mL.material = bL; mL.isPickable = false; mL.parent = akar;
+  // huruf C N S tercetak di atas sakelar, tembus pandang supaya tepinya halus
+  const bH = bahan('huruf', VL(), KEPALA() + 'varying vec2 vU,vK;varying vec3 vP,vN;varying float vT;uniform sampler2D tulisT;void main(){vec4 t=texture2D(tulisT,vU);gl_FragColor=vec4(t.rgb/max(t.a,.01)*(.55+.45*vT),t.a);}', ['position', 'normal', 'uv', 'uv2'], [], ['tulisT'], [], true); bH.setTexture('tulisT', tulisT); const mH = new B.Mesh('pemain-huruf', scene); { const d = new B.VertexData(), x = [-.056, -.034], y = [.0661, .0711], u = [752 / 1024, 1016 / 1024], v = [1 - 560 / TT, 1 - 500 / TT]; d.positions = [x[0], y[0], .0186, x[1], y[0], .0186, x[1], y[1], .0186, x[0], y[1], .0186]; d.normals = [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]; d.uvs = [u[0], v[0], u[1], v[0], u[1], v[1], u[0], v[1]]; d.uvs2 = [0, 0, 0, 0, 0, 0, 0, 0]; d.indices = [0, 1, 2, 0, 2, 3]; d.applyToMesh(mH); } mH.material = bH; mH.isPickable = false; mH.parent = akar;
   let tulisLalu = -1, tulisKunci = '';
   const F = (b, n) => `${b} ${n}px Inter,Arial,sans-serif`;
+  // sinyal 0..4: turun dengan jarak, dan turun lagi kalau tanah atau bangunan menghalangi garis lurus dari remote ke drone
+  let sinyalLalu = -1, sinyal = 4; function ukurSinyal(t) {
+    if (Math.abs(t - sinyalLalu) < .5) return; sinyalLalu = t; const x = D.p.x - mata.x, y = D.p.y - mata.y, z = D.p.z - mata.z, d = Math.hypot(x, y, z); let v = d < 150 ? 4 : d < 300 ? 3 : d < 450 ? 2 : 1, n = 0;
+    for (let i = 1; i < 16; i++) { const f = i / 16, X = mata.x + x * f, Y = mata.y + y * f, Z = mata.z + z * f; if (Math.min(f, 1 - f) * d < 3) continue; const h = penghalang(X, Z, Y); if (Y < tinggi(X, Z) || h > Y) n++; } if (d > 12) v -= n > 1 ? 2 : n; sinyal = Math.max(0, v);
+  }
+  const baterai = () => { const Mi = window.Tempat && Tempat.modul.misi; return Mi && Mi.baterai !== undefined ? Mi.baterai : 100; };
   function tulis(t) {
-    if (Math.abs(t - tulisLalu) < .2) return; tulisLalu = t; const k = K.keadaan, a = (v, n = 1) => (Math.abs(v) < .05 ? 0 : v).toFixed(n).replace('.', ','), H = { tenang: 'C', normal: 'N', cepat: 'S' }[k.mode] || 'N', Mi = window.Tempat && Tempat.modul.misi, bt = Mi && Mi.baterai !== undefined ? Math.ceil(Mi.baterai) : 100;
-    const st = k.tugas === 'naik' ? 'Lepas landas' : k.tugas ? 'Mendarat' : k.status === 'pulang' ? 'Pulang' : k.status === 'otomatis' ? 'Terbang otomatis' : k.darat ? 'Siap terbang' : 'Terbang', J = a(Math.hypot(D.p.x - dx, D.p.z - dz), 0), Tt = a(k.tinggi), vh = a(k.kecepatan), vv = a(D.v.y), gb = Math.round(k.gimbal || 0), kunci = [H, bt, st, J, Tt, vh, vv, gb].join(); if (kunci === tulisKunci) return; tulisKunci = kunci;
-    const g = tulisT.getContext(); g.clearRect(0, 0, 1024, 640); g.textBaseline = 'middle'; const teks = (s, x, y, f, al = 'left', w = '#fff') => { g.font = f; g.textAlign = al; g.fillStyle = w; g.fillText(s, x, y); };
+    if (Math.abs(t - tulisLalu) < .2) return; tulisLalu = t; ukurSinyal(t); const k = K.keadaan, a = (v, n = 1) => (Math.abs(v) < .05 ? 0 : v).toFixed(n).replace('.', ','), H = { tenang: 'C', normal: 'N', cepat: 'S' }[k.mode] || 'N', bt = Math.ceil(baterai());
+    const st = k.mogok ? k.motor ? 'Baling rusak' : 'Motor mati' : k.tugas === 'naik' ? 'Lepas landas' : k.tugas ? 'Mendarat' : k.status === 'pulang' ? 'Pulang' : k.status === 'otomatis' ? 'Terbang otomatis' : k.darat ? 'Siap terbang' : k.rem ? 'Rem' : sinyal < 2 ? 'Sinyal lemah' : 'Terbang', gawat = bt <= 20 || !!k.mogok || sinyal < 2, rumah = !k.darat && k.jarak > 2;
+    const J = a(k.jarak, 0), Tt = a(k.tinggi), vh = a(k.kecepatan), vv = a(D.v.y), gb = Math.round(k.gimbal || 0), arah = rumah ? Math.round(k.arahRumah * 36 / Math.PI) : 99, kunci = [H, bt, st, J, Tt, vh, vv, gb, arah, sinyal, k.darat, k.pulang, S.tFoto > 0].join(); if (kunci === tulisKunci) return; tulisKunci = kunci;
+    const g = tulisT.getContext(); g.clearRect(0, 0, 1024, TT); g.textBaseline = 'middle'; const teks = (s, x, y, f, al = 'left', w = '#fff') => { g.font = f; g.textAlign = al; g.fillStyle = w; g.fillText(s, x, y); }, garis = (...p) => { g.beginPath(); p.forEach((v, i) => i % 2 || (i ? g.lineTo(v, p[i + 1]) : g.moveTo(v, p[i + 1]))); };
+    // layar HP
     let q = g.createLinearGradient(0, 0, 0, 84); q.addColorStop(0, 'rgba(8,10,12,.78)'); q.addColorStop(1, 'rgba(8,10,12,.42)'); g.fillStyle = q; g.fillRect(0, 0, 1024, 76); q = g.createLinearGradient(0, 370, 0, 486); q.addColorStop(0, 'rgba(8,10,12,0)'); q.addColorStop(1, 'rgba(8,10,12,.72)'); g.fillStyle = q; g.fillRect(0, 366, 1024, 120);
-    g.fillStyle = bt > 20 ? '#2fbf71' : '#e2574c'; g.beginPath(); g.arc(66, 40, 10, 0, 7); g.fill(); teks(st, 88, 41, F(600, 37)); g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.roundRect(437, 12, 150, 54, 27); g.fill(); teks('Mode ' + H, 512, 41, F(700, 34), 'center');
-    for (let i = 0; i < 4; i++) { g.fillStyle = i < (+J > 300 ? 3 : 4) ? '#fff' : 'rgba(255,255,255,.35)'; g.fillRect(724 + i * 11, 50 - i * 8 - 6, 7, 10 + i * 8); } g.strokeStyle = '#fff'; g.lineWidth = 3.5; g.beginPath(); g.roundRect(800, 25, 54, 29, 6); g.stroke(); g.fillStyle = '#fff'; g.fillRect(856, 34, 5, 11); g.fillStyle = bt > 20 ? '#2fbf71' : '#e2574c'; g.fillRect(805, 30, 44 * bt / 100, 19); teks(bt + '%', 980, 41, F(700, 37), 'right');
+    g.fillStyle = gawat ? '#e2574c' : '#2fbf71'; g.beginPath(); g.arc(66, 40, 10, 0, 7); g.fill(); teks(st, 88, 41, F(600, 37)); g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.roundRect(437, 12, 150, 54, 27); g.fill(); teks('Mode ' + H, 512, 41, F(700, 34), 'center');
+    for (let i = 0; i < 4; i++) { g.fillStyle = i < sinyal ? '#fff' : 'rgba(255,255,255,.35)'; g.fillRect(724 + i * 11, 50 - i * 8 - 6, 7, 10 + i * 8); } g.strokeStyle = '#fff'; g.lineWidth = 3.5; g.beginPath(); g.roundRect(800, 25, 54, 29, 6); g.stroke(); g.fillStyle = '#fff'; g.fillRect(856, 34, 5, 11); g.fillStyle = bt > 20 ? '#2fbf71' : '#e2574c'; g.fillRect(805, 30, 44 * bt / 100, 19); teks(bt + '%', 980, 41, F(700, 37), 'right');
     const kol = (x, n, v, u) => { teks(n, x, 402, F(500, 25), 'left', 'rgba(255,255,255,.80)'); teks(v, x, 443, F(700, 45)); const w = g.measureText(v).width; teks(u, x + w + 7, 449, F(500, 27)); }; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 6; kol(56, 'Tinggi', Tt, 'm'); kol(262, 'Jarak', J, 'm'); kol(458, 'Laju', vh, 'm/dtk'); kol(690, 'Naik', vv, 'm/dtk'); g.shadowBlur = 0;
-    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(490, 236); g.lineTo(504, 236); g.moveTo(520, 236); g.lineTo(534, 236); g.moveTo(512, 214); g.lineTo(512, 228); g.moveTo(512, 244); g.lineTo(512, 258); g.stroke();
-    g.strokeStyle = '#fff'; g.lineWidth = 5; g.fillStyle = 'rgba(8,10,12,.35)'; g.beginPath(); g.arc(944, 236, 40, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#d93025'; g.beginPath(); g.arc(944, 236, 27, 0, 7); g.fill(); teks(gb + '°', 944, 310, F(600, 27), 'center'); 
-    g.fillStyle = 'rgba(8,10,12,.45)'; g.beginPath(); g.roundRect(76, 206, 62, 62, 14); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4.5; g.beginPath(); g.moveTo(90, 238); g.lineTo(107, 222); g.lineTo(124, 238); g.moveTo(95, 235); g.lineTo(95, 253); g.lineTo(119, 253); g.lineTo(119, 235); g.stroke();
+    // tombol di layar HP: rana, dan di kiri lepas landas (di tanah) atau pulang (di udara)
+    g.strokeStyle = '#fff'; g.lineWidth = 5; g.fillStyle = 'rgba(8,10,12,.35)'; g.beginPath(); g.arc(944, 236, 40, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(944, 236, S.tFoto > 0 ? 22 : 29, 0, 7); g.fill(); teks(gb + '°', 944, 310, F(600, 27), 'center');
+    g.fillStyle = k.pulang ? '#2fbf71' : 'rgba(8,10,12,.45)'; g.beginPath(); g.roundRect(72, 201, 70, 70, 16); g.fill(); g.lineWidth = 5; if (k.darat && !k.tugas) garis(107, 250, 107, 217, 92, 232, 107, 217, 122, 232); else garis(88, 237, 107, 220, 126, 237, 121, 233, 121, 254, 93, 254, 93, 233); g.stroke();
+    // layar kecil di remote, 740 x 518 mulai dari y 500
+    const M = '#bfe6d6', R = '#ff8a73', X = 0, Y = 500; g.fillStyle = '#0d1512'; g.fillRect(X, Y, 740, 518);
+    for (let i = 0; i < 4; i++) { g.fillStyle = i < sinyal ? sinyal < 2 ? R : M : 'rgba(191,230,214,.22)'; g.fillRect(X + 44 + i * 25, Y + 88 - (22 + i * 15), 16, 22 + i * 15); } teks(H, X + 370, Y + 58, F(700, 82), 'center', M); teks(bt + '%', X + 700, Y + 58, F(700, 66), 'right', bt > 20 ? M : R);
+    const cx = X + 370, cy = Y + 254, w = k.pulang ? '#ffd27a' : M; g.strokeStyle = w; g.lineWidth = 9; g.beginPath(); g.arc(cx, cy, 112, 0, 7); g.stroke();
+    if (rumah) { g.save(); g.translate(cx, cy); g.rotate(k.arahRumah); g.fillStyle = w; garis(0, -84, 52, 54, 0, 24, -52, 54); g.closePath(); g.fill(); g.restore(); } else teks('H', cx, cy + 6, F(700, 120), 'center', w);
+    teks('Tinggi', X + 40, Y + 206, F(500, 44), 'left', M); teks(a(k.tinggi, k.tinggi < 99.5 ? 1 : 0), X + 40, Y + 280, F(700, 84), 'left', M); teks('Jarak', X + 700, Y + 206, F(500, 44), 'right', M); teks(J, X + 700, Y + 280, F(700, 84), 'right', M);
+    g.strokeStyle = 'rgba(191,230,214,.45)'; g.lineWidth = 8; garis(X + 40, Y + 452, X + 530, Y + 452); g.stroke(); g.fillStyle = M; g.beginPath(); g.roundRect(X + 40 + 490 * jepit((gb + 90) / 110, 0, 1) - 11, Y + 424, 22, 56, 8); g.fill(); teks(gb + '°', X + 700, Y + 454, F(700, 60), 'right', M);
+    // huruf di atas sakelar mode, yang dipakai berwarna
+    for (const [n, x] of [['C', 800], ['N', 884], ['S', 968]]) teks(n, x, 531, F(700, n === H ? 58 : 48), 'center', n === H ? '#c4351b' : '#2c2d2b');
     tulisT.update();
   }
 
@@ -246,7 +265,7 @@ function pasang({ scene, cam, engine, K, D, tinggi, kelas, penghalang, mulai, te
   lapis(kepala, [-.145, 1.525, -.145], [.145, 1.84, .145], .0115, WN.kulit, putarK); lapis(rambut, [-.15, 1.54, -.155], [.15, 1.85, .145], .0105, WN.rambut, putarK); lapis(tanganO, [-.19, 1.08, .23], [.19, 1.23, .39], .0085, WN.kulit, dada);
   { const di = (y, z) => [0, 1.170 + y, .356 + z], mr = -.62, o = { miring: mr, gerak: [0, 1] }, t = (y, z) => { const c = Math.cos(mr), s = Math.sin(mr); return di(y * c - z * s, y * s + z * c); }; O.lempeng(.176, .072, .034, .020, .010, WN.alat, { ...o, di: t(.036, 0) }); O.lempeng(.1545, .0755, .0085, .010, .003, [.05, .052, .056, .8], { ...o, di: t(-.052, 0) }); O.lempeng(.144, .066, .001, .006, .0004, [.42, .50, .50, .8], { ...o, di: t(-.052, .0046) }); for (const s of [-1, 1]) { O.lempeng(.016, .066, .006, .006, .0012, [.23, .24, .23, .2], { ...o, putar: -s * .3, di: t(.114, -.0125).map((v, i) => i ? v : s * .080) }); } }
   const tubuh = (x, y, z) => { let d = Math.min(celana(x, y, z), sepatu(x, y, z), jaket(x, y, z)); if (y > .95) d = Math.min(d, tanganO(x, y, z), kotak(x, y, z, 0, 1.16, .356, .074, .055, .045, .01)); if (y > 1.3) d = Math.min(d, kepala(x, y, z), rambut(x, y, z)); return d; };
-  const bO = bentuk('orang', ['#define ORANG'], medan3(tubuh, [0, -.05, -.30], [.33, 1.87, .44], .0160, .22), new B.Vector4(.22, .011, .07, 7)), mO = O.mesh('orang', scene, bO); mO.parent = orang; bO.backFaceCulling = false; bT.backFaceCulling = bR.backFaceCulling = bL.backFaceCulling = true;
+  const bO = bentuk('orang', ['#define ORANG'], medan3(tubuh, [0, -.05, -.30], [.33, 1.87, .44], .0160, .22), new B.Vector4(.22, .011, .07, 7)), mO = O.mesh('orang', scene, bO); mO.parent = orang; bO.backFaceCulling = false; bT.backFaceCulling = bR.backFaceCulling = bL.backFaceCulling = bH.backFaceCulling = true;
 
   // bayangan badan di tanah: 16 arah hadap dilukis sekali dari jaring badan, mengikuti lekuk tanah
   const cot = Math.hypot(sunDir[0], sunDir[2]) / Math.max(sunDir[1], .15), arahB = Math.atan2(-sunDir[0], -sunDir[2]), PJ = 1.78 * cot + .75, LB = 1.15, bentukT = (() => { const w = 128, h = 256, W = w * 8, c = document.createElement('canvas'); c.width = W; c.height = h * 2; const g = c.getContext('2d', { willReadFrequently: true }), p = O.p, ix = O.ix, n = p.length / 3, X = new Float32Array(n), Y = new Float32Array(n), isi = new Uint8Array(W * h * 2), I = g.createImageData(W, h * 2), d = I.data;
@@ -258,7 +277,7 @@ function pasang({ scene, cam, engine, K, D, tinggi, kelas, penghalang, mulai, te
       const t = new B.DynamicTexture('pemain-bentuk', c, scene, true); t.update(false); return t; })();
   const bayang = new B.Mesh('pemain-bayang', scene), bb = bahan('bayang', VB(), FB(), ['position', 'uv'], ['pilih', 'kaki'], ['bentukT'], [], true), pilih = new B.Vector4(0, 0, 0, LB / PJ); { const p = [], u = [], ix = [], n = Math.ceil(PJ / .3), sx = Math.sin(arahB), sz = Math.cos(arahB); for (let j = 0; j <= n; j++) for (let i = 0; i < 5; i++) { const a = (i / 4 - .5) * LB, b = j / n * PJ - .45, x = dx + sz * a + sx * b, z = dz - sx * a + sz * b; p.push(x, tinggi(x, z) + .035 + .01 * ab(b), z); u.push(i / 4, j / n); } for (let j = 0; j < n; j++) for (let i = 0; i < 4; i++) { const o = j * 5 + i; ix.push(o, o + 1, o + 6, o, o + 6, o + 5); } const d = new B.VertexData(); d.positions = p; d.uvs = u; d.indices = ix; d.applyToMesh(bayang); }
   bb.setTexture('bentukT', bentukT); bb.setVector4('pilih', pilih); bb.setVector3('kaki', new V(dx, kaki, dz)); bb.backFaceCulling = false; bb.zOffset = -2; bayang.material = bb; bayang.isPickable = false;
-  const badan = [mO, bayang], depan = [mT, mR, mL]; for (const m of depan) m.alwaysSelectAsActiveMesh = true; mO.setBoundingInfo(new B.BoundingInfo(new V(-.5, -.1, -.5), new V(.5, 1.9, .6)));
+  const badan = [mO, bayang], depan = [mT, mR, mL, mH]; for (const m of depan) m.alwaysSelectAsActiveMesh = true; mO.setBoundingInfo(new B.BoundingInfo(new V(-.5, -.1, -.5), new V(.5, 1.9, .6)));
   // badan berputar pelan, kepala lebih dulu menengok ke drone. t dalam detik
   const H = { yaw: 0, siap: false, t: 0 }, bulat = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
   function hadap() {
@@ -270,7 +289,7 @@ function pasang({ scene, cam, engine, K, D, tinggi, kelas, penghalang, mulai, te
 
   // ---------- kamera ----------
   const drone = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, fov: .92 }, S = { yaw: 0, th: 0, fov: .92, dekat: 0, siap: false, n: 0, goyang: 0, ay: 0, ax: 0 }; let nyala = false;
-  function tampil(v) { if (v !== nyala) { nyala = v; S.siap = false; S.n = 0; } akar.setEnabled(v); for (const m of badan) m.setEnabled(!v); }
+  function tampil(v) { if (v !== nyala) { if (!v) { lepasT(); kanvas.style.cursor = ''; } nyala = v; S.siap = false; S.n = 0; } akar.setEnabled(v); for (const m of badan) m.setEnabled(!v); }
   function kamera(dt) {
     if (!S.siap) S.dekat = P.dekat ? 1 : 0; K.kamera(D, dt, drone, 'fpv'); S.goyang += dt; const x = D.p.x - mata.x, y = D.p.y - mata.y, z = D.p.z - mata.z, d = Math.hypot(x, z), jauh = Math.hypot(d, y), k = S.dekat += ((P.dekat ? 1 : 0) - S.dekat) * (1 - Math.exp(-7 * dt));
     const yaw = d > .4 ? Math.atan2(x, -z) : S.yaw, th = jepit(Math.atan2(y, d) - (engine.getAspectRatio(cam) < .8 ? .2 : .09) * S.fov / .92, -1.2, 1.35) * (1 - k) - .30 * k, f = (.92 - .40 * halus(18, 130, jauh)) * (1 - k) + .92 * k, a = S.siap ? 1 - Math.exp(-6.5 * dt) : 1; let e = yaw - S.yaw; e -= Math.PI * 2 * Math.round(e / (Math.PI * 2));
@@ -281,8 +300,8 @@ function pasang({ scene, cam, engine, K, D, tinggi, kelas, penghalang, mulai, te
     S.ay += ((S.siap && dt ? jepit(gy / dt, -2, 2) : 0) * .010 - S.ay) * Math.min(1, 6 * dt); S.ax += ((S.siap && dt ? jepit(gt / dt, -2, 2) : 0) * .010 - S.ax) * Math.min(1, 6 * dt); S.siap = true;
     const tegak = engine.getAspectRatio(cam) < .8 ? 1 : 0, sempit = jepit(engine.getAspectRatio(cam) / 1.6, .385, 1), q = Math.tan(S.fov / 2) / Math.tan(.46), u = (1 - .22 * tegak * (1 - k)) * (1.06 + (1.95 * sempit + .1 - 1.06) * k) * q, zz = -.42 + .13 * k; akar.position.set((-S.ay + nx * .30 + Math.sin(g * 1.9) * .0003) * q, ((-.150 + .104 * k + tegak * (.085 - .06 * k)) - S.ax + nt * .0022) * q, zz); akar.scaling.set(u, u, 1.18 + .2 * k); akar.rotation.x = -.42 + .30 * k + nt * .0028; akar.rotation.z = Math.sin(g * .53 + .7) * .0035;
     const m = K.keadaan.masukan; for (let i = 0; i < 2; i++) { const p = jepit(i ? m[3] : m[1], -1, 1), t = jepit(i ? m[2] : m[0], -1, 1), G = i ? g1 : g0; G.set(Math.sin(p * .38) * .0215, Math.sin(t * .38) * .0215, -.0015 * (p * p + t * t)); }
-    { const k = K.keadaan, Mi = window.Tempat && Tempat.modul.misi, im = { tenang: 0, normal: 1, cepat: 2 }[k.mode] ?? 1, d = Math.min(1, 18 * dt), arah = (n, v) => { tekanV[n] += (v - tekanV[n]) * d; }; if (S.mode !== im) { if (S.mode !== undefined) { S.tMode = .22; S.aMode = Math.sign(im - S.mode); } S.mode = im; } S.tMode = Math.max(0, (S.tMode || 0) - dt); S.tFoto = Math.max(0, (S.tFoto || 0) - dt); if (k.pulang !== S.pulang) { S.pulang = k.pulang; S.tPulang = .25; } S.tPulang = Math.max(0, (S.tPulang || 0) - dt);
-      arah('x', S.tMode > 0 ? S.aMode : 0); arah('y', S.tPulang > 0 ? 1 : 0); arah('z', k.rem ? 1 : 0); arah('w', S.tFoto > 0 ? 1 : 0); const gb = k.gimbal || 0; putarV.x = gb * .045; putarV.y = k.arahRumah || 0; putarV.z = .0045 + jepit((gb + 35) / 55, -1, 1) * .0110; const j = Math.hypot(D.p.x - dx, D.p.z - dz); nyalaV.set(Mi && Mi.baterai !== undefined ? Mi.baterai / 100 : 1, j < 150 ? 4 : j < 300 ? 3 : 2, g * 1.25 % 2 < 1 ? 1 : 0, k.pulang ? 1 : 0); }
+    { const k = K.keadaan, d = Math.min(1, 18 * dt), dekati = (v, n, t) => { v[n] += (t - v[n]) * d; }, gb = k.gimbal || 0; for (const n of ['tFoto', 'tPulang', 'tTerbang']) S[n] = Math.max(0, (S[n] || 0) - dt); if (k.pulang !== S.pulang) { S.pulang = k.pulang; S.tPulang = .25; } if (k.tugas !== S.tugas) { S.tugas = k.tugas; S.tTerbang = .25; }
+      dekati(tekanV, 'x', { tenang: -1, cepat: 1 }[k.mode] || 0); dekati(tekanV, 'y', S.tPulang > 0 ? 1 : 0); dekati(tekanV, 'z', k.rem ? 1 : 0); dekati(tekanV, 'w', S.tFoto > 0 ? 1 : 0); dekati(putarV, 'y', S.tTerbang > 0 ? 1 : 0); dekati(putarV, 'z', k.darat || k.tugas === 'naik' ? 1 : -1); putarV.x = gb * .045; nyalaV.set(baterai() / 100, 0, g * 1.25 % 2 < 1 ? 1 : 0, k.pulang ? 1 : 0); }
     tulis(g);
   }
   const sp = new V(), sr = new V();
@@ -304,7 +323,23 @@ function pasang({ scene, cam, engine, K, D, tinggi, kelas, penghalang, mulai, te
     try { engine.bindFramebuffer(rt); cam.computeWorldMatrix(true); cam.getProjectionMatrix(true); susun(cam.position); engine.unBindFramebuffer(rt); cam.outputRenderTarget = umpanT; scene.render(); }
     finally { cam.outputRenderTarget = null; if (engine._currentRenderTarget) engine.unBindFramebuffer(engine._currentRenderTarget); cam.position.copyFrom(sp); cam.rotation.copyFrom(sr); cam.fov = sf; akar.setEnabled(true); for (const m of badan) m.setEnabled(false); sembunyi(false); cam.computeWorldMatrix(true); cam.getProjectionMatrix(true); }
   }
-  const P = { kamera, umpan, tampil, foto: () => { S.tFoto = .25; }, dekat: false, mata, tempat: [dx, kaki, dz], arah: hadap, umpanT, segitiga: () => ({ tangan: G.ix.length / 3, alat: R.ix.length / 3, orang: O.ix.length / 3 }), jarak: () => Math.hypot(D.p.x - mata.x, D.p.y - mata.y, D.p.z - mata.z) }; tampil(false);
+  // ---------- menekan remote langsung dengan tetikus atau jari ----------
+  // letak dan jari-jari (m) terhadap tengah HP
+  const Ms = () => window.Tempat && Tempat.modul.misi, mode = m => () => K.mode(m), pulang = () => K.pulang(), landas = () => Ms()?.landas?.(), foto = () => Ms()?.ambil?.(), TEKAN = [
+    { n: 'C', x: -.0525, y: .0645, z: .019, r: .0042, tekan: mode('tenang') }, { n: 'N', x: -.045, y: .0645, z: .019, r: .0042, tekan: mode('normal') }, { n: 'S', x: -.0375, y: .0645, z: .019, r: .0042, tekan: mode('cepat') },
+    { n: 'terbang', x: 0, y: .0676, z: .020, r: .0060, tekan: landas }, { n: 'pulang', x: .0385, y: .0666, z: .020, r: .0060, tekan: pulang }, { n: 'rem', x: .052, y: .0611, z: .020, r: .0060, tekan: () => K.rem(true), lepas: () => K.rem(false) },
+    { n: 'foto', x: .055, y: .1300, z: 0, r: .0070, tekan: foto }, { n: 'gimbal', x: -.055, y: .1330, z: 0, r: .0075, geser: v => K.roda(v), lepas: () => K.roda(0) },
+    { n: 'rana', x: .0609, y: .0010, z: .0044, r: .0065, tekan: foto }, { n: 'kiri', x: -.0571, y: .0010, z: .0044, r: .0060, tekan: () => K.keadaan.darat ? landas() : pulang() }];
+  const kanvas = engine.getRenderingCanvas(), vp = new B.Matrix(), wvp = new B.Matrix(), t1 = new V(), t2 = new V(); let tahan = null, yT = 0;
+  function cari(e, longgar) {
+    if (!nyala || D.menu) return null; const r = kanvas.getBoundingClientRect(), ke = (x, y, z, o) => { V.TransformCoordinatesFromFloatsToRef(x, y, z, wvp, o); o.x = (o.x + 1) / 2 * r.width; o.y = (1 - o.y) / 2 * r.height; }; cam.getViewMatrix(true).multiplyToRef(cam.getProjectionMatrix(true), vp); akar.computeWorldMatrix(true).multiplyToRef(vp, wvp);
+    let b = null, bd = 1; for (const q of TEKAN) { ke(q.x, q.y, q.z, t1); ke(q.x + q.r, q.y, q.z, t2); const d = Math.hypot(e.clientX - r.left - t1.x, e.clientY - r.top - t1.y) / Math.max(longgar, Math.hypot(t2.x - t1.x, t2.y - t1.y)); if (d < bd) { bd = d; b = q; } } return b;
+  }
+  const lepasT = () => { if (tahan) { tahan.lepas?.(); tahan = null; } };
+  kanvas.addEventListener('pointerdown', e => { const q = e.button ? null : cari(e, e.pointerType === 'touch' ? 20 : 6); if (!q) return; lepasT(); yT = e.clientY; q.tekan?.(); if (q.lepas) { tahan = q; try { kanvas.setPointerCapture(e.pointerId); } catch (x) { } } });
+  kanvas.addEventListener('pointermove', e => { if (tahan) { tahan.geser?.(jepit((yT - e.clientY) / 60, -1, 1)); return; } if (e.pointerType === 'mouse' ) { const c = nyala && cari(e, 6) ? 'pointer' : ''; if (kanvas.style.cursor !== c) kanvas.style.cursor = c; } });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) kanvas.addEventListener(n, lepasT);
+  const P = { kamera, umpan, tampil, foto: () => { S.tFoto = .25; }, tombol: TEKAN, letakTombol: n => { const q = TEKAN.find(q => q.n === n), r = kanvas.getBoundingClientRect(); cari({ clientX: 0, clientY: 0 }, 1); V.TransformCoordinatesFromFloatsToRef(q.x, q.y, q.z, wvp, t1); return [r.left + (t1.x + 1) / 2 * r.width, r.top + (1 - t1.y) / 2 * r.height]; }, sinyal: () => sinyal, dekat: false, mata, tempat: [dx, kaki, dz], arah: hadap, umpanT, segitiga: () => ({ tangan: G.ix.length / 3, alat: R.ix.length / 3, orang: O.ix.length / 3 }), jarak: () => Math.hypot(D.p.x - mata.x, D.p.y - mata.y, D.p.z - mata.z) }; tampil(false);
   P.siapkan = () => { for (const m of [...depan, ...badan]) m.material.isReady(m); };      // shader mulai disusun sekarang, supaya remote dan layar langsung tampil saat pandangan diganti
   return P;
 }
