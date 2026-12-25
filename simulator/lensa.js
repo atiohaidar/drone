@@ -7,8 +7,8 @@ const B = BABYLON, jepit = (x, a, b) => x < a ? a : x > b ? b : x, halus = (a, b
 // penataan warna per suasana. ukur: [terang sasaran, lebar daerah tenang di sekitarnya, angkat paling banyak, redup paling banyak], angkat .2 = nada gelap dikali 1,2 dan putih tetap. gain: kekuatan per warna lewat bahu lembut 1-(1-c)^gain. kontras, angkat (ujung gelap), jenuh, teduh dan terang: rona nada gelap dan nada terang.
 // berkas: sorot menembus sela, silau: lingkar cahaya matahari. asap: [sisi teduh, sisi terang], kabut: tebal kabut lembah
 const NAMA = (window.Suasana || {}).nama || 'asli', GAYA = {
-  siang: { ukur: [.46, .05, .20, .15], gain: [1.05, 1.05, 1.05], kontras: .34, angkat: [.030, .032, .036], jenuh: .94, teduh: [-.003, .000, .006], terang: [.008, .004, -.005], berkas: .08, silau: .13, warna: [1, .985, .945], asap: [[.74, .79, .85], [.97, .97, .96]], kabut: .20 },
-  sore: { ukur: [.42, .05, .20, .15], gain: [1.05, 1.05, 1.05], kontras: .32, angkat: [.034, .034, .040], jenuh: .95, teduh: [-.002, .000, .008], terang: [.012, .004, -.008], berkas: .22, silau: .15, warna: [1, .87, .68], asap: [[.64, .62, .63], [.98, .90, .80]], kabut: .28 },
+  siang: { ukur: [.48, .05, .20, .13], gain: [1.12, 1.12, 1.11], kontras: .30, angkat: [.034, .036, .038], jenuh: 1.02, teduh: [-.003, .000, .006], terang: [.008, .004, -.005], berkas: .08, silau: .13, warna: [1, .985, .945], asap: [[.74, .79, .85], [.97, .97, .96]], kabut: .20 },
+  sore: { ukur: [.43, .05, .20, .14], gain: [1.09, 1.09, 1.09], kontras: .29, angkat: [.036, .036, .040], jenuh: 1.0, teduh: [-.002, .000, .008], terang: [.012, .004, -.008], berkas: .22, silau: .15, warna: [1, .87, .68], asap: [[.64, .62, .63], [.98, .90, .80]], kabut: .28 },
   asli: { ukur: [.53, .20, .20, .15], berkas: 0, silau: .13, warna: [1, .985, .945], asap: [[.76, .80, .84], [.93, .94, .95]], kabut: .22 } }, G = GAYA[NAMA] || GAYA.siang, v3 = a => `vec3(${a.map(v => v.toFixed(4)).join(',')})`;
 
 // ---------- lensa ----------
@@ -132,7 +132,7 @@ function pasang(scene, kamera, o = {}) {
     const terap = w => w.onApplyObservable.add(() => {
       const e = w.effect, k = 1 + .7 * fpvK, m = halus(0, .6, muat), kecil = Math.min(1, H / 1080); e._bindTexture('asal', tx.asal.texture); e._bindTexture('ukurT', tx.e[ganti].texture); if (w === ew.penuh || es && w === es.penuh) { e._bindTexture('sorotT', tx.n8.texture); e._bindTexture('kotorT', kotor); e._bindTexture('berkasT', tx.b8.texture); e.setFloat('berkas', berkasK); }
       e.setFloat4('layar', W, H, 1 / W, 1 / H); e.setFloat4('tajam', (.33 + .05 * fpvK + .06 * cepatK * fpvK) * kecil, (.2 + .08 * fpvK) * S.tajam, .05, .07);
-      e.setFloat4('nada', S.sorot * (1 + .25 * fpvK), .012, .026 * (1 + 1.1 * fpvK), 1.2 / 255 * k * S.butir); e.setFloat2('gerak', getarK * fpvK * .8, waktu * 47); e.setFloat('bibit', no); e.setFloat('pakai', S.otomatis * m); e.setFloat('bahu', G.gain ? .5 * S.kurva : 0);
+      e.setFloat4('nada', S.sorot * (1 + .25 * fpvK), .012, .020 * (1 + 1.1 * fpvK), .7 / 255 * k * S.butir); e.setFloat2('gerak', getarK * fpvK * .8, waktu * 47); e.setFloat('bibit', no); e.setFloat('pakai', S.otomatis * m); e.setFloat('bahu', G.gain ? .5 * S.kurva : 0);
       if (es && w === es.penuh) { e._bindTexture('selaT', tx.s[0].texture); e._bindTexture('dalamT', dalam.t); e.setFloat2('kam', kamera.minZ, kamera.maxZ); e.setFloat4('selaK', .75 * jepit(S.sela, 0, 1) * selaK, .38 * jepit(S.sentuh, 0, 1) * selaK, S.sela < 0 ? 1 : 0, 0); }
       e.setFloat4('silau', ...G.warna, silauK * G.silau * S.silau * m); e.setFloat4('silauP', sx, sy, halus(.45, .9, silauK) * .035 * S.silau * m, fpvK * .55);
     }); terap(ew.penuh); terap(ew.ringan); terap(ew.tipis); alat.sumber = t => { sumber = t; };

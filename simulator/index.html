@@ -60,7 +60,7 @@ b{font-weight:600}.n{font-variant-numeric:tabular-nums}
 #sl{left:26px}#sr{right:26px}.st::after{position:absolute;left:0;right:0;top:-20px;text-align:center;font-size:12px;color:#fff;text-shadow:0 1px 3px #000c;white-space:nowrap}#sl::after{content:'naik · putar'}#sr::after{content:'maju · geser'}body,.st,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .touch .h2 canvas{bottom:auto;top:50px;left:12px;width:96px;height:96px}.touch .h2 .tele{left:50%;transform:translateX(-50%)}
 @media(max-height:480px){.h2 .tele b{font-size:20px}.h1 .bc{gap:14px;padding:7px 14px}.h1 .bc b{font-size:18px}.st{width:108px;height:108px}}
-@media(max-width:700px){.h2 .bar{gap:12px;padding:0 10px;font-size:13px}.wide{display:none}.h1 .bc{gap:12px;padding:8px 12px}#menu{background:none}#menu .p{width:100%;background:#fcfcfa;top:38%}.h3 svg{width:200px;margin-left:-100px}}
+@media(max-width:700px){.h2 .bar{gap:12px;padding:0 10px;font-size:13px}.wide{display:none}.h1 .bc{gap:12px;padding:8px 12px}#menu{background:none}#menu .p{width:100%;background:#fcfcfa;top:38%}.h3 svg{width:200px;margin-left:-100px}}@media(max-width:480px){.tempat .h2 .bar{gap:8px}.tempat .h2 .bar>.barTugas{display:none}.tempat .h2 .bar #layar{font-size:0;padding:0;width:26px}.tempat .h2 .bar #layar::before{content:"⛶";font-size:18px}}
 @media(max-width:480px){.touch .h1 .bc{bottom:160px}.touch .h2 .tele{left:12px;right:12px;transform:none;bottom:156px;grid-template-columns:repeat(4,auto);gap:0 8px;justify-content:space-between}.h2 .tele b{font-size:17px}.h2 .bar .sp{flex:1}.h2 .bar{gap:8px}.tempat .h2 .bar>b:first-child,.tempat .h2 .bar>.n,.tempat .h2 .bar>span:has(.bat),.tempat .h2 .bar>.sp~.sp{display:none}}
 #kecepatan{display:flex;gap:2px}#kecepatan[hidden]{display:none}.h2 .bar #kecepatan button{width:32px;height:28px;padding:0;border-radius:6px;font-weight:600}#kecepatan button[aria-pressed=true]{background:#fff;color:#191a18}
 #titik{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border:1.5px solid #fffc;border-radius:50%;filter:drop-shadow(0 1px 1px #0008)}
@@ -72,12 +72,12 @@ b{font-weight:600}.n{font-variant-numeric:tabular-nums}
 <div id="ui">
  <div id="mark"><svg viewBox="0 0 18 18"><path d="M2 5l7 9 7-9z"/></svg><span class="n" id="md"></span></div>
  <section class="h1" id="h1" hidden>
-  <div class="box tl"><b>Gerbang <span data-v="g"></span></b> <span class="n" data-v="t"></span><div class="dots" id="dots"></div></div>
+  <div class="box tl"><b class="barTugas">Gerbang <span data-v="g"></span></b> <span class="n" data-v="t"></span><div class="dots" id="dots"></div></div>
   <div class="box tr"><button data-a="cam">Kamera</button><button data-a="menu">Jeda</button></div>
   <div class="box bc"><div><b class="n" data-v="s"></b><small>m/dtk</small></div><div><b class="n" data-v="h"></b><small>m tinggi</small></div><div><b class="n">82</b><small>% baterai</small></div></div>
  </section>
  <section class="h2" id="h2" hidden>
-  <div class="bar"><b>Mode P</b><span class="wide">Angin <span class="n" data-v="w"></span> m/dtk</span><span class="sp"></span><b>Gerbang <span data-v="g"></span></b><span class="n" data-v="t"></span><span class="sp"></span><span><span class="bat"><i></i></span>82%</span><span id="kecepatan" role="group" aria-label="Mode kecepatan" hidden><button data-m="tenang" title="C, halus: 4 m/dtk">C</button><button data-m="normal" title="N, normal: 8 m/dtk">N</button><button data-m="cepat" title="S, sport: 13 m/dtk">S</button></span><button data-a="layar" id="layar" hidden>Layar</button><button data-a="cam">Kamera</button><button data-a="menu">Jeda</button></div>
+  <div class="bar"><b>Mode P</b><span class="wide">Angin <span class="n" data-v="w"></span> m/dtk</span><span class="sp"></span><b class="barTugas">Gerbang <span data-v="g"></span></b><span class="n" data-v="t"></span><span class="sp"></span><span><span class="bat"><i></i></span>82%</span><span id="kecepatan" role="group" aria-label="Mode kecepatan" hidden><button data-m="tenang" title="C, halus: 4 m/dtk">C</button><button data-m="normal" title="N, normal: 8 m/dtk">N</button><button data-m="cepat" title="S, sport: 13 m/dtk">S</button></span><button data-a="layar" id="layar" hidden>Layar</button><button data-a="cam">Kamera</button><button data-a="menu">Jeda</button></div>
   <div id="titik" hidden></div>
   <canvas id="mini" width="296" height="296"></canvas>
   <div class="tele n"><div><small>T</small> <b data-v="h"></b><small>m</small></div><div><b data-v="s"></b><small>m/dtk</small></div><div><small>J</small> <b data-v="d"></b><small>m</small></div><div><b data-v="vs"></b><small>m/dtk <span class="wide">naik</span></small></div></div>

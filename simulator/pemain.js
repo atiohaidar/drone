@@ -131,7 +131,7 @@ void main(){vec3 n=normalize(vN),p=vO,v=normalize(eye-vP);float jenis=floor(vW.a
  if(jenis>2.5){vec4 q=acak(U*(jenis<3.5?60.:26.)),q5=acak(U*5.+.3);float dk=smoothstep(.0006,.00015,fwidth(U.x)+fwidth(U.y)),cerah=smoothstep(.25,.6,vW.g);kasar=vS.w;kilap=.05;h=(q.g-.5)*.00006*step(.3,kasar);w*=.95+.10*acak(U*4.).r;
   if(jenis<3.5){                                                                                  // plastik dipakai lama: debu, bekas pegangan yang licin, baret halus, kotoran di celah tombol
    float debu=smoothstep(.25,.95,q5.r)*(.7+.6*q.r)*smoothstep(.1,.9,normalize(vN*mat3(world)).z),pegang=smoothstep(.060,.095,abs(vR.x))*(.6+.4*q5.b),b1=dk<.01?0.:smoothstep(.93,.99,1.-abs(texture2D(acakT,vec2(U.x*3.+U.y*2.,U.y*41.-U.x*30.)).b-.5)*3.)*smoothstep(.55,.75,q5.b);
-   w=mix(w,mix(w,vec3(.62,.58,.50),.5),debu*mix(.34,.10,cerah));w=mix(w,w*vec3(.95,.90,.80),pegang*.35*cerah);w*=1.+b1*dk*mix(.55,-.10,cerah);kasar=clamp(kasar-.16*pegang-.12*b1+.10*debu,.2,1.);
+   w=mix(w,mix(w,vec3(.62,.58,.50),.5),debu*mix(.14,.05,cerah));w=mix(w,w*vec3(.95,.90,.80),pegang*.35*cerah);w*=1.+b1*dk*mix(.55,-.10,cerah);kasar=clamp(kasar-.16*pegang-.12*b1+.10*debu,.2,1.);
    float titik=smoothstep(.86,.95,acak(U*13.+.7).g)*smoothstep(.45,.7,q5.b);w*=1.-.22*titik*cerah;
    if(vR.z>.0165&&abs(vR.y-.075)<.026&&cerah>.5){vec2 z=vR.xy;float d=min(min(abs(length(z-vec2(.0385,.0666))-.0053),abs(length(z-vec2(.0520,.0611))-.0053)),abs(length(z-vec2(.0255,.0676))-.0051));vec2 s1=abs(z-vec2(-.045,.0621))-vec2(.0079,0.),s2=abs(z-vec2(0.,.0676))-vec2(.0081,0.);d=min(d,min(abs(length(vec2(max(s1.x,0.),s1.y))-.0039),abs(length(vec2(max(s2.x,0.),s2.y))-.0023)));w*=1.-.70*smoothstep(.00042,.00012,d)-.26*exp(-d*700.);}
   }

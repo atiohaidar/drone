@@ -260,12 +260,12 @@ float dlm=clamp((.5-abs(kp.x-.5))/k2.x+.5,0.,1.)*clamp((.5-abs(kp.y-.5))/k2.y+.5
 kc=max(ruang,smoothstep(.15,.08,g)*step(.08,p.y)*step(p.y,.58)*(1.-dlm));}else if(jb==2)kc=smoothstep(.34,.22,g)*step(.28,vL.x)*step(.9,vN.y+abs(vN.z))*step(vU.y*2048.,1556.);`}
 // kotoran menurut tempatnya
 bool datar=jb==2||jb==3;vec2 qd=datar?vec2(vQ.x,vQ.z*1.3):vQ.xy+vec2(vQ.z*step(.7,abs(vN.x)),0.);qd.x+=bj*7.3+step(0.,vQ.z)*3.7;vec4 r1=texture2D(derauT,qd*vec2(.085,.12)),r2=texture2D(derauT,qd*vec2(.42,.030)+.37);float naik=vQ.y+(r1.r-.5)*1.5,bg=smoothstep(2.4,.5,abs(abs(vQ.x)-${lok ? '4.1' : '7.'}));
-if(jb==1){float bersih=1.-kc*.75;kotor=clamp(smoothstep(${lok ? '2.35,1.35' : '1.95,.85'},naik)*(.16+.70*r2.r*r2.r+.25*r1.g)+bg*smoothstep(${lok ? '2.3,1.5' : '1.75,.95'},naik)*.22,0.,.62);
- float air=smoothstep(.50,.72,r2.r)*smoothstep(${lok ? '1.6,3.2' : '1.3,3.05'},vQ.y+(r2.g-.5)*.8);a*=1.-.38*air*bersih;a=mix(a,vec3(dot(a,vec3(.33)))*1.05+.02,.14+.22*smoothstep(.45,.7,r1.r));                    // cat menua: tidak rata, sedikit berkapur
- ${lok ? '' : `float sb=garis((fract(vQ.x/2.557+.5)-.5)*2.557,.006,w)*bersih,sd=garis(vQ.y-1.16,.005,fwidth(vQ.y))*bersih;a*=1.-.5*max(sb,sd*.7);a+=.10*garis((fract((vQ.x-.016)/2.557+.5)-.5)*2.557,.005,w)*bersih;a=mix(a,a*vec3(.62,.44,.32),smoothstep(.12,.0,abs(fract(vQ.x/2.557+.5)-.5)*2.557)*smoothstep(.55,.75,r2.g)*smoothstep(2.6,1.1,vQ.y)*.55*bersih);`}
+if(jb==1){float bersih=1.-kc*.75;kotor=clamp(smoothstep(${lok ? '2.35,1.35' : '1.95,.85'},naik)*(.16+.70*r2.r*r2.r+.25*r1.g)+bg*smoothstep(${lok ? '2.3,1.5' : '1.75,.95'},naik)*.22,0.,.62)*.42;
+ float air=smoothstep(.50,.72,r2.r)*smoothstep(${lok ? '1.6,3.2' : '1.3,3.05'},vQ.y+(r2.g-.5)*.8);a*=1.-.14*air*bersih;a=mix(a,vec3(dot(a,vec3(.33)))*1.05+.02,.05+.09*smoothstep(.45,.7,r1.r));                    // cat menua: tidak rata, sedikit berkapur
+ ${lok ? '' : `float sb=garis((fract(vQ.x/2.557+.5)-.5)*2.557,.006,w)*bersih,sd=garis(vQ.y-1.16,.005,fwidth(vQ.y))*bersih;a*=1.-.5*max(sb,sd*.7);a+=.10*garis((fract((vQ.x-.016)/2.557+.5)-.5)*2.557,.005,w)*bersih;a=mix(a,a*vec3(.70,.56,.46),smoothstep(.12,.0,abs(fract(vQ.x/2.557+.5)-.5)*2.557)*smoothstep(.55,.75,r2.g)*smoothstep(2.6,1.1,vQ.y)*.22*bersih);`}
  a=mix(a,vec3(.60,.485,.36)*(.72+.5*r1.g),kotor*bersih);}
-else if(datar){float jlg=smoothstep(.46,.70,r1.r*.7+r2.r*.3);a*=mix(1.,.76,jlg)*(1.-kc*.3);a=mix(a,vec3(.46,.40,.33),(.12+.20*smoothstep(.40,.72,r2.r)*(.4+r1.g))*(1.-.6*kc));a*=1.-.30*smoothstep(.55,.0,abs(vQ.z))*r1.g${lok ? '' : '*step(2.5,vQ.y)'};kotor=.55;}
-else{a=mix(a,vec3(.36,.29,.22)*(.6+.8*r1.g),clamp(.22+.5*smoothstep(.4,.65,r1.r)+.35*n.y,0.,.62)*(1.-vL.x));}
+else if(datar){float jlg=smoothstep(.46,.70,r1.r*.7+r2.r*.3);a*=mix(1.,.90,jlg)*(1.-kc*.3);a=mix(a,vec3(.48,.44,.39),(.06+.10*smoothstep(.40,.72,r2.r)*(.4+r1.g))*(1.-.6*kc));a*=1.-.14*smoothstep(.55,.0,abs(vQ.z))*r1.g${lok ? '' : '*step(2.5,vQ.y)'};kotor=.35;}
+else{a=mix(a,vec3(.36,.29,.22)*(.6+.8*r1.g),clamp(.10+.28*smoothstep(.4,.65,r1.r)+.2*n.y,0.,.62)*(1.-vL.x));}
 float d=max(dot(n,sunDir),0.),s=n.y*.5+.5;vec3 Mh=M0*d*t*mix(1.,vL.y,.5),L=Mh+L0*s*l*mix(1.25,1.,abs(n.y))+P0*(1.-s)*mix(.5+.5*l,2.7*l+.35,kol)+M0*(.15-.07*kol)*(1.-abs(n.y))*l;
 vec3 c=1.-pow(1.-clamp(a,0.,.985),L*terang*vL.z);
 ${lok ? '' : `if(ruang>.01&&pj>=0.){vec3 z=normalize(vE);float iz=1./max(abs(z.z),.10),sd=sign(vQ.z),pd=smoothstep(.10,.04,w);vec3 lr=${v3([.95, .97, 1.])}*(L0*.9+M0*.10),dlm;
