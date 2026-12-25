@@ -4,10 +4,24 @@
 // simpul: hidung -z, meter asli, pusat di tengah empat motor; telapak ski di y = N.tapak (-0,051). Tanpa induk, letak dan miring simpul diambil dari D.p, D.yaw, D.pitch, D.roll.
 // D.putaran[4] = rad/s (melayang sekitar 1257), urutan depan kanan, depan kiri, belakang kanan, belakang kiri. Pemberi yang urutannya lain: opsi urutan (kendali.js: [1,0,3,2]).
 // D.gimbal = radian terhadap cakrawala, + ke atas. Kamera tetap datar melawan pitch dan roll badan.
+// D.sikap (kuaternion {x,y,z,w} atau [x,y,z,w], badan ke dunia) kalau ada menggantikan yaw, pitch, roll; gimbal menahan datar sampai batas engselnya, lalu ikut terguling.
+// D.rusak[4] = 0 utuh .. 1 patah (urutan motor di atas, opsi urutanRusak): bilah terkelupas lalu patah, cakram kabur goyang. Tanpa keduanya gambar sama seperti biasa.
+// Drone.potong(rusak, motor, bilah) = jari-jari sisa bilah (m, 9 = utuh); Drone.sendi(sikap, gimbal, keluar{r,t}) = sudut engsel gimbal.
 // Draw call: kerangka 1 + bilah 1 (hilang saat berputar cepat) + cakram kabur 1 (hanya saat berputar) + bayangan tanah 1 (opsi).
 window.Drone=(()=>{
 const B=BABYLON,PI=Math.PI,RAD=PI/180,NT=19;                                                 // tulang: 0 badan, 1-4 lengan, 5-8 baling-baling, 9-16 bilah, 17 yoke, 18 kamera
 const jepit=(x,a,b)=>x<a?a:x>b?b:x,halus=(a,b,x)=>{const t=jepit((x-a)/(b-a),0,1);return t*t*(3-2*t)},f5=x=>{const s=(+x).toFixed(6);return s.includes('.')?s:s+'.'};
+
+// ---------- rusak ----------
+// Jari-jari sisa menurut kerusakan (taksiran). Bilah yang kena lebih dulu habis duluan, pasangannya menyusul. Di bawah .7 sejalan dengan jatuh.js (tepi hilang 15 mm kali rusak), .7 ke atas = patah
+const SISA=[[[.03,.0610],[.69,.0515],[.7,.0185],[1,.015]],[[.12,.0610],[.69,.053],[.7,.036],[1,.020]]];
+function potong(k,m,q){const A=SISA[q===(m&1)?0:1];if(!(k>=A[0][0]))return 9;let i=1;while(i<A.length-1&&k>A[i][0])i++;const a=A[i-1],b=A[i];return a[1]+(b[1]-a[1])*jepit((k-a[0])/(b[0]-a[0]),0,1)+((m*7+q*3)%5-2)*(k<.7?.0002:.0006)}
+// Engsel gimbal dari sikap badan: r = guling yoke, t = angguk kamera, dijepit di batas engsel. Tanpa batas hasilnya sama dengan melawan roll dan pitch
+const ROLLG=.6,ANGG0=-1.75,ANGG1=.75;
+function sendi(q,gim,o){
+    const a=q.length===4,x=a?q[0]:q.x,y=a?q[1]:q.y,z=a?q[2]:q.z,w=a?q[3]:q.w,ux=2*(x*y+w*z),uy=1-2*(x*x+z*z),uz=2*(y*z-w*x);          // atas dunia di kerangka badan
+    o.r=jepit(Math.atan2(-ux,uy)*Math.min(1,Math.hypot(ux,uy)/.25),-ROLLG,ROLLG);o.t=jepit(Math.asin(jepit(uz,-1,1))+gim,ANGG0,ANGG1);return o;
+}
 
 const SERAGAM='precision highp float;\nuniform vec3 eye,sunDir,kabut;uniform float haze,fogD,fogK;\n';
 const udara=()=>window.Tanah&&Tanah.GLSL_UDARA?'#define udaraArah 1.\n'+Tanah.GLSL_UDARA:'vec3 udara(vec3 c,vec3 p){float d=length(p-eye);return mix(kabut,c,exp(-d*(haze+fogD*exp(-fogK*max(p.y,0.)))));}\n';
@@ -39,11 +53,13 @@ void main(){int j=int(sifat.x*255.+.5);vec4 a=tulang[j*3],b=tulang[j*3+1],c=tula
  vec3 e=(eye-vP)*W;vE=e.x*a.xyz+e.y*b.xyz+e.z*c.xyz;vL=p.xyz;vC=warna;                          // vE = arah mata di kerangka bagian (untuk isi lensa)
  float f=1.;if(j>4&&j<17){int m=j<9?j-5:(j-9)/2;f=m==0?pudar.x:m==1?pudar.y:m==2?pudar.z:pudar.w;}vS=vec3(sifat.y,sifat.z*255.,f);
  gl_Position=viewProjection*w;}`;
-const TITIK=J=>`precision highp float;${SERAGAM.slice(23)}uniform vec4 lampu;varying vec3 vP,vN,vL,vE;varying vec4 vC,vV;varying vec3 vS;
+const TITIK=(J,bilah)=>`precision highp float;${SERAGAM.slice(23)}uniform vec4 lampu${bilah?',potA,potB':''};varying vec3 vP,vN,vL,vE;varying vec4 vC,vV;varying vec3 vS;
 ${udara()}${TEDUH()}${CAHAYA()}
 float acak(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float butir(vec3 p){vec3 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(mix(acak(i),acak(i+vec3(1,0,0)),f.x),mix(acak(i+vec3(0,1,0)),acak(i+vec3(1,1,0)),f.x),f.y),mix(mix(acak(i+vec3(0,0,1)),acak(i+vec3(1,0,1)),f.x),mix(acak(i+vec3(0,1,1)),acak(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void main(){int jenis=int(vS.y+.5);vec3 e=eye-vP,V=normalize(e),N=normalize(vN),alb=vC.rgb;float k=vC.a,ao=clamp(vV.x+.667*dot(vV.yzw,N),0.,1.),sh=smoothstep(.15,.85,vV.x+dot(vV.yzw,sunDir))*caTeduh(vP,vec3(0.));vec3 c;
+ ${bilah?`{vec2 q=abs(vL.xz)-vec2(${f5(Math.abs(J.lengan[0].jepit[0]))},${f5(Math.abs(J.lengan[0].jepit[2]))});vec4 pt=q.x>0.?potA:potB;float ct=vL.z<0.?(vL.x>0.?pt.x:pt.y):(vL.x>0.?pt.z:pt.w);         // bilah patah: ujungnya bergerigi, bekas patahnya pucat
+  if(ct<1.){float s=q.y-q.x*.26,r=length(q);ct-=.0042*abs(fract(s*97.+.3)-.5)+.0012*fract(s*613.);if(r>ct)discard;float b=smoothstep(ct-.0016,ct-.0003,r);alb=mix(alb,vec3(.47,.48,.50),b*.75);k=mix(k,.85,b);}}`:''}
  if(jenis==0){                                                                                // permukaan cetak: butir halus yang hilang sebelum lebih kecil dari titik layar
   float t=length(e)*.0012/.0004,g=exp(-t*t*.35)*(1.-vS.x);if(g>.02){vec3 q=vL/.0004;float n=butir(q);vec3 d=vec3(butir(q+vec3(.7,0,0)),butir(q+vec3(0,.7,0)),butir(q+vec3(0,0,.7)))-n;N=normalize(N+(d-N*dot(d,N))*.085*g);alb*=1.+(n-.5)*.05*g;}
   float px=length(e)*.0009,dk=smoothstep(.0011,.0002,px);                                         // debu tipis di muka atas, baret halus, lekuk berdebu
@@ -62,10 +78,10 @@ void main(){int jenis=int(vS.y+.5);vec3 e=eye-vP,V=normalize(e),N=normalize(vN),
 
 // ---------- baling-baling kabur ----------
 // Satu titik layar cakram dilewati dua bilah; tutupan rata-rata = 2 x lebar bilah tampak / keliling. Saat putaran masih pelan yang tergambar busur sapuan dua bilah, makin cepat makin rata.
-const VC=`precision highp float;attribute vec3 position;attribute vec4 data;uniform vec3 eye;uniform mat4 world,viewProjection;uniform vec4 tulang[${NT*3}];varying vec3 vP,vU,vX,vZ;varying vec4 vD;
-void main(){int j=1+int(data.w+.5);vec4 a=tulang[j*3],b=tulang[j*3+1],c=tulang[j*3+2],p=vec4(position,1.);mat3 W=mat3(world);vec4 w=world*vec4(dot(a,p),dot(b,p),dot(c,p),1.);if(data.z>4.5){vec3 z=eye-w.xyz;float d=length(z);z/=max(d,.01);vec3 x=normalize(cross(vec3(0.,1.,0.),z)+1e-4);w.xyz+=(x*data.x+cross(z,x)*data.y)*(.016+d*.0052)+z*.012;}vP=w.xyz;vD=data;
+const VC=`precision highp float;attribute vec3 position;attribute vec4 data;uniform vec3 eye;uniform mat4 world,viewProjection;uniform vec4 tulang[${NT*3}];varying vec3 vP,vU,vX,vZ;varying vec4 vD;uniform vec4 golX,golZ;
+void main(){int j=1+int(data.w+.5);vec4 a=tulang[j*3],b=tulang[j*3+1],c=tulang[j*3+2],p=vec4(position,1.);if(data.z<4.5)p.y+=data.x*golX[j-1]+data.y*golZ[j-1];mat3 W=mat3(world);vec4 w=world*vec4(dot(a,p),dot(b,p),dot(c,p),1.);if(data.z>4.5){vec3 z=eye-w.xyz;float d=length(z);z/=max(d,.01);vec3 x=normalize(cross(vec3(0.,1.,0.),z)+1e-4);w.xyz+=(x*data.x+cross(z,x)*data.y)*(.016+d*.0052)+z*.012;}vP=w.xyz;vD=data;
  vU=W*vec3(a.y,b.y,c.y);vX=W*vec3(a.x,b.x,c.x);vZ=W*vec3(a.z,b.z,c.z);gl_Position=viewProjection*w;}`;
-const FC=J=>{const b=J.bilah,n=b.r.length,tab=(A,s)=>{let g=f5(A[0]*s);for(let i=1;i<n;i++)g=`mix(${g},${f5(A[i]*s)},clamp((r-${f5(b.r[i-1])})/${f5(b.r[i]-b.r[i-1])},0.,1.))`;return g};return `precision highp float;${SERAGAM.slice(23)}uniform vec4 sudut,sapu,kabur,arah,lampu;varying vec3 vP,vU,vX,vZ;varying vec4 vD;
+const FC=J=>{const b=J.bilah,n=b.r.length,tab=(A,s)=>{let g=f5(A[0]*s);for(let i=1;i<n;i++)g=`mix(${g},${f5(A[i]*s)},clamp((r-${f5(b.r[i-1])})/${f5(b.r[i]-b.r[i-1])},0.,1.))`;return g};return `precision highp float;${SERAGAM.slice(23)}uniform vec4 sudut,sapu,kabur,arah,lampu,potA,potB;varying vec3 vP,vU,vX,vZ;varying vec4 vD;
 ${udara()}${TEDUH()}${CAHAYA()}
 float isi(float x,float w){float k=floor(x/3.14159265+.5);return k*2.*w+clamp(x-k*3.14159265,-w,w);}      // luas sudut yang tertutup bilah dari 0 sampai x, berulang tiap setengah putaran
 void main(){int m=int(vD.w+.5);if(vD.z>4.5){float r2=dot(vD.xy,vD.xy),i=m<2?lampu.y:lampu.z,f=(exp(-r2*7.)*.34+exp(-r2*60.)*.8)*smoothstep(1.,.6,r2)*clamp(i,0.,1.2);if(f<.004)discard;vec3 w=m<2?vec3(1.,.16,.10):vec3(.20,1.,.42);gl_FragColor=vec4(mix(w,vec3(1.),smoothstep(.10,.0,r2)*.6),min(f,1.));return;}
@@ -74,7 +90,7 @@ void main(){int m=int(vD.w+.5);if(vD.z>4.5){float r2=dot(vD.xy,vD.xy),i=m<2?lamp
  if(L<1.5){                                                                                    // bilah: dua lapis tipis
   if(r>${f5(b.ujung)}+px||r<.008)discard;float w=${tab(b.lebar,.5)},p=${tab(b.puntir,RAD)};N=normalize(U*cos(p)-T*sin(p));float y=dot(U,V),n=dot(N,V),h=asin(min(w/r,1.)),f=atan(-vD.y,vD.x)-q.x,s=max(q.y,.02);
   float rata=2.*h/3.14159265,busur=q.w>0.?isi(f+s,h)-isi(f,h):isi(f,h)-isi(f-s,h);rata=mix(busur/s,rata,smoothstep(1.6,3.,s));
-  t=rata*min(abs(n)/max(abs(y),.06),3.)*1.25;t+=.10*smoothstep(.0035,0.,abs(r-${f5(b.ujung-.0025)}))*smoothstep(1.6,3.,s);t*=smoothstep(${f5(b.ujung)}+px,${f5(b.ujung)}-px,r)*smoothstep(.008,.012,r);t=1.-exp(-t);if(n<0.)N=-N;c=sinar(vec3(.165,.184,.22),N,V,.34,0.,1.,1.);}
+  t=rata*min(abs(n)/max(abs(y),.06),3.)*1.25;t+=.10*smoothstep(.0035,0.,abs(r-${f5(b.ujung-.0025)}))*smoothstep(1.6,3.,s);t*=smoothstep(${f5(b.ujung)}+px,${f5(b.ujung)}-px,r)*smoothstep(.008,.012,r);t=1.-exp(-t);{float pa=m==0?potA.x:m==1?potA.y:m==2?potA.z:potA.w,pb=m==0?potB.x:m==1?potB.y:m==2?potB.z:potB.w,g=.0015+px;t*=1.-.5*(smoothstep(pa-g,pa+g,r)+smoothstep(pb-g,pb+g,r));}if(n<0.)N=-N;c=sinar(vec3(.165,.184,.22),N,V,.34,0.,1.,1.);}
  else if(L<2.5){                                                                                // penjepit oranye yang ikut berputar
   if(r>.0125+px)discard;float h=r<.0045?1.5708:asin(.0045/r);t=.8*2.*h/3.14159*smoothstep(.0125+px,.0125-px,r)*(1.-smoothstep(.0085,.0125,r)*.45);N=dot(U,V)<0.?-U:U;c=sinar(vec3(.941,.478,.118),N,V,.5,0.,.9,1.);}
  else if(L<3.5){if(r>.0102+px||r<.004)discard;t=.9*smoothstep(.0102+px,.0102-px,r);N=U;c=sinar(vec3(.62,.60,.585),N,V,.45,.85,.75,.8);}     // jendela rumah motor jadi cincin rata
@@ -113,15 +129,15 @@ function cakram(J){                                                             
 async function pasang(scene,o={}){
     const eng=scene.getEngine(),dasar=o.dasar??'aset/modul/',ambil=async n=>{const r=await fetch(dasar+n);if(!r.ok)throw new Error('Drone: '+n+' tidak terbaca ('+r.status+')');return r},[J,D8]=await Promise.all([ambil('drone.json').then(r=>r.json()),ambil('drone.bin').then(r=>r.arrayBuffer())]);
     if(D8.byteLength!==J.byte)throw new Error('Drone: drone.bin tidak lengkap');
-    const {sunDir=[.408,.809,-.423],kabut=[.78,.81,.84],haze=.00085,fogD=.0001,fogK=.03,urutan=[0,1,2,3],SHUTTER=1/60}=o,E=B.VertexBuffer,simpul=new B.TransformNode('drone-pemain',scene);
-    const T=new Float32Array(NT*12),M=new Float64Array(12),M2=new Float64Array(12),pudar=[1,1,1,1],sudut=[0,0,0,0],sapu=[0,0,0,0],kabur=[0,0,0,0],arah=J.lengan.map(l=>l.arah),w=new Float64Array(4),fasa=new Float64Array(4),jam=new Float64Array(1);
+    const {sunDir=[.408,.809,-.423],kabut=[.78,.81,.84],haze=.00085,fogD=.0001,fogK=.03,urutan=[0,1,2,3],urutanRusak=[0,1,2,3],SHUTTER=1/60}=o,E=B.VertexBuffer,simpul=new B.TransformNode('drone-pemain',scene);
+    const T=new Float32Array(NT*12),M=new Float64Array(12),M2=new Float64Array(12),pudar=[1,1,1,1],sudut=[0,0,0,0],sapu=[0,0,0,0],kabur=[0,0,0,0],arah=J.lengan.map(l=>l.arah),w=new Float64Array(4),fasa=new Float64Array(4),jam=new Float64Array(1),rusak=new Float64Array(4),lipB=new Float64Array(8),sd={r:0,t:0},sq={r:0,t:0,ada:false},qS=new B.Quaternion();let adaRusak=false,fGol=0;
     // sudut bilah a di pose terbuka, diukur dari +x berlawanan jarum jam dilihat dari atas
     const mula=J.lengan.map(l=>Math.atan2(-(l.engselBilah[0][2]-l.jepit[2]),l.engselBilah[0][0]-l.jepit[0]));for(let i=0;i<NT;i++)T[i*12]=T[i*12+5]=T[i*12+10]=1;
     const mata=new B.Vector3(0,0,0),S3=new B.Vector3(0,1,0),K3=new B.Color3(0,0,0),UD=['world','viewProjection','eye','sunDir','kabut','haze','fogD','fogK'],semua=[];
     const bahan=(nama,v,f,attributes,uniforms,bening)=>{const m=new B.ShaderMaterial('drone-'+nama,scene,{vertexSource:v,fragmentSource:f},{attributes,uniforms:[...UD,...uniforms],needAlphaBlending:!!bening});m.setVector3('eye',mata);m.setVector3('sunDir',S3);m.setColor3('kabut',K3);m.onError=(e,x)=>console.error('shader drone',nama,x);semua.push(m);return m};
-    const AT=['position','normal','warna','sifat','vis','visLipat'],bK=bahan('kerangka',VERTEKS,TITIK(J),AT,['tulang','pudar','lipat','lampu']),bB=bahan('bilah',VERTEKS,TITIK(J),AT,['tulang','pudar','lipat','lampu']);bB.forceDepthWrite=true;
+    const AT=['position','normal','warna','sifat','vis','visLipat'],bK=bahan('kerangka',VERTEKS,TITIK(J),AT,['tulang','pudar','lipat','lampu']),bB=bahan('bilah',VERTEKS,TITIK(J,true),AT,['tulang','pudar','lipat','lampu','potA','potB']);bB.forceDepthWrite=true;
     for(const m of [bK,bB]){m.setArray4('tulang',T);m.setFloat('lipat',0)}
-    const lampuV=new B.Vector4(1,1,1,0),pudarV=new B.Vector4(1,1,1,1),satu=new B.Vector4(1,1,1,1),sudutV=new B.Vector4(0,0,0,0),sapuV=new B.Vector4(0,0,0,0),kaburV=new B.Vector4(0,0,0,0),arahV=new B.Vector4(...arah);
+    const lampuV=new B.Vector4(1,1,1,0),pudarV=new B.Vector4(1,1,1,1),satu=new B.Vector4(1,1,1,1),sudutV=new B.Vector4(0,0,0,0),sapuV=new B.Vector4(0,0,0,0),kaburV=new B.Vector4(0,0,0,0),arahV=new B.Vector4(...arah),potA=new B.Vector4(9,9,9,9),potB=new B.Vector4(9,9,9,9),golX=new B.Vector4(0,0,0,0),golZ=new B.Vector4(0,0,0,0);bB.setVector4('potA',potA);bB.setVector4('potB',potB);
     for(const m of [bK,bB]){m.setVector4('lampu',lampuV);m.setVector4('pudar',m===bK?satu:pudarV)}
     const batas=(m,k)=>{m.setBoundingInfo(new B.BoundingInfo(new B.Vector3(-k,-k*.5,-k),new B.Vector3(k,k*.5,k)));m.isPickable=false;m.parent=simpul};
     // dua tingkat rincian, masing-masing kerangka dan bilah; keduanya berbagi titik yang sama
@@ -130,7 +146,7 @@ async function pasang(scene,o={}){
         const jaring=(nama,a,b,m)=>{const q=new B.Mesh('drone-'+nama+'-'+n,scene);for(const v of V)q.setVerticesBuffer(v,false,I.titik);q.setIndices(ix.slice(a,b),I.titik);q.material=m;batas(q,.24);return q};
         tingkat[n]={kerangka:jaring('kerangka',0,I.kerangka,bK),bilah:jaring('bilah',I.kerangka,ix.length,bB),segitiga:I.segitiga};
     }
-    const C=cakram(J),mC=new B.Mesh('drone-cakram',scene),bC=bahan('cakram',VC,FC(J),['position','data'],['tulang','sudut','sapu','kabur','arah','lampu'],true);{const v=new B.VertexData();v.positions=C.p;v.indices=C.ix;v.applyToMesh(mC);mC.setVerticesBuffer(new E(eng,new Float32Array(C.d),'data',false,false,4));mC.material=bC;bC.backFaceCulling=false;bC.setArray4('tulang',T);bC.setVector4('sudut',sudutV);bC.setVector4('sapu',sapuV);bC.setVector4('kabur',kaburV);bC.setVector4('arah',arahV);bC.setVector4('lampu',lampuV);batas(mC,.24)}
+    const C=cakram(J),mC=new B.Mesh('drone-cakram',scene),bC=bahan('cakram',VC,FC(J),['position','data'],['tulang','sudut','sapu','kabur','arah','lampu','potA','potB','golX','golZ'],true);{const v=new B.VertexData();v.positions=C.p;v.indices=C.ix;v.applyToMesh(mC);mC.setVerticesBuffer(new E(eng,new Float32Array(C.d),'data',false,false,4));mC.material=bC;bC.backFaceCulling=false;bC.setArray4('tulang',T);bC.setVector4('sudut',sudutV);bC.setVector4('sapu',sapuV);bC.setVector4('kabur',kaburV);bC.setVector4('arah',arahV);bC.setVector4('lampu',lampuV);for(const [k,x] of [['potA',potA],['potB',potB],['golX',golX],['golZ',golZ]])bC.setVector4(k,x);batas(mC,.24)}
     for(const m of [bK,bB]){m.backFaceCulling=true;m.sideOrientation=B.Material.CounterClockWiseSideOrientation}
     // bayangan tanah dibuat hanya kalau diminta
     let tanah=null,mS=null,bS=null;const bP=new B.Vector4(0,0,0,1),bN=new B.Vector4(0,1,0,.01),bU=new B.Vector4(1,0,0,0),bV=new B.Vector4(0,0,1,0);
@@ -145,14 +161,21 @@ async function pasang(scene,o={}){
     function nyala(){for(const n in tingkat){const t=tingkat[n],ya=aktif&&(n==='jauh')===jauhKini;t.kerangka.setEnabled(ya);t.bilah.setEnabled(ya&&(pudar[0]+pudar[1]+pudar[2]+pudar[3])>.01)}mC.setEnabled(aktif&&(kabur[0]+kabur[1]+kabur[2]+kabur[3])>.01)}
     function susun(pitch,roll,gimbal){                                                         // semua tulang dari sudut sekarang
         for(let i=0;i<4;i++){const l=J.lengan[i],a=(1+i)*12,b=(5+i)*12;engsel(M,l.engsel,1,l.lipat*RAD*lip,0);for(let k=0;k<12;k++)T[a+k]=M[k];
-            engsel(M2,l.jepit,1,l.putar*RAD*lip+fasa[i]*l.arah,0);kali(T,b,T,a,M2);for(let q=0;q<2;q++){engsel(M2,l.engselBilah[q],1,l.bilah[q]*RAD*lip,0);kali(T,(9+2*i+q)*12,T,b,M2)}}
+            engsel(M2,l.jepit,1,l.putar*RAD*lip+fasa[i]*l.arah,0);kali(T,b,T,a,M2);for(let q=0;q<2;q++){engsel(M2,l.engselBilah[q],1,l.bilah[q]*RAD*lip+lipB[2*i+q],0);kali(T,(9+2*i+q)*12,T,b,M2)}}
         // yoke memutar balik roll, kamera memutar balik pitch. Yoke dinaikkan sedikit saat miring supaya porosnya tidak lepas dari dagu badan
         const r=jepit(roll,-.6,.6),t=jepit(pitch+gimbal,-1.75,.75);engsel(M2,J.yoke,2,r,.0085*Math.abs(Math.sin(r)));for(let k=0;k<12;k++)T[17*12+k]=M2[k];engsel(M,J.kamera,0,t,0);kali(T,18*12,T,17*12,M);
     }
+    function bacaRusak(D,dt){                                                                  // sisa bilah, goyang cakram, dan bilah yang terlipat di engselnya setelah jatuh
+        const R=D&&D.rusak,jatuh=!!(D&&D.sikap);let ada=false;for(let i=0;i<4;i++){const k=R?jepit(+R[urutanRusak[i]]||0,0,1):0;rusak[i]=k;if(k>0)ada=true}
+        if(!ada&&!adaRusak&&!jatuh)return;adaRusak=ada||jatuh;fGol=(fGol+dt*23)%(2*PI);
+        const isi=(v,q)=>v.set(potong(rusak[0],0,q),potong(rusak[1],1,q),potong(rusak[2],2,q),potong(rusak[3],3,q));isi(potA,0);isi(potB,1);
+        const g=i=>.10*rusak[i]*Math.min(1,w[i]/900);golX.set(g(0)*Math.sin(fGol),g(1)*Math.sin(fGol+2),g(2)*Math.sin(fGol+4),g(3)*Math.sin(fGol+1));golZ.set(g(0)*Math.cos(fGol*1.3),g(1)*Math.cos(fGol*1.3+2),g(2)*Math.cos(fGol*1.3+4),g(3)*Math.cos(fGol*1.3+1));
+        for(let i=0;i<8;i++){const m=i>>1,ke=jatuh&&w[m]<4&&(i%3!==1||rusak[m]>.3)?(((i*37+11)%17)/17*2-1)*1.35:0;lipB[i]+=(ke-lipB[i])*(1-Math.exp(-dt*(jatuh?9:60)));if(!jatuh&&Math.abs(lipB[i])<1e-3)lipB[i]=0}
+    }
     function perbarui(D,dt){
-        dt=jepit(+dt||0,0,.1);jam[0]=(jam[0]+dt)%1.6;const P=D&&D.putaran;let berubah=false,jalan=0;
+        dt=jepit(+dt||0,0,.1);jam[0]=(jam[0]+dt)%1.6;const P=D&&D.putaran;let berubah=false,jalan=0;bacaRusak(D,dt);
         for(let i=0;i<4;i++){
-            const l=J.lengan[i],v=P?+P[urutan[i]]:1257,tuju=hidup&&lip<.02?Math.abs(v===v?v:0):0;w[i]+=(tuju-w[i])*(1-Math.exp(-dt*(tuju<w[i]*.5?2.2:7)));if(w[i]<.05&&!tuju)w[i]=0;jalan=Math.max(jalan,w[i]);
+            const l=J.lengan[i],v=P?+P[urutan[i]]:1257,tuju=hidup&&lip<.02?Math.abs(v===v?v:0):0;w[i]+=(tuju-w[i])*(1-Math.exp(-dt*(tuju<w[i]*.5?(adaRusak?14:2.2):7)));if(w[i]<.05&&!tuju)w[i]=0;jalan=Math.max(jalan,w[i]);
             const s=w[i]*SHUTTER,p=1-halus(.12,.5,s),k=halus(.04,.32,s);fasa[i]=(fasa[i]+Math.min(w[i],45)*dt)%(2*PI);                                        // yang nyata tidak pernah melangkah lebih dari seperempat putaran per bingkai
             if(!tuju&&lip>0)fasa[i]+=(PI*Math.round(fasa[i]/PI)-fasa[i])*(1-Math.exp(-dt*8));                                                              // sebelum melipat, bilah kembali ke sudut asal
             if((p>.01)!==(pudar[i]>.01)||(k>.01)!==(kabur[i]>.01))berubah=true;pudar[i]=p;kabur[i]=k;sapu[i]=s;sudut[i]=mula[i]+(l.putar*RAD*lip+fasa[i]*l.arah);
@@ -160,8 +183,11 @@ async function pasang(scene,o={}){
         pudarV.set(pudar[0],pudar[1],pudar[2],pudar[3]);kaburV.set(kabur[0],kabur[1],kabur[2],kabur[3]);sapuV.set(sapu[0],sapu[1],sapu[2],sapu[3]);sudutV.set(sudut[0],sudut[1],sudut[2],sudut[3]);const pd=pudar[0]*pudar[1]*pudar[2]*pudar[3];bB.alpha=pd>.999?1:.999;
         // lampu: depan menyala tetap, lengan depan redup tetap, lengan belakang berkedip dua kali tiap 1,6 detik selama motor jalan
         const q=jam[0],kd=halus(0,.03,q)*(1-halus(.09,.16,q))+halus(.24,.27,q)*(1-halus(.33,.40,q)),on=jalan>20?1:0;lampuV.set(.75,.32+.25*on,.32+on*(.9*kd-.12),0);
-        const pi=D&&+D.pitch||0,ro=D&&+D.roll||0;susun(pi,ro,D&&+D.gimbal||0);bK.setFloat('lipat',lip);bB.setFloat('lipat',lip);
-        if(!simpul.parent&&D&&D.p){simpul.position.copyFrom(D.p);simpul.rotation.set(-pi,-(D.yaw||0),-ro)}
+        const Q=D&&D.sikap,pi=D&&+D.pitch||0,ro=D&&+D.roll||0;
+        if(Q){sendi(Q,+D.gimbal||0,sd);const l=14*dt;if(!sq.ada){sq.r=sd.r;sq.t=sd.t;sq.ada=true}else{sq.r+=jepit(sd.r-sq.r,-l,l);sq.t+=jepit(sd.t-sq.t,-l,l)}susun(sq.t,sq.r,0)}
+        else{sq.ada=false;susun(pi,ro,D&&+D.gimbal||0)}bK.setFloat('lipat',lip);bB.setFloat('lipat',lip);
+        if(!simpul.parent&&D&&D.p){simpul.position.copyFrom(D.p);
+            if(Q){Q.length===4?qS.set(Q[0],Q[1],Q[2],Q[3]):qS.set(Q.x,Q.y,Q.z,Q.w);qS.normalize();simpul.rotationQuaternion=qS}else{if(simpul.rotationQuaternion)simpul.rotationQuaternion=null;simpul.rotation.set(-pi,-(D.yaw||0),-ro)}}
         const cam=scene.activeCamera;if(cam){simpul.computeWorldMatrix(true);const m=simpul.getWorldMatrix().m,c=cam.globalPosition,x=m[12]-c.x,y=m[13]-c.y,z=m[14]-c.z,d2=(x*x+y*y+z*z)*Math.tan(cam.fov/2)**2,jh=paksaJauh??(d2>(jauhKini?1.2:1.6));if(jh!==jauhKini){jauhKini=jh;berubah=true}}
         if(berubah)nyala();if(tanah&&mS)jatuhkan();
     }
@@ -186,5 +212,5 @@ async function pasang(scene,o={}){
         jaring(){return [...Object.values(tingkat).flatMap(t=>[t.kerangka,t.bilah]),mC,...(mS?[mS]:[])]},tulang:T,
         buang(){scene.onBeforeRenderObservable.remove(pantau);for(const k in tingkat){tingkat[k].kerangka.dispose();tingkat[k].bilah.dispose()}for(const b of penyangga)b.dispose();mC.dispose();mS&&mS.dispose();for(const m of semua)m.dispose();simpul.dispose()}};
 }
-return {pasang};
+return {pasang,potong,sendi};
 })();

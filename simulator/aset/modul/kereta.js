@@ -356,6 +356,7 @@ float s=max(smoothstep(.12,-.12,d.x)*smoothstep(.35,-.35,d.y)*.95,smoothstep(-w,
       kel[2].isi = b; kel.forEach(k => { k.m.thinInstanceCount = k.isi; k.m.isVisible = k.isi > 0; k.m.thinInstanceBufferUpdated('jenis'); });
     }
     const taruhUnit = (k, a, b) => { // a = titik bogi depan, b = belakang (di kepala rel)
+      if (a[1] < -3e3 || b[1] < -3e3) { const M = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, a[0], -4000, a[2], 1]; kel[k.lok ? 0 : 1].mt.set(M, k.no * 16); kel[2].mt.set(M, k.bay * 16); return; }   // jauh di dalam terowongan (rel.js): kendaraan tidak digambar
       if (k.balik) [a, b] = [b, a];
       const d = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], l = Math.hypot(...d) || 1, x = d.map(e => e / l), h = Math.hypot(x[0], x[2]) || 1, z = [-x[2] / h, 0, x[0] / h], y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
       const m = [...x, 0, ...y, 0, ...z, 0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 1]; kel[k.lok ? 0 : 1].mt.set(m, k.no * 16); kel[2].mt.set(m, k.bay * 16);

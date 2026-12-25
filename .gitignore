@@ -4,3 +4,6 @@ dist/
 
 # Footage acuan: tetap di laptop, jangan masuk git
 referensi/
+
+# Log penerbangan DJI (berisi lokasi GPS)
+FlightRecord/

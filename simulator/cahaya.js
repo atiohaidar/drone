@@ -106,7 +106,9 @@ function hangatkan(b, mesh, banyak = false) {
   try { b.isReady(mesh, banyak); } catch (e) { console.warn('cahaya: hangatkan', b.name, e); } finally { Object.assign(o, { defines, samplers, uniforms }); b._textures = t; }
 }
 
-async function pasang(scene, { sunDir = ARAH, batas = 480, ukuran = 4096, langit = ukuran >= 4096 ? 2048 : 1024, arah = 40, kabur = .34, tanah = null, dekat = 0 } = {}) {
+// medan berbukit (paket versi 2, lihat tanah.js): lereng curam membuat cara mengulang meleset, dan drone di atas lembah tetap dekat dengan tebing atau dek
+const medan = f => (f && f.medan) || (window.Tanah && Tanah.medan) || null;
+async function pasang(scene, { sunDir = ARAH, batas = window.Lokasi ? Lokasi.ukuran / 2 : 480, ukuran = 4096, langit = ukuran >= 4096 ? 2048 : 1024, arah = 40, kabur = .34, tanah = null, dekat = 0 } = {}) {
   const engine = scene.getEngine(), gl = engine._gl, K = B.Constants, HF = K.TEXTURETYPE_HALF_FLOAT, RG = K.TEXTUREFORMAT_RG, RGBA = K.TEXTUREFORMAT_RGBA, DEKAT = K.TEXTURE_NEAREST_SAMPLINGMODE, TRI = K.TEXTURE_TRILINEAR_SAMPLINGMODE;
   const maks = engine.getCaps().maxTextureSize; ukuran = Math.min(ukuran, maks); langit = Math.min(langit, maks); if (dekat && ukuran + dekat > maks) ukuran = maks / 2;           // atlas tidak muat: peta dunia dikecilkan, kaburnya tetap dalam meter jadi hampir tidak terlihat
   const ND = Math.min(dekat, ukuran / 2), TINGGI = ukuran + ND, LD = ND > 1024 ? 84 : 56; const S = new B.Vector3(), LUAS = 2 * (batas + 32);   // sisi peta (m): tambahan 32 m untuk tanah yang jauh di atas atau di bawah y0
@@ -156,7 +158,7 @@ async function pasang(scene, { sunDir = ARAH, batas = 480, ukuran = 4096, langit
       const rD = buat(np, RGBA, K.TEXTURETYPE_UNSIGNED_BYTE, DEKAT, false, true), rH = buat(np, RGBA, HF, DEKAT), rK = buat(np, RGBA, HF, DEKAT), dT = new B.BaseTexture(scene, rD._cahayaDalam); const tTanah = e => { e.setTexture('tT', tT); e.setFloat4('tP', 1 / LUAS, NT, 0, 0); };
       for (let j = 0; j < PETAK; j++) for (let i = 0; i < PETAK; i++) {
         const cx = ((i + .5) / PETAK - .5) * LB, cz = ((j + .5) / PETAK - .5) * LB; benda(rD, ds, cx, cz, lebar, texel, 'bayang');
-        lukis('tinggi', rH, e => { e.setTexture('dT', dT); tTanah(e); e.setFloat4('pet', cx - lebar / 2, cz - lebar / 2, texel, 0); e.setFloat2('yR', yA, yB); e.setFloat4('kk', seragam.caA.x, seragam.caA.y, S.y < .5 ? hi - y0 + 1 : 0, lo - y0 - 1); });   // matahari rendah: sinar ditelusuri dari atas, cara mengulang tidak ketemu di lereng
+        lukis('tinggi', rH, e => { e.setTexture('dT', dT); tTanah(e); e.setFloat4('pet', cx - lebar / 2, cz - lebar / 2, texel, 0); e.setFloat2('yR', yA, yB); e.setFloat4('kk', seragam.caA.x, seragam.caA.y, S.y < .5 || medan(tinggi) ? hi - y0 + 1 : 0, lo - y0 - 1); });   // matahari rendah: sinar ditelusuri dari atas, cara mengulang tidak ketemu di lereng
         lukis('kabur', rK, e => { e._bindTexture('aT', rH.texture); e.setFloat3('ar', 1, 0, 0); e.setFloat('g', g); }); lukis('kabur', rH, e => { e._bindTexture('aT', rK.texture); e.setFloat3('ar', 0, 1, 1); e.setFloat('g', g); });
         engine._bindTextureDirectly(gl.TEXTURE_2D, akhirB.texture, true); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, i * isi, j * isi, PAD, PAD, isi, isi);
       }
@@ -164,7 +166,7 @@ async function pasang(scene, { sunDir = ARAH, batas = 480, ukuran = 4096, langit
       // 2. langit dari banyak arah
       const nl = Math.min(langit, 2048), rL = nl === np ? rD : buat(nl, RGBA, K.TEXTURETYPE_UNSIGNED_BYTE, DEKAT, false, true), dL = new B.BaseTexture(scene, rL._cahayaDalam), rA = buat(langit, RG, HF, DEKAT), rV = buat(langit, RG, HF, DEKAT);
       benda(rL, [0, 1, 0], 0, 0, LUAS, LUAS / nl, 'langit'); lukis('atas', rA, e => { e.setTexture('dT', dL); tTanah(e); e.setFloat2('luas', LUAS, 1 / langit); e.setFloat2('yR', yA, yB); }); kosongkan(rV, new B.Color4(0, 0, 0, 0));
-      for (const d of arahLangit(arah)) { const kx = d[0] / d[1], kz = d[2] / d[1], w = LUAS + 2 * Math.hypot(kx, kz) * Math.min(60, (hi - lo) / 2 + 12); benda(rL, d, 0, 0, w, w / nl, 'langit');
+      for (const d of arahLangit(arah)) { const kx = d[0] / d[1], kz = d[2] / d[1], w = LUAS + 2 * Math.hypot(kx, kz) * Math.min(medan(tinggi) ? 85 : 60, (hi - lo) / 2 + 12); benda(rL, d, 0, 0, w, w / nl, 'langit');
         engine.setAlphaMode(K.ALPHA_ONEONE); engine.applyStates(); lukis('tumpuk', rV, e => { e.setTexture('dT', dL); e._bindTexture('aT', rA.texture); e.setFloat2('luas', LUAS, 1 / langit); e.setFloat2('yR', yA, yB); e.setFloat4('kk', kx, kz, 1 / w, nl); e.setFloat('bobot', 1 / arah); }); engine.setAlphaMode(0); }
       lukis('langit', akhirL, e => { e._bindTexture('vT', rV.texture); e._bindTexture('aT', rA.texture); }); 
       gl.flush(); if (ND && tinggi) { dekatnya?.buang(); dekatnya = pasangDekat(daftarKait, tinggi, { tT, NT, yA, yB, y0, lo, hi, atas }); } else tT.dispose();                                                                                    // GPU menyelesaikan sendiri di belakang; tidak ada bacaan balik yang menahan muat
@@ -193,14 +195,18 @@ async function pasang(scene, { sunDir = ARAH, batas = 480, ukuran = 4096, langit
     const mulaiGambar = r => { engine.bindFramebuffer(r, 0, undefined, undefined, true); engine.setViewport({ x: 0, y: 0, width: 1, height: 1 }); engine.setAlphaMode(0); engine.setDepthBuffer(true); engine.setDepthWrite(true); scene.setTransformMatrix(V, P); scene.resetCachedMaterial(); };
     const gambar = (m, a, n) => { m.setEnabled(true); m.computeWorldMatrix(); const s = m.subMeshes[0]; if (n) { s.indexStart = a; s.indexCount = n; } m.render(s, false); m.setEnabled(false); };
     let slot = 0, tujuan = 0, langkah = -1, nyala = true, memudar = 0, t0 = performance.now(), siap = false, wx = 0, wz = 0;
-    const tanahDi = tinggi, gambarPohon = () => {
+    // medan berbukit: yang dilihat dicari dengan menelusuri arah pandang sampai kena tanah atau dek (paling jauh 85 m). Tidak kena = permukaan terdekat di sekitar drone. Hasil di larik tetap [x, z, jarak]
+    const lembah = !!medan(tinggi), dek = daftarKait.map(k => k.dekat?.dek).find(Boolean), kena = new Float64Array(3), muka = (x, z, y) => { const t = tinggi(x, z), a = dek ? dek(x, z) : undefined; return a !== undefined && a > t && a < y + 1 ? a : t; };
+    const cariMuka = (p, fx, fy, fz) => { let l = 4; for (; l < 85; l += 3 + l * .06) { const x = p.x + fx * l, z = p.z + fz * l, y = p.y + fy * l; if (y < muka(x, z, p.y)) break; } if (l < 85) { kena[0] = p.x + fx * l; kena[1] = p.z + fz * l; kena[2] = l; return; }
+      kena[2] = p.y - muka(p.x, p.z, p.y); kena[0] = p.x; kena[1] = p.z; for (let k = 0; k < 16; k++) { const a = k * .7854, r = k < 8 ? 28 : 60, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, d = Math.max(0, p.y - muka(x, z, p.y)), e = Math.sqrt(d * d + r * r) * (Math.cos(a) * fx + Math.sin(a) * fz > 0 ? 1 : 1.3); if (e < kena[2]) { kena[2] = e; kena[0] = x; kena[1] = z; } } };
+    let yPusat = 0; const tanahDi = tinggi, gambarPohon = () => {
       const a0 = performance.now(), q = kP.dekat.ambil(pusat[3], tanahDi(pusat[3], pusat[4]), pusat[4]), kx = seragam.caA.x, kz = seragam.caA.y, R = LD / 2, A = q.data; let n = 0;
       for (let i = 0; i < q.n && n < MAKS; i++) { const o = i * 16, y = A[o + 1] - y0, s = A[o + 3], x = A[o] - kx * y - pusat[0], z = A[o + 2] - kz * y - pusat[1], h = 24 * s, r = 9 * s, x2 = x - kx * h, z2 = z - kz * h; if (Math.min(x, x2) - r > R || Math.max(x, x2) + r < -R || Math.min(z, z2) - r > R || Math.max(z, z2) + r < -R) continue; for (let k = 0; k < 16; k++) isiP[n * 16 + k] = A[o + k]; isiP[n * 16 + 11] = 1e9; n++; }
       lapor.pohon = n; lapor.segitigaPohon = 0; if (n) { const pulih = kP.dekat.atur(mata, J / TX); mulaiGambar(rD); for (const m of pohon) { m.thinInstanceCount = n; m.thinInstanceBufferUpdated('matrix'); lapor.segitigaPohon += n * m.getTotalIndices() / 3; gambar(m); } pulih(); } lapor.msPohon = performance.now() - a0;
     };
     const L1 = [];
     L1.push(() => {                                                                                                // tinggi tanah sepanjang sinar, cukup 256 titik; lalu kedalaman dikosongkan
-      const l = LD / 256; lukis('tinggi', rT, e => { e.setTexture('dT', tT); e.setTexture('tT', tT); e.setFloat4('tP', 1 / LUAS, NT, 0, 0); e.setFloat4('pet', pusat[0] - LD / 2, pusat[1] - LD / 2, l, 0); e.setFloat2('yR', -1e3, -1e3); e.setFloat4('kk', seragam.caA.x, seragam.caA.y, S.y < .5 ? hi - y0 + 1 : 0, lo - y0 - 1); });
+      const l = LD / 256; lukis('tinggi', rT, e => { e.setTexture('dT', tT); e.setTexture('tT', tT); e.setFloat4('tP', 1 / LUAS, NT, 0, 0); e.setFloat4('pet', pusat[0] - LD / 2, pusat[1] - LD / 2, l, 0); e.setFloat2('yR', -1e3, -1e3); e.setFloat4('kk', seragam.caA.x, seragam.caA.y, S.y < .5 || medan(tinggi) ? hi - y0 + 1 : 0, lo - y0 - 1); });
       mulaiGambar(rD); engine.clear(null, false, true, false);
     });
     for (const [m, a, n] of potong) L1.push(() => { mulaiGambar(rD); gambar(m, a, n); });
@@ -210,7 +216,7 @@ async function pasang(scene, { sunDir = ARAH, batas = 480, ukuran = 4096, langit
     L1.push(() => { let dari = akhirB.texture; rM.forEach((r, i) => { lukis('dekatKecil', r, e => { e._bindTexture('aT', dari); e.setFloat2('asal', i ? 0 : tujuan * ND, i ? 0 : ukuran); }); engine._bindTextureDirectly(gl.TEXTURE_2D, akhirB.texture, true); gl.copyTexSubImage2D(gl.TEXTURE_2D, i + 1, tujuan * ND >> i + 1, ukuran >> i + 1, 0, 0, ND >> i + 1, ND >> i + 1); dari = r.texture; }); });
     lapor.langkah = L1.length; lapor.gambarTiapUlang = potong.length + pohon.length + 1 + 2 * BAGI + 3;
     const jalankan = n => { const a = performance.now(); try { while (n-- > 0 && langkah < L1.length) L1[langkah++](); } finally { if (engine._currentRenderTarget) engine.unBindFramebuffer(engine._currentRenderTarget, true); engine.restoreDefaultFramebuffer(); scene.resetCachedMaterial(); engine.wipeCaches(true); engine.setDepthBuffer(true); engine.setDepthWrite(true); engine.setAlphaMode(0); } const d = performance.now() - a; lapor.msTotal += d; lapor.msTerlama = Math.max(lapor.msTerlama, d); };
-    const mulai = (x, z) => { const y = tanahDi(x, z), kx = seragam.caA.x, kz = seragam.caA.y, s = 2 / LD; tujuan = lapor.ulang ? 1 - slot : 0; pusat[0] = Math.round((x - kx * (y - y0)) / SNAP) * SNAP; pusat[1] = Math.round((z - kz * (y - y0)) / SNAP) * SNAP; pusat[2] = Math.round(y - y0); pusat[3] = x; pusat[4] = z; mata.set(x + S.x * J, y + S.y * J, z + S.z * J); const cx = pusat[0], cz = pusat[1];
+    const mulai = (x, z) => { const y = lembah ? muka(x, z, yPusat) : tanahDi(x, z), kx = seragam.caA.x, kz = seragam.caA.y, s = 2 / LD; tujuan = lapor.ulang ? 1 - slot : 0; pusat[0] = Math.round((x - kx * (y - y0)) / SNAP) * SNAP; pusat[1] = Math.round((z - kz * (y - y0)) / SNAP) * SNAP; pusat[2] = Math.round(y - y0); pusat[3] = x; pusat[4] = z; mata.set(x + S.x * J, y + S.y * J, z + S.z * J); const cx = pusat[0], cz = pusat[1];
       B.Matrix.FromValuesToRef(s, 0, 0, 0, -kx * s, -kz * s, -2 / rt, 0, 0, s, 0, 0, (-cx + kx * y0) * s, (-cz + kz * y0) * s, (2 * atas) / rt - 1, 1, P); langkah = 0; };
     // petak baru jadi [1], yang lama pindah ke [2] dan tetap penuh sampai yang baru selesai memudar masuk
     const tukar = langsung => { for (let i = 0; i < 4; i++) c[8 + i] = c[4 + i]; if (langsung) c[11] = 0; slot = tujuan; for (let i = 0; i < 3; i++) c[4 + i] = pusat[i]; c[7] = langsung ? 1 : 0; c[19] = slot; wx = pusat[3]; wz = pusat[4]; memudar = langsung ? 0 : 1; langkah = -1; lapor.ulang++; if (langsung) lapor.sekaligus++; };
@@ -220,8 +226,8 @@ async function pasang(scene, { sunDir = ARAH, batas = 480, ukuran = 4096, langit
         const t = performance.now(), dt = Math.min(.05, (t - t0) / 1000); t0 = t; if (!nyala || sibuk) return;
         if (memudar === 1) { c[7] = Math.min(1, c[7] + dt * 2.2); if (c[7] >= 1) memudar = c[11] > 0 ? 2 : 0; } else if (memudar === 2) { c[11] = Math.max(0, c[11] - dt * 2.2); if (!c[11]) memudar = 0; }
         if (langkah >= 0) { jalankan(1); if (langkah >= L1.length) tukar(false); return; } if (memudar) return;
-        const p = kam.position, m = kam.getViewMatrix().m, s = scene.useRightHandedSystem ? -1 : 1, fx = m[2] * s, fy = m[6] * s, fz = m[10] * s, f = Math.hypot(fx, fz) || 1e-3, h = Math.max(0, p.y - tanahDi(p.x, p.z)); if (h > 90 && siap) return;
-        const j = Math.max(LD * .28 * f, Math.min(LD * .6, h * 1.3, fy < -.05 ? h * f / -fy : 1e9)), x = p.x + fx / f * j, z = p.z + fz / f * j, d = siap ? Math.hypot(x - wx, z - wz) : 1e9; if (d < 9 || h > 90 && !siap || Math.max(Math.abs(x), Math.abs(z)) > batas) return;
+        const p = kam.position, m = kam.getViewMatrix().m, s = scene.useRightHandedSystem ? -1 : 1, fx = m[2] * s, fy = m[6] * s, fz = m[10] * s, f = Math.hypot(fx, fz) || 1e-3; if (lembah) { cariMuka(p, fx, fy, fz); yPusat = p.y; } const h = lembah ? kena[2] : Math.max(0, p.y - tanahDi(p.x, p.z)); if (h > 90 && siap) return;
+        const j = lembah ? Math.min(kena[2], LD * .28) : Math.max(LD * .28 * f, Math.min(LD * .6, h * 1.3, fy < -.05 ? h * f / -fy : 1e9)), x = lembah ? (kena[2] < LD * .28 ? p.x + fx / f * LD * .28 : kena[0]) : p.x + fx / f * j, z = lembah ? (kena[2] < LD * .28 ? p.z + fz / f * LD * .28 : kena[1]) : p.z + fz / f * j, d = siap ? Math.hypot(x - wx, z - wz) : 1e9; if (d < 9 || h > 90 && !siap || Math.max(Math.abs(x), Math.abs(z)) > batas) return;
         if (!siap) for (const q of jaring) { q.setEnabled(true); const ok = q.isReady(true); q.setEnabled(false); if (!ok) return; }
         mulai(x, z); if (d > LD * .5) { jalankan(1e3); tukar(true); siap = true; } else jalankan(1);                      // pindah jauh sekali (mulai, ulang, ganti pandangan): langsung jadi dalam satu bingkai
       },
@@ -245,7 +251,7 @@ const kait = {
       for (const k of ['inti', 'jauh']) { T.material[k].setFloat('fokus', q.jarak / q.texel); T.material[k].setFloat('lembut', 0); T.material[k].setFloat('angin', 0); } },
     sesudah() { if (kumpul) T.atur({ kumpul, angin: 1 }); kumpul = 0; langit = false; if (kamera) T.perbarui(kamera, null, true); } }; },
   // H = Bangunan.dariPaket(). Kendaraan yang bergerak dan lembar tembus pandang tidak ikut; semua ukuran segitiga dinyalakan
-  bangunan(H, kamera) { const M = H.mesh.filter(m => m._lod); return { mesh: M, dekat: { jaring: M }, sebelum(q) { for (const m of M) m.subMeshes[0].indexCount = m._lod[m._lod.length - 1]; H.bahan.setFloat('titik', .2 * q.texel / q.jarak); }, sesudah() { if (kamera) H.perbarui(0, kamera.position); } }; },
+  bangunan(H, kamera) { const M = H.mesh.filter(m => m._lod); return { mesh: M, dekat: { jaring: M, dek: H.halangan && ((x, z) => H.halangan(x, z)) }, sebelum(q) { for (const m of M) m.subMeshes[0].indexCount = m._lod[m._lod.length - 1]; H.bahan.setFloat('titik', .2 * q.texel / q.jarak); }, sesudah() { if (kamera) H.perbarui(0, kamera.position); } }; },
 };
 return { pasang, siapkan, hangatkan, GLSL, GLSL_INTI, WARNA: M, ARAH, kait };
 })();
