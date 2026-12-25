@@ -21,17 +21,19 @@ Stik kiri naik turun dan putar, stik kanan maju mundur dan geser, roda = arah ka
 
 ## Isi
 - `remote.js`: sambungan ke remote DJI asli, langsung dari browser atau lewat jembatan.
-- `lokasi.js`: daftar tempat. Pilih di layar awal, atau lewat alamat: `?lokasi=lembah-kereta` (bawaan), `lembah-jembatan`, atau `viaduk-sawah`. Isi tiap tempat ada di `aset/lokasi/`; hanya tempat yang dipilih yang dimuat.
+- `lokasi.js`: daftar tempat. Pilih di layar awal, atau lewat alamat: `?lokasi=lembah-kereta` (Tikungan Padalarang, bawaan), `lembah-jembatan` (Jembatan Cikubang), `viaduk-sawah` (Jembatan Cimeta), atau `stasiun-lereng` (Stasiun Cilame). Isi tiap tempat ada di `aset/lokasi/`; hanya tempat yang dipilih yang dimuat.
 - `tabrak.js`, `jatuh.js`, `rusak.js`: tabrakan. Bilah, lengan, dan badan diuji terpisah terhadap bentuk benda sebenarnya, jadi celah di jembatan rangka memang bisa dilewati. Baling yang rusak kehilangan tenaga dan sudut itu turun. Di menu bisa diganti ke mode Aman, atau lewat `?benturan=aman`.
 - `aset/modul/jembatan.js`, `stasiun.js`: jembatan rangka baja, jembatan pilar, terowongan, dan stasiun.
 - `kendali.js`: fisika dan masukan, angkanya disetel dari catatan laju Mavic Mini asli dan dari rekaman jempol di remote. Dari stik ke drone ada jeda 0,1 detik seperti aslinya: drone miring dulu, baru melaju.
 - `misi.js`: permainan (alas lepas landas, baterai, daftar foto, lomba gerbang, tombol layar).
 - `pemain.js`: sudut pandang pemain di tanah, remote dengan HP yang menampilkan kamera drone (gambarnya terlambat sekitar 0,2 detik, seperti siaran aslinya), dan sosok pilot sederhana. Tangannya dibentuk dari kode, tanpa model atau foto dari luar. Ibu jarinya bertulang: mengikuti stik, pindah untuk menekan tombol atau menggeser sakelar mode, lalu kembali. Telunjuk kanan menekan tombol foto, telunjuk kiri memutar roda kamera.
 - `aset/modul/remote-sirip.js`: remote "Remote Sirip", model 3D buatan pemilik proyek yang dibangun dari kode, tanpa foto. Hanya berisi bagian yang berguna: dua stik, roda kiri untuk kamera, tombol bahu kanan untuk foto, sakelar geser C N S, tombol panah untuk lepas landas atau mendarat, tombol rumah untuk pulang, tombol merah untuk rem. Semuanya bergerak mengikuti masukan dan bisa ditekan langsung dengan tetikus atau jari. Empat lampunya baterai. Layar kecilnya menampilkan sinyal (turun karena jarak dan penghalang), mode, baterai, arah pulang, tinggi, jarak, dan sudut kamera dari penerbangan yang sedang berjalan.
-- `mutu.js`: layar awal. Perangkat dites sekitar 1 detik, lalu pengguna memilih Ringan, Sedang, Tinggi, atau Ultra sebelum dunia dimuat. Dilewati lewat alamat: `?grafik=tinggi`.
-- `suasana.js`: waktu dan cuaca. Pilih di menu, atau lewat alamat: `?suasana=siang`, `sore`, atau `asli` (berkabut).
+- `mutu.js`: layar awal. Perangkat dites sekitar 1 detik, lalu pengguna memilih tempat, suasana, dan grafik (Ringan, Sedang, Tinggi, atau Ultra) sebelum dunia dimuat. Dilewati lewat alamat: `?grafik=tinggi`.
+- `suasana.js`: waktu dan cuaca. Pilih di layar awal, di menu, atau lewat alamat: `?suasana=siang`, `sore`, atau `asli` (berkabut).
 - `orang.js`: hewan sawah dan benda garapan (kerbau, bebek, kuntul, jerami, bendera). Sosok manusia ada di kodenya, tetapi dimatikan.
-- `suara.js`: suara baling-baling dan kereta, dibuat dari hasil ukur rekaman.
+- `suara.js`: suara baling-baling dan kereta, dibuat dari hasil ukur rekaman. Bunyi pip remote dibuat dari kode.
+- `siaran.js`: gambar kamera saat sinyal lemah dan hilang. Dekat tepi peta gambarnya mulai rusak, lalu sinyal hilang, dan sesudah 3 detik drone pulang sendiri (RTH) dengan bunyi pip.
+- Kontrol di layar hilang sendiri begitu controller atau remote terbaca. Di menu jeda ada pilihan Otomatis, Tampil, dan Sembunyi.
 - `tanah.js`, `rel.js`, `drone.js`, `cahaya.js`, `lensa.js`, `tempat.js`: tanah dan langit, rel dan kereta, drone, bayangan, efek kamera, dan penyatunya.
 - `aset/peta/`: peta. `tanah.jpg` di sini dilukis dari kode; di luar sawah hanya tersisa rona warna yang sudah dikaburkan, bukan foto lokasi.
 - `main.js`, `world.js`, `sawah.js`: rangka bersama dari prototipe awal.

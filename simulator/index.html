@@ -89,7 +89,7 @@ b{font-weight:600}.n{font-variant-numeric:tabular-nums}
   <div class="b">P &nbsp; 82%</div><button class="m" data-a="menu">Jeda</button>
  </section>
  <section id="menu" hidden><div class="p"><h1>Mau terbang di&nbsp;mana?</h1>
-  <button class="map" aria-pressed="true">Lembah kereta <span>10 gerbang</span></button><button class="map" aria-pressed="false">Hutan pinus <span>10 gerbang</span></button><button class="map" aria-pressed="false">Hanggar <span>8 gerbang</span></button>
+  <button class="map" aria-pressed="true">Tikungan Padalarang <span>10 gerbang</span></button><button class="map" aria-pressed="false">Hutan pinus <span>10 gerbang</span></button><button class="map" aria-pressed="false">Hanggar <span>8 gerbang</span></button>
   <div class="ctl"><b>Keyboard siap.</b> Kiri W A S D, kanan tombol panah. </div><button class="go" data-a="fly">Terbang</button></div></section>
  <div class="st" id="sl" hidden><i></i></div><div class="st" id="sr" hidden><i></i></div>
 </div>
@@ -107,7 +107,7 @@ document.documentElement.classList.toggle('tempat', aktif);
 // berkas gambar dan peta diminta sekarang juga, berbarengan. Modul memintanya lagi satu per satu nanti dan langsung dapat dari simpanan peramban
 if (aktif) for (const f of [...['peta.json', 'tinggi.bin', 'tanah.webp', 'kelas.png', 'petak.png'].map(f => Lokasi.p.dasar + f), ...['atlas.jpg', 'kereta-lok.jpg', 'kereta-gerbong.jpg', 'drone.json', 'drone.bin'].map(f => 'aset/modul/' + f)]) fetch(f).then(r => r.arrayBuffer()).catch(() => { });
 if (aktif) (window.Mutu && Mutu.siap || Promise.resolve()).then(() => fetch('aset/modul/atlas-tanaman3' + (window.Mutu && /^(ringan|sedang)$/.test(Mutu.nama) ? '-kecil' : '') + '.webp')).then(r => r.arrayBuffer()).catch(() => { });   // gambar pohon menurut tingkat grafik yang dipilih
-if (aktif) for (const s of ['suasana.js', 'bahan.js', 'cahaya.js', 'lensa.js', 'suara.js', 'aset/modul/kereta.js', 'aset/modul/bangunan.js', ...(Lokasi.p.modul || []).map(m => 'aset/modul/' + m + '.js'), 'aset/modul/tanaman.js', 'aset/modul/remote-sirip.js', 'tanah.js', 'rel.js', 'tabrak.js', 'jatuh.js', 'kendali.js', 'remote.js', 'drone.js', 'rusak.js', 'pemain.js', 'misi.js', 'orang.js', 'tempat.js']) document.write('<script src="' + s + '"><\/script>');
+if (aktif) for (const s of ['suasana.js', 'bahan.js', 'cahaya.js', 'lensa.js', 'siaran.js', 'suara.js', 'aset/modul/kereta.js', 'aset/modul/bangunan.js', ...(Lokasi.p.modul || []).map(m => 'aset/modul/' + m + '.js'), 'aset/modul/tanaman.js', 'aset/modul/remote-sirip.js', 'tanah.js', 'rel.js', 'tabrak.js', 'jatuh.js', 'kendali.js', 'remote.js', 'drone.js', 'rusak.js', 'pemain.js', 'misi.js', 'orang.js', 'tempat.js']) document.write('<script src="' + s + '"><\/script>');
 }</script>
 <script src="main.js"></script>
 </body></html>
