@@ -4,6 +4,7 @@ Terbaru di atas. Keputusan yang berubah tidak dihapus: barisnya ditandai "digant
 
 | Waktu | Keputusan | Alasan |
 |---|---|---|
+| 25 Des 2026, 14:50 WIB | Kepala pilot dan hewan memang tidak menyatu dengan badan, dan tidak usah ada matanya. | |
 | 25 Des 2026, 11:43 WIB | Rem dan percepatan mode Normal ikut dihitung dari data penerbangan asli. | |
 | 25 Des 2026, 11:28 WIB | Kecepatan kereta dikurangi. Di mode Sport, drone harus bisa mengejar kereta, walaupun kereta berjalan dengan kecepatan penuh. | |
 | 25 Des 2026, 11:28 WIB | Perbaiki yang bisa diperbaiki berdasarkan data penerbangan asli. | Rem drone di game terasa lebih lambat daripada drone asli saat stik dilepas. |
