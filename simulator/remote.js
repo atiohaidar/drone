@@ -1,5 +1,5 @@
 // Remote DJI asli lewat kabel USB, diteruskan ke Kendali.buat().remote(). Ada dua jalan:
-// 1. Langsung dari browser (Web Serial: Chrome atau Edge di laptop, halaman https atau localhost). Pengguna menekan "Sambungkan remote" sekali dan memilih portnya; kunjungan berikutnya tersambung sendiri.
+// 1. Langsung dari browser (Web Serial: Chrome atau Edge di laptop, Chrome baru di Android lewat adaptor OTG, halaman https atau localhost). Pengguna menekan "Sambungkan remote" sekali dan memilih portnya; kunjungan berikutnya tersambung sendiri.
 // 2. Lewat jembatan di komputer (npm run dev:bridge) di ws://127.0.0.1:8765. Hanya dicoba kalau halaman dibuka dari komputer sendiri, supaya pengunjung situs tidak ditanyai izin jaringan lokal.
 // Protokolnya (DUML) sama dengan server/dji-protocol.ts dan server/serial-bridge.ts: kalau salah satu diubah, ubah keduanya.
 window.Remote = (() => {
@@ -65,8 +65,9 @@ window.Remote = (() => {
       }
       jalan = false; tulis.abort().catch(() => { }); await minta; try { tulis.releaseLock(); await p.close(); } catch { } port = null; setel(false);
     }
+    // Di HP, kabel bawaan menjadikan remote pengendali USB dan HP perangkatnya, jadi browser tidak melihat port apa pun; dengan adaptor OTG perannya terbalik
     // dipanggil dari tombol: browser hanya mau menampilkan pilihan port setelah pengguna menekan sesuatu
-    const pilih = async () => { let p; try { p = await serial.requestPort({ filters: [{ usbVendorId: DJI }] }); } catch (e) { if (e.name !== 'NotFoundError') console.warn('[remote]', e); return; } return langsung(p); };
+    const pilih = async () => { let p; try { p = await serial.requestPort({ filters: [{ usbVendorId: DJI }] }); } catch (e) { if (e.name !== 'NotFoundError') console.warn('[remote]', e); else if (/Android/i.test(navigator.userAgent)) padaKabar?.('Remote tidak muncul? Kabel bawaannya tidak bisa dipakai. Pasang adaptor OTG di HP, lalu kabel data biasa ke remote.'); return; } return langsung(p); };
 
     if (lokal()) sambung();
     else if (serial) {          // port yang pernah diizinkan disambung sendiri. Di localhost tidak, supaya tidak berebut dengan jembatan
