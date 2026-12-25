@@ -4,10 +4,46 @@ Terbaru di atas. Keputusan yang berubah tidak dihapus: barisnya ditandai "digant
 
 | Waktu | Keputusan | Alasan |
 |---|---|---|
+| 25 Des 2026, sore WIB | Log keputusan lengkap disalin ke berkas ini. | |
+| 25 Des 2026, sore WIB | Lepas stik berarti drone sudah mengerem, dengan hukum fisika yang berlaku. | |
+| 25 Des 2026, sekitar 14:35 WIB | Teknik pengambilan gambar bot dibuat lebih banyak dari daftar awal. Teknik dari internet boleh dipakai, asal tidak dari sumber yang lisensinya tidak aman. | Intinya main aman. |
+| 25 Des 2026, sekitar 14:15 WIB | Ada pemain lain berupa bot yang juga menerbangkan drone, untuk mengambil gambar yang bagus dan sinematik. Bot menghindari halangan, dan jatuh kalau sengaja ditabrak. Di area yang ada kereta fokusnya kereta, di tempat lain gedung, dengan cara yang acak dan bermacam-macam. Bawaannya tetap menerbangkan sendiri, dan ada mode menonton bot. Tidak boleh bikin nge-lag. | Biar ada lawannya, dan biar bisa belajar dari cara dia menerbangkan. |
+| 25 Des 2026, sekitar 11:50 WIB | Suasana (siang, sore, berkabut) juga bisa dipilih di layar awal, sebelum loading. | |
 | 25 Des 2026, 11:43 WIB | Rem dan percepatan mode Normal ikut dihitung dari data penerbangan asli. | |
 | 25 Des 2026, 11:28 WIB | Kecepatan kereta dikurangi. Di mode Sport, drone harus bisa mengejar kereta, walaupun kereta berjalan dengan kecepatan penuh. | |
 | 25 Des 2026, 11:28 WIB | Perbaiki yang bisa diperbaiki berdasarkan data penerbangan asli. | Rem drone di game terasa lebih lambat daripada drone asli saat stik dilepas. |
 | 25 Des 2026, 11:05 WIB | Log penerbangan (`FlightRecord/`) tidak ikut di-commit. | |
+| 25 Des 2026, sekitar 11:00 WIB | Di HP, kalau controller sudah terdeteksi, kontrol di layar dihilangkan. Di menu ada pilihan untuk menampilkannya. | |
+| 25 Des 2026, 10:50 WIB | Keluar batas peta: sinyal hilang dulu, lalu drone bergerak RTH sendiri, dengan suara pip pip. Stasiun Sasaksaat harus ada di lokasi Jembatan Cikubang. Jangan menganalisis gambar orang lain yang lisensinya tidak aman. | Batasnya berdasarkan batas peta saja. |
+| 25 Des 2026, 10:25 WIB | Nama lokasi di simulator disamakan dengan nama lokasi asli, misalnya yang pertama Tikungan Padalarang. | |
+| 25 Des 2026, 09:30 WIB | Tangan dan remote 3D dibuat lebih realistis lagi, serta gerakan tangannya juga. | |
+| 25 Des 2026, 09:15 WIB | Remote 3D hanya memuat tombol yang fungsional, dan informasinya harus aktual. Yang tidak perlu dihapus, yang perlu boleh ditambahkan. | Bukan cuma aksesoris. |
+| 25 Des 2026, 07:20 WIB | Remote asli dipakai di HP dengan kabel yang ada saja, tanpa adaptor OTG. | |
+| 25 Des 2026, 07:09 WIB | Suasana bawaan tetap siang cerah. Suasana berkabut tetap ada sebagai pilihan. | Dipilih setelah melihat foto pembanding dengan rekaman asli. |
+| 25 Des 2026, 06:10 WIB | Remote lama dihilangkan juga dari commit-commit sebelumnya, bukan hanya dari versi sekarang. | |
+| 25 Des 2026, 06:05 WIB | Bagian yang bolong di jembatan dan benda lain harus benar-benar bolong dan bisa dilewati drone. Kalau baling-baling atau badan menyenggol, drone jadi tidak stabil bahkan jatuh, sesuai fisika dan bagian yang kena. | Supaya bisa belajar terbang ala FPV cukup dengan remote, dan lebih hati-hati. |
+| 25 Des 2026, 05:46 WIB | Remote di simulator memakai model Remote Sirip milik sendiri, dengan kontrol sesuai yang dibutuhkan. Menggantikan keputusan 24 Des 2026, 17:54 WIB soal bentuk remote. | Bentuk sebelumnya memakai acuan gambar milik orang lain. |
+| 25 Des 2026, 05:37 WIB | Patokan grafik adalah foto dan video asli dari sumber, semirip mungkin. Menggantikan patokan GTA 6 dari 24 Des 2026. | |
+| 25 Des 2026, 05:33 WIB | Lokasi baru dikerjakan urut sampai semuanya beres. Sesudah lokasi kereta selesai, lanjut ke lokasi Kampus Tel-U. | Fokus yang kereta dulu. |
+| 25 Des 2026, 04:05 WIB | Grafik dipoles sekali lagi dulu sebelum mulai lokasi baru. | |
+| 24 Des 2026, 20:45 WIB | Peta diperluas dengan tempat lain, dari rekaman drone sendiri. | Ingin menambah tempat dengan kualitas yang sama. |
+| 24 Des 2026, 19:44 WIB | Target grafik: "supaya jadi kayak gambar asli aja". Boleh mengadopsi yang bagus dari proyek Nyetir dan map 3D kampus. | |
+| 24 Des 2026, 18:54 WIB | Sebelum loading ada tes singkat: perangkatnya cocok pakai mode grafik mana. Pengguna memilih dulu, baru dimuat. | Biar pengguna memilih dulu. |
+| 24 Des 2026, 18:17 WIB | Warna dan cahaya jangan berlebihan, dibuat realistis dan normal tapi tetap bagus. Kepala dan badan hewan agak mengambang, tidak menempel. | |
+| 24 Des 2026, 18:12 WIB | Jangan asal ambil gambar dari internet. Acuan gambar cukup dari gambar milik sendiri. | Soal lisensi gambar. |
+| 24 Des 2026, 17:54 WIB | Tidak ada orang di simulator. Sosok pilot cukup orang yang kepalanya melayang. Bentuk remote mirip remote DJI (bagian remote diganti 25 Des 2026, 05:46 WIB). | |
+| 24 Des 2026, 16:51 WIB | Kendali dikalibrasi dari dua video (drone dan pandangan pilot) di mode N, mode C dan S menyesuaikan. Jeda antara geser stik dan respons drone ikut diterapkan. | Supaya kendalinya terasa seperti drone aslinya. |
+| 24 Des 2026, sekitar 16:00 WIB | Grafik diaudit terhadap GTA 6 (diganti 25 Des 2026, 05:37 WIB). | |
+| 24 Des 2026, sekitar 15:20 WIB | Setiap ada progres langsung diterbitkan. Yang utama kontrolnya seperti yang asli, lalu tampilan dan gameplay. Kalau tidak ada keyboard terdeteksi, pakai mode joystick, apalagi di HP. | |
+| 24 Des 2026, sore WIB | Kecepatan disesuaikan dengan 3 mode DJI: C, N, dan S. | |
+| 24 Des 2026, sore WIB | Kamera ditambah pandangan pemain drone, selain pandangan kamera drone. | Biar kesannya seperti beneran. |
+| 24 Des 2026, sekitar 14:15 WIB | Yang difokuskan hanya simulator berdasarkan map asli. Terbit tanpa foto asli lokasi. | |
+| 24 Des 2026, sekitar 14:00 WIB | Fokus juga ke perhitungannya. Gaya gerak drone harus realistis seperti DJI Mavic. Suara drone diambil dari rekaman sendiri. | Intinya realistis. |
+| 24 Des 2026, 08:25 WIB | Bentuk lokomotif mengikuti CC 206 putih oranye. | |
+| 24 Des 2026, 08:09 WIB | Gambarnya harus realistis: pencahayaan, bayangan, material, dan ketidaksempurnaan seperti debu. | |
+| 24 Des 2026, 07:28 WIB | Drone di simulator memakai model Drone kamera lipat milik sendiri. | |
+| 24 Des 2026, 07:26 WIB | Peta tidak harus sama persis, cukup mendekati. Yang penting kontrol dan grafiknya. | Peta yang sama persis dirasa tidak realistis. |
+| 24 Des 2026, sebelum 06:45 WIB | Peta dibuat dari video drone sendiri saja. | |
 
 ## Angka yang dipakai untuk menjalankannya
 
