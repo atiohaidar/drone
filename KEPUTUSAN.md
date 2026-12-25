@@ -4,6 +4,7 @@ Terbaru di atas. Keputusan yang berubah tidak dihapus: barisnya ditandai "digant
 
 | Waktu | Keputusan | Alasan |
 |---|---|---|
+| 26 Des 2026, 04:42 WIB | Rumput dan pohon baru serta mode balapan diterbitkan ke situs. | |
 | 25 Des 2026, 23:29 WIB | Tambah mode balapan: lawan 4 drone bot di lintasan yang sudah ditentukan, lewat celah nyata seperti sela jembatan ala FPV. Tingkat bot bisa dipilih: ringan, sedang, atau susah. | Supaya seru. |
 | 25 Des 2026, malam WIB | Rumput lebih diutamakan daripada pohon. Pohon hanya di area yang memang pohon, dibuat biasa saja tanpa efek aneh. | Supaya tidak berat dan tidak aneh. |
 | 25 Des 2026, malam WIB | Pohon tidak boleh muncul dan hilang berulang saat didekati, terutama di hutan. Kesan kotor dikurangi. | Realistis bukan berarti kotor. |
