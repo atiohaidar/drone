@@ -1,6 +1,7 @@
-// Remote DJI asli lewat kabel USB, diteruskan ke Kendali.buat().remote(). Ada dua jalan:
+// Remote DJI asli lewat kabel USB, diteruskan ke Kendali.buat().remote(). Ada tiga jalan:
 // 1. Langsung dari browser (Web Serial: Chrome atau Edge di laptop, Chrome baru di Android lewat adaptor OTG, halaman https atau localhost). Pengguna menekan "Sambungkan remote" sekali dan memilih portnya; kunjungan berikutnya tersambung sendiri.
 // 2. Lewat jembatan di komputer (npm run dev:bridge) di ws://127.0.0.1:8765. Hanya dicoba kalau halaman dibuka dari komputer sendiri, supaya pengunjung situs tidak ditanyai izin jaringan lokal.
+// 3. Di aplikasi Android Remote Kabel (folder aplikasi): kabel bawaan remote dibaca aplikasi, paketnya diambil lewat window.RemoteKabel.
 // Protokolnya (DUML) sama dengan server/dji-protocol.ts dan server/serial-bridge.ts: kalau salah satu diubah, ubah keduanya.
 window.Remote = (() => {
   const ALAMAT = 'ws://127.0.0.1:8765', BASI = 400, ULANG = 2000, DJI = 0x2CA3;          // BASI (ms): tanpa kabar selama ini stik dianggap lepas, drone berhenti sendiri
@@ -37,9 +38,15 @@ window.Remote = (() => {
     return false;
   }
 
+  // Kabar yang dikirim remote sendiri 10 kali per detik lewat kabel HP. Dipakai hanya kalau permintaan stik tidak dijawab
+  function bacaDorong(p, r) {
+    if (p[9] !== 6 || p[10] !== 5 || p.length < 26) return false;
+    r.geser = stik(p, 11); r.maju = stik(p, 13); r.naik = stik(p, 15); r.putar = stik(p, 17); r.gimbal = stik(p, 19); r.pulang = p[22] & 0x40 ? 1 : 0; r.foto = p[23] & 0x40 ? 1 : 0; r.fn = p[23] & 0x80 ? 1 : 0; return true;
+  }
+
   // padaUbah(tersambung) dipanggil tiap sambungan berubah, padaKabar(teks) kalau ada yang perlu diketahui pengguna
   function pasang(padaUbah, padaKabar) {
-    const r = { hidup: false, naik: 0, putar: 0, maju: 0, geser: 0, gimbal: 0, mode: 1, foto: 0, fn: 0, pulang: 0, rem: 0 }, serial = navigator.serial; let tAkhir = 0, port = null;          // port = yang sedang dibaca langsung; selama ada, jembatan diabaikan
+    const r = { hidup: false, naik: 0, putar: 0, maju: 0, geser: 0, gimbal: 0, mode: 1, foto: 0, fn: 0, pulang: 0, rem: 0 }, serial = navigator.serial, kabel = window.RemoteKabel; let tAkhir = 0, port = null;          // port = yang sedang dibaca langsung; selama ada, jembatan diabaikan
     const setel = v => { if (v === r.hidup) return; r.hidup = v; if (!v) r.naik = r.putar = r.maju = r.geser = r.gimbal = r.foto = r.fn = r.pulang = r.rem = 0; padaUbah?.(v); }, segar = () => { tAkhir = performance.now(); setel(true); };
     function sambung() {
       const s = new WebSocket(ALAMAT);
@@ -67,14 +74,18 @@ window.Remote = (() => {
     }
     // Di HP, kabel bawaan menjadikan remote pengendali USB dan HP perangkatnya, jadi browser tidak melihat port apa pun; dengan adaptor OTG perannya terbalik
     // dipanggil dari tombol: browser hanya mau menampilkan pilihan port setelah pengguna menekan sesuatu
-    const pilih = async () => { let p; try { p = await serial.requestPort({ filters: [{ usbVendorId: DJI }] }); } catch (e) { if (e.name !== 'NotFoundError') console.warn('[remote]', e); else if (/Android/i.test(navigator.userAgent)) padaKabar?.('Remote tidak muncul? Kabel bawaannya tidak bisa dipakai. Pasang adaptor OTG di HP, lalu kabel data biasa ke remote.'); return; } return langsung(p); };
+    const pilih = async () => { let p; try { p = await serial.requestPort({ filters: [{ usbVendorId: DJI }] }); } catch (e) { if (e.name !== 'NotFoundError') console.warn('[remote]', e); else if (/Android/i.test(navigator.userAgent)) padaKabar?.('Remote tidak muncul? Kabel bawaannya hanya terbaca lewat aplikasi Remote Kabel. Tanpa aplikasi itu, pakai adaptor OTG di HP dan kabel data biasa ke remote.'); return; } return langsung(p); };
 
-    if (lokal()) sambung();
+    if (kabel) {
+      let tStik = -1e9, tTanya = 0, kosong = 0; const urai = pengurai(q => { const t = performance.now(); if (q[10] === 5 ? t - tStik > 300 && bacaDorong(q, r) : baca(q, r)) { if (q[10] === 1) tStik = t; segar(); } });
+      // paket menunggu di aplikasi, jadi layar yang tersendat bukan berarti remote lepas: tiap pertanyaan yang kosong dihitung paling banyak 0,1 detik
+      setInterval(() => { const s = kabel.ambil(), t = performance.now(), sela = t - tTanya; tTanya = t; if (s) { kosong = 0; urai(Uint8Array.from(atob(s), c => c.charCodeAt(0))); } else if ((kosong += Math.min(sela, 100)) > BASI && r.hidup) setel(false); }, 8);
+    } else if (lokal()) sambung();
     else if (serial) {          // port yang pernah diizinkan disambung sendiri. Di localhost tidak, supaya tidak berebut dengan jembatan
       const kenal = p => p.getInfo().usbVendorId === DJI; serial.getPorts().then(L => { const p = L.find(kenal); if (p) langsung(p); }).catch(() => { }); serial.addEventListener('connect', e => { if (kenal(e.target)) langsung(e.target); });
     }
-    setInterval(() => { if (r.hidup && !document.hidden && performance.now() - tAkhir > BASI) setel(false); }, 100);          // tab tersembunyi: pewaktu browser melambat, dan stik memang sudah diabaikan
-    return Object.assign(r, { pilih: serial ? pilih : null });
+    if (!kabel) setInterval(() => { if (r.hidup && !document.hidden && performance.now() - tAkhir > BASI) setel(false); }, 100);          // tab tersembunyi: pewaktu browser melambat, dan stik memang sudah diabaikan
+    return Object.assign(r, { pilih: kabel ? () => kabel.cari() : serial ? pilih : null });
   }
-  return { pasang, paket, pengurai, baca };
+  return { pasang, paket, pengurai, baca, bacaDorong };
 })();
