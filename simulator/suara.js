@@ -80,6 +80,19 @@ function pasang(o = {}) {
     let k = 0, n = 0; if (R) for (let j = 0; j < 4; j++) { const q = +R[URUT[j]] || 0; if (q > k) { k = q; n = j; } } if (!(k > .02)) { if (sR && tua) { ke(sR.ga.gain, 0, t, .03); ke(sR.gb.gain, 0, t, .03); tua = 0; } return; }
     siapkanRusak(); tua = 1; let r = 0; if (w) for (let j = 0; j < 4; j++) r = Math.max(r, w[j]); const v = (w ? w[n] : W0) / W0, a = Math.min(1.6, r / W0); ke(sR.a.frequency, Math.max(20, 200 * v), t, .02); ke(sR.ga.gain, v < .08 ? 0 : .11 * Math.min(1, k * 1.6) * Math.min(1.5, a) * (.8 + .2 * Math.sin(wk * 37)), t, .02); ke(sR.b.frequency, Math.max(40, 1400 * v), t, .02); ke(sR.gb.gain, v < .08 || k < .5 ? 0 : .045 * (k - .4) * v, t, .02);
   }
+  // ---------- bunyi remote: sinyal lemah, sinyal hilang (tiga pip cepat berulang), pulang otomatis (pip panjang teratur), tersambung lagi ----------
+  let tPip = 0, radio = '', gP = null;
+  function pip(t, f, lama, kuat = .16) {          // nada penyuara kecil: segitiga dengan sedikit harmonik, awal dan akhir dilunakkan
+    if (!gP) { const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = 2900; b.Q.value = .8; b.connect(utama); gP = G(1, b); }
+    const g = G(0, gP); for (const [n, a, jenis] of [[1, 1, 'square'], [2.01, .18, 'sine']]) { const s = ctx.createOscillator(); s.type = jenis; s.frequency.value = f * n; s.connect(G(a, g)); s.start(t); s.stop(t + lama + .03); if (n === 1) s.onended = () => g.disconnect(); }
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(kuat, t + .004); g.gain.setValueAtTime(kuat, t + lama); g.gain.linearRampToValueAtTime(0, t + lama + .012); hitungPip++;
+  }
+  let hitungPip = 0;
+  function bunyiRemote(d, k, diam, t) {
+    if (!k) return; const kini = diam ? '' : k.putus ? k.pulang ? 'putus-pulang' : 'putus' : k.pulang ? 'pulang' : k.mutu < .6 && !k.darat ? 'lemah' : ''; if (kini !== radio) { if (radio.startsWith('putus') && !k.putus && !diam) { pip(t + .02, 1900, .07); pip(t + .12, 2700, .11); tPip = 1.1; } else if (radio === 'lemah' && kini === '') tPip = 0; else tPip = Math.min(tPip, .05); radio = kini; }
+    if (!kini) return; tPip -= d; if (tPip > 0) return;
+    if (kini === 'lemah') { pip(t + .02, 2400, .05, .09); tPip = 2.2 - 1.2 * (1 - k.mutu); } else if (kini === 'putus') { for (let n = 0; n < 3; n++) pip(t + .02 + n * .14, 2900, .075); tPip = .95; } else { pip(t + .02, 2500, .16); if (k.putus) pip(t + .27, 2500, .16); tPip = k.status === 'mendarat' ? .55 : 1.1; }
+  }
   function perbarui(dt, i) {
     if (!siap || (!o.ctx && ctx.state !== 'running')) return; lalu += dt; if (lalu < .03) return; const d = lalu; lalu = 0; wk += d; const t = ctx.currentTime, D = i.D, k = i.K, M = i.mata, w = D.putaran, Rk = D.rusak; let r = 0; telinga = i;
     ke(utama.gain, bisu ? 0 : i.diam ? .25 : .9, t, .12); const laju = k ? k.kecepatan : 0, jarak = i.fpv ? .8 : Math.max(.8, Math.hypot(M.x - D.p.x, M.y - D.p.y, M.z - D.p.z)), dekat = Math.min(1.3, 1.6 / jarak);
@@ -88,9 +101,10 @@ function pasang(o = {}) {
     ke(gA.gain, .12 + (i.pemain ? 0 : Math.pow(laju / 13, 2) * (i.fpv ? .9 : .5) + Math.min(.12, (k ? k.tinggi : 0) * .0015)), t, .25);
     if (M) dengarKereta(M, d); const q = kt.ada ? Math.min(1, 9 / Math.max(9, kt.d)) : 0, dp = 343 / (343 - Math.max(-40, Math.min(40, vR))); ke(gKr.gain, q * 1.1 * Math.min(1.3, kt.v / 16), t, .15); ke(sKr.playbackRate, .85 + .15 * dp * kt.v / 16, t, .2); ke(fKr.frequency, kt.ada ? Math.max(500, 9000 * Math.exp(-kt.d / 260)) : 500, t, .2);
     if (kt.ada) { rodaT += d * kt.v / 20.92 * TP; ke(gR.gain, 1 + .22 * Math.min(1, 25 / kt.d) * Math.max(-1, Math.sin(rodaT) + .5 * Math.sin(rodaT * 2 + 1)), t, .03); const x = kt.x - M.x, z = kt.z - M.z, l = Math.hypot(x, z) || 1; ke(pKr.pan, .75 * Math.min(1, l / 15) * (x * Math.cos(i.yaw) + z * Math.sin(i.yaw)) / l, t, .1); }
+    bunyiRemote(d, k, i.diam || D.auto, t);
     if (t < klaksonT) for (const [os, f] of oKl) ke(os.frequency, f * dp, t, .1);
   }
-  return { perbarui, nyalakan, kejadian, patah, get ctx() { return ctx; }, get bisu() { return bisu; }, set bisu(v) { bisu = !!v; }, buang() { tutup = true; bersih.forEach(f => f()); if (ctx && ctx.close && !o.ctx) ctx.close(); } };
+  return { perbarui, nyalakan, kejadian, patah, get pip() { return hitungPip; }, get ctx() { return ctx; }, get bisu() { return bisu; }, set bisu(v) { bisu = !!v; }, buang() { tutup = true; bersih.forEach(f => f()); if (ctx && ctx.close && !o.ctx) ctx.close(); } };
 }
 return { pasang };
 })();

@@ -5,9 +5,10 @@
 // Menambah tempat: satu butir di D dan satu folder paket (alat/paket.py, versi 2). Isi tempat ditulis di peta.json, bukan di sini.
 window.Lokasi = (() => {
   const BAWAAN = 'lembah-kereta', SIMPAN = 'drone-lokasi', D = {
-    'lembah-kereta': { judul: 'Lembah kereta', ket: 'Sawah, pabrik, dan rel di lembah.', dasar: 'aset/peta/' },
-    'lembah-jembatan': { judul: 'Lembah jembatan', ket: 'Tol tinggi dan jembatan baja di atas lembah hutan.', dasar: 'aset/lokasi/lembah-jembatan/', ukuran: 1280, medan: 'bukit', modul: ['jembatan', 'stasiun'], arah: [-.83, .52, -.19], suasana: { asli: { kabut: [.77, .80, .83], haze: .00075, matahari: [1.12, .93, .74], langit: [.33, .39, .47] } } },
-    'viaduk-sawah': { judul: 'Viaduk di sawah', ket: 'Jembatan rel melengkung di atas sawah berteras.', dasar: 'aset/lokasi/viaduk-sawah/', ukuran: 1280, medan: 'bukit', modul: ['jembatan', 'stasiun'], arah: [.80, .55, -.29], suasana: { asli: { arah: [.92, .30, -.33], matahari: [2.42, 1.82, 1.25], langit: [.69, .68, .69], pantul: [.23, .19, .14], kabut: [.85, .82, .85], haze: .0022 } } }
+    'lembah-kereta': { judul: 'Tikungan Padalarang', ket: 'Tikungan rel besar, sawah, dan pabrik.', dasar: 'aset/peta/' },
+    'lembah-jembatan': { judul: 'Jembatan Cikubang', ket: 'Jembatan kereta baja panjang di samping tol tinggi.', dasar: 'aset/lokasi/lembah-jembatan/', ukuran: 1280, medan: 'bukit', modul: ['jembatan', 'stasiun'], arah: [-.83, .52, -.19], suasana: { asli: { kabut: [.77, .80, .83], haze: .00075, matahari: [1.12, .93, .74], langit: [.33, .39, .47] } } },
+    'viaduk-sawah': { judul: 'Jembatan Cimeta', ket: 'Jembatan kereta melengkung di atas sawah.', dasar: 'aset/lokasi/viaduk-sawah/', ukuran: 1280, medan: 'bukit', modul: ['jembatan', 'stasiun'], arah: [.80, .55, -.29], suasana: { asli: { arah: [.92, .30, -.33], matahari: [2.42, 1.82, 1.25], langit: [.69, .68, .69], pantul: [.23, .19, .14], kabut: [.85, .82, .85], haze: .0022 } } },
+    'stasiun-lereng': { judul: 'Stasiun Cilame', ket: 'Stasiun kecil di lereng dan dua jembatan baja.', dasar: 'aset/lokasi/stasiun-lereng/', ukuran: 1280, medan: 'bukit', modul: ['jembatan', 'stasiun'], arah: [.65, .65, -.39], suasana: { asli: { kabut: [.86, .87, .87], haze: .0019, matahari: [1.16, 1.06, .92], langit: [.50, .54, .59] } } }
   }, punya = id => Object.prototype.hasOwnProperty.call(D, id);
   let n = null; try { n = new URLSearchParams(location.search).get('lokasi'); if (n === null) n = localStorage.getItem(SIMPAN); } catch (e) { }
   if (!punya(n)) n = BAWAAN;

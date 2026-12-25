@@ -245,6 +245,8 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
       tinggi: (x, z, y) => { const a = tinggi(x, z), b = M.jatuh ? M.jatuh.lantai(x, z, y) : undefined; return b > a ? b : a; },
       aksi: a => { if (a !== 'sini' || !World.cobaLagi?.()) World.ulangi ? World.ulangi() : reset(); $('c').focus(); } }) : null);
     if (Rk) { const asli = K.kamera; K.kamera = (E, dt, kel, gaya) => Rk.kamera(asli, E, dt, kel, gaya); Rk.siapkan(); }
+    if (window.Siaran && K) try { const Sr = M.siaran = Siaran.pasang({ engine, D, K }); let ts = performance.now(); perbaruan.push(['siaran', () => { const t = performance.now(); Sr.perbarui(Math.min(.1, (t - ts) / 1000)); ts = t; }]); } catch (e) { catat('siaran', e); }
+    World.putus = () => !!(K && K.keadaan.putus);
     pasangSuara(); await pasangCahaya(scene); bar(.98); pasangLensa(scene);
   };
   // bayangan dan gelap sentuh: dipanggang sekali di sini, sesudah semua benda diam ada. Gagal = semua tetap terang seperti tanpa cahaya.js
@@ -284,8 +286,9 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     nav.addEventListener('click', e => { const o = e.target.closest('[data-o]'); if (o) { e.stopPropagation(); location.hash = '#opsi-' + o.dataset.o; } }, true);   // index.html memuat ulang halaman saat pindah dunia
     if (K) {                                                         // tulisan HUD: mode, angin, dan keadaan dari kendali.js. Elemen diganti salinan supaya tidak ikut ditulis hud()
       const a = document.querySelector('#h2 .bar b'), l = document.querySelector('#h2 [data-v=w]'), w = l.cloneNode(); w.removeAttribute('data-v'); l.replaceWith(w); let ta = '', tw = '';
-      const NAMA = { tenang: 'Mode C, halus', normal: 'Mode N, normal', cepat: 'Mode S, sport' }, KET = { otomatis: 'Terbang otomatis', pulang: 'Pulang', mendarat: 'Mendarat', rem: 'Rem' };
-      perbaruan.push(['hud', () => { const k = K.keadaan, x = k.mogok ? k.motor ? 'Baling-baling rusak' : 'Motor mati' : k.tugas ? k.tugas === 'naik' ? 'Lepas landas' : 'Mendarat' : k.darat ? 'Siap terbang' : KET[k.status] || NAMA[k.mode] || k.mode, y = k.angin.toFixed(1).replace('.', ','); if (x !== ta) a.textContent = ta = x; if (time - tulis > .5 || time < tulis) { tulis = time; if (y !== tw) w.textContent = tw = y; } }]); let tulis = -1;
+      const NAMA = { tenang: 'Mode C, halus', normal: 'Mode N, normal', cepat: 'Mode S, sport' }, KET = { otomatis: 'Terbang otomatis', pulang: 'Pulang (RTH)', mendarat: 'Mendarat', rem: 'Rem' };
+      let ptLalu = false; const angkaE = [...document.querySelectorAll('#h2 [data-v]')];
+      perbaruan.push(['hud', () => { const k = K.keadaan; if (k.putus !== ptLalu) document.body.classList.toggle('putus', ptLalu = k.putus); if (k.putus) for (const e of angkaE) if (e.textContent !== '–') e.textContent = '–'; const x = k.mogok ? k.motor ? 'Baling-baling rusak' : 'Motor mati' : k.tugas ? k.tugas === 'naik' ? 'Lepas landas' : 'Mendarat' : k.darat ? 'Siap terbang' : k.putus ? k.pulang ? 'Sinyal hilang, RTH' : 'Sinyal hilang' : KET[k.status] || NAMA[k.mode] || k.mode, y = k.angin.toFixed(1).replace('.', ','); if (x !== ta) a.textContent = ta = x; if (time - tulis > .5 || time < tulis) { tulis = time; if (y !== tw) w.textContent = tw = y; } }]); let tulis = -1;
       document.querySelector('#menu .ctl').innerHTML = '<b>Papan tik siap.</b> W S naik turun, A D putar, panah maju mundur dan geser. 1 2 3 = mode C N S (halus, normal, sport), Shift sport sementara, Spasi rem, Q E arah kamera, C ganti pandangan (belakang drone, kamera drone, pemain), V dekatkan layar HP, T lepas landas atau mendarat, F ambil foto, H pulang, R ulang, Esc jeda, M suara. Roda tetikus juga menggerakkan kamera. Di pandangan pemain, tombol di remote bisa ditekan langsung. Gamepad juga bisa dipakai.';
     } else document.querySelector('#menu .ctl').innerHTML = '<b>Papan tik siap.</b> Kiri W A S D, kanan tombol panah. Gamepad juga bisa dipakai.';
     pasangRemote();
@@ -297,7 +300,8 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
   function pasangRemote() {
     if (!K || !window.Remote) return; const p = document.createElement('p'), b = document.createElement('button'); p.id = 'remote'; p.setAttribute('role', 'status'); p.hidden = true; b.type = 'button'; b.id = 'sambungRemote'; b.textContent = 'Sambungkan remote DJI';
     b.style.cssText = 'padding:7px 12px;border:1px solid currentColor;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer'; const kabar = t => { p.hidden = false; p.textContent = t; };
-    const R = API.modul.remote = Remote.pasang(ada => { kabar(ada ? 'Remote DJI tersambung. Stik kiri naik turun dan putar, stik kanan maju mundur dan geser.' : 'Remote DJI terputus. Periksa kabel dan nyalakan remotenya.'); b.hidden = ada || !R.pilih; if (ada) sentuh(false); if (!D.menu) Ms?.pesan?.(ada ? 'Remote DJI tersambung' : 'Remote DJI terputus'); }, kabar);
+    World.remoteAda = () => !!API.modul.remote?.hidup;
+    const R = API.modul.remote = Remote.pasang(ada => { kabar(ada ? 'Remote DJI tersambung. Stik kiri naik turun dan putar, stik kanan maju mundur dan geser.' : 'Remote DJI terputus. Periksa kabel dan nyalakan remotenya.'); b.hidden = ada || !R.pilih; if (!ada && !World.adaPengendali() && tanpaPapan()) inginSentuh = true; kontrolLayar(); if (ada) World.kabarPengendali('Remote DJI tersambung'); else if (!D.menu) Ms?.pesan?.('Remote DJI terputus'); }, kabar);
     K.remote(R); b.hidden = !R.pilih; b.addEventListener('click', () => R.pilih()); document.querySelector('#menu .ctl').append(p, b);
   }
   // permainan: alas, baterai, foto, gerbang
