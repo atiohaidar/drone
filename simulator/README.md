@@ -21,7 +21,7 @@ Stik kiri naik turun dan putar, stik kanan maju mundur dan geser, roda = arah ka
 
 ## Isi
 - `remote.js`: sambungan ke remote DJI asli, langsung dari browser atau lewat jembatan.
-- `lokasi.js`: daftar tempat. Pilih di layar awal, atau lewat alamat: `?lokasi=lembah-kereta` (bawaan) atau `lembah-jembatan`. Isi tiap tempat ada di `aset/lokasi/`; hanya tempat yang dipilih yang dimuat.
+- `lokasi.js`: daftar tempat. Pilih di layar awal, atau lewat alamat: `?lokasi=lembah-kereta` (bawaan), `lembah-jembatan`, atau `viaduk-sawah`. Isi tiap tempat ada di `aset/lokasi/`; hanya tempat yang dipilih yang dimuat.
 - `tabrak.js`, `jatuh.js`, `rusak.js`: tabrakan. Bilah, lengan, dan badan diuji terpisah terhadap bentuk benda sebenarnya, jadi celah di jembatan rangka memang bisa dilewati. Baling yang rusak kehilangan tenaga dan sudut itu turun. Di menu bisa diganti ke mode Aman, atau lewat `?benturan=aman`.
 - `aset/modul/jembatan.js`, `stasiun.js`: jembatan rangka baja, jembatan pilar, terowongan, dan stasiun.
 - `kendali.js`: fisika dan masukan, angkanya disetel dari catatan laju Mavic Mini asli dan dari rekaman jempol di remote. Dari stik ke drone ada jeda 0,1 detik seperti aslinya: drone miring dulu, baru melaju.

@@ -343,7 +343,8 @@ function topeng(kelas, petak, H, basah, wil, lapang, nk) {
 // jadi T.tinggi, T.kelas, padi 3D, dan gambar tetap cocok satu sama lain.
 const LEBAR = .41;                                                                // setengah lebar pematang (m)
 // Dua babak: bentuk petak, tinggi tanah, dan jarak ke pematang dihitung selagi foto tanah masih diunduh; warnanya menyusul begitu fotonya datang (yield)
-function* lukisSawah(kelas, petak, H, sun, NW) {
+function* lukisSawah(kelas, petak, H, sun, NW, lum) {          // lum = lahan.lumpur di paket: warna petak yang baru dibajak (tanpa itu warnanya seperti semula)
+ 
   const n2 = N * N, no = new Int32Array(n2), basah = new Float32Array(n2), J = new Float32Array(n2).fill(99), st = new Int32Array(n2), wil = new Uint8Array(n2), P = [[0, 0, 0, 0, 1e9, 0, 0]], ac = (a, b) => { let t = Math.imul(a ^ 0x9E3779B9, 0x85EBCA6B) ^ Math.imul(b + 77, 0xC2B2AE35); t = Math.imul(t ^ t >>> 15, 0x2C1B3C6D); return ((t ^ t >>> 13) >>> 0) / 4294967296; };
   for (let i = 0, id = 0; i < n2; i++) { if (kelas[i] !== 1 || no[i]) continue; id++; let a = 0, b = 1, t = 0; st[0] = i; no[i] = id;                                      // satu petak = titik sawah yang bersambungan
     while (a < b) { const k = st[a++], x = k % N, j = k * 4; t += petak[j]; for (const q of [x ? k - 1 : -1, x < N - 1 ? k + 1 : -1, k - N, k + N]) if (q >= 0 && q < n2 && kelas[q] === 1 && !no[q]) { no[q] = id; st[b++] = q; } }
@@ -377,23 +378,23 @@ function* lukisSawah(kelas, petak, H, sun, NW) {
   const foto = yield, HJ = new Float64Array(P.length); for (let i = 0, j = 0; i < n2; i++, j += 4) if (asal[i]) HJ[asal[i]] += foto[j + 1] - Math.max(foto[j], foto[j + 2]);
   for (let id = 1; id < P.length; id++) { const p = P[id], b = p[4]; let t = p[7], hj = HJ[id];
     t /= b * 255; hj /= b * 255; const u = ac(id, 1), r = ac(id, 2), g = ac(id, 3), rapat = hj > .13 && t > .3, bs = rapat ? 0 : t < .32 ? .65 + .35 * u : u < .16 ? .55 + 2.5 * u : u < .5 ? .28 : .05, T = 1 + (r - .5) * .26, w2 = ac(id, 5);
-    let c = rapat ? [.275 + .06 * w2, .385 + .02 * g, .135 + .03 * g] : [.37 + .05 * g, .45 - .01 * g, .165 + .05 * g]; if (!rapat && g < .3) c = [.31, .43, .14]; else if (!rapat && w2 > .84) c = [.45, .44, .19]; else if (!rapat && w2 < .10) c = [.42, .41, .23]; const air = r < .5 ? [.465, .45, .275] : [.44, .47, .27]; c = c.map((v, k) => { v += (air[k] - v) * Math.min(1, bs * 1.15); if (!rapat) v += ([.39, .445, .20][k] - v) * .5; return v * 1.07 * (1 + (T - 1) * .6); });
-    p[0] = c[0]; p[1] = c[1]; p[2] = c[2]; p[3] = bs; }
+    let c = rapat ? [.275 + .06 * w2, .385 + .02 * g, .135 + .03 * g] : [.37 + .05 * g, .45 - .01 * g, .165 + .05 * g]; if (!rapat && g < .3) c = [.31, .43, .14]; else if (!rapat && w2 > .84) c = [.45, .44, .19]; else if (!rapat && w2 < .10) c = [.42, .41, .23]; const air = r < .5 ? [.465, .45, .275] : [.44, .47, .27]; c = c.map((v, k) => { v += (air[k] - v) * Math.min(1, bs * 1.15); if (!rapat) v += ([.39, .445, .20][k] - v) * .5; return v * 1.07 * (1 + (T - 1) * .6); }); let bs1 = bs; if (lum && t < .36) { const j = t < .12 ? 0 : t < .25 ? 1 : 2; bs1 = [1, .5, .04][j]; c = [[.40, .385, .33], [.44, .37, .29], [.48, .40, .25]][j].map(v => v * (.88 + .24 * g)); }          // berair, lumpur, atau jerami kering
+    p[0] = c[0]; p[1] = c[1]; p[2] = c[2]; p[3] = bs1; }
   for (let i = 0; i < n2; i++) if (ik[i]) { const p = P[pA[i]]; basah[i] = p[3] > .1 ? Math.max(.04, Math.min(1, p[3] - hl(.05, .75, d1[i] + d2[i] * .3) * .4 + hl(.05, .75, -d1[i] - d2[i] * .3) * .25)) : p[3]; }                 // air tidak rata: ada bagian yang kering dan yang tergenang
-  const KUN = [.41, .415, .20], LUM = [.36, .35, .235], GER = [.30, .41, .13, .42, .42, .18], PMA = [.43, .45, .24], PMB = [.16, .09, .13];
-  const o = sy * NW + sx, lo = Math.hypot(sx, sy) * 2 * UK / NW || 1;
+  const KUN = [.41, .415, .20], LUM = lum || [.36, .35, .235], GER = [.30, .41, .13, .42, .42, .18], PMA = [.43, .45, .24], PMB = [.16, .09, .13];
+  const LB1 = LEBAR + (lum ? .15 : 0), o = sy * NW + sx, lo = Math.hypot(sx, sy) * 2 * UK / NW || 1;
   for (let y = 0, j = 0, q = 0; y < NW; y++) { const v = Math.max(0, Math.min(N - 1.001, (y + .5) * sk - .5)), y0 = v | 0, fy = v - y0; for (let x = 0; x < NW; x++, j += 4, q++) {
     const lb = LB[q]; if (!lb) { D[j] = 100; D[j + 1] = 108; D[j + 2] = 55; D[j + 3] = 255; continue; }
     const u = Math.max(0, Math.min(N - 1.001, (x + .5) * sk - .5)), x0 = u | 0, fx = u - x0, i = y0 * N + x0, a = (1 - fx) * (1 - fy), b = fx * (1 - fy), c = (1 - fx) * fy, d = fx * fy, f = A => A[i] * a + A[i + 1] * b + A[i + N] * c + A[i + N + 1] * d, W = P[lb], e = f(d1), h = f(d2), naik = f(H) - W[5];
     let jr = JT[q]; if (naik > .3 && jr < 3) jr = Math.min(jr, Math.max(0, LEBAR + (.36 - naik) * 1.6));                                                             // tebing teras ikut berumput sampai kakinya
-    const mt = q > NW && q < NW * NW - NW ? Math.max(-1, Math.min(1, (JT[q + o] - JT[q - o]) / lo)) : 0, p = hl(LEBAR + .2, LEBAR - .16, jr + h * .05), kaki = Math.max(0, 1 - Math.abs(jr - LEBAR - .2) / .28), l = 1 + f(L) + p * mt * (mt > 0 ? .16 : .2) + kaki * Math.min(0, mt) * .15;   // mt = pematang menghadap matahari atau membelakanginya
+    const mt = q > NW && q < NW * NW - NW ? Math.max(-1, Math.min(1, (JT[q + o] - JT[q - o]) / lo)) : 0, p = hl(LB1 + .2, LB1 - .16, jr + h * .05), kaki = Math.max(0, 1 - Math.abs(jr - LEBAR - .2) / .28), l = 1 + f(L) + p * mt * (mt > 0 ? .16 : .2) + kaki * Math.min(0, mt) * .15;   // mt = pematang menghadap matahari atau membelakanginya
     const tb = Math.max(0, Math.min(1, (e * .8 + h * .35 - .18) * 1.6)) * .5, lp = 1 + h * .10 + e * .13, kr = hl(.25, .95, .5 + e * .6 + h * .5);                    // tb = gerombol hijau dalam petak, p = pematang, kaki = lumpur basah, kr = kering
     // ragam petak: larikan tanam, lintasan bajak, bercak tumbuh, tepi lebih subur, bekas roda, dan lumpur basah tipis. Semuanya di gambar ini, jadi tidak ada biaya per bingkai
     const G = RG[lb], X = (x + .5) * UK / NW, Z = (y + .5) * UK / NW, m3 = d3[(y & 511) * 512 + (x & 511)], rx = X * ca + Z * sa + h * .5 + e * .7, rt = Z * ca - X * sa, hijau = W[3] < .06, sb = Math.max(0, 1 - Math.abs(jr - 1.3) / .9);
     let rg = 1 + Math.sin(rx * G[0] + G[5]) * (.045 + .05 * hl(-.4, .5, h)) * G[6] + Math.sin(rx * G[1]) * .035 + m3 * .115 + d2[((y >> 1) + 377 & 1023) * N + ((x >> 1) + 211 & 1023)] * .07 - sb * .06, lm = hl(.12, .6, -e * .9 - m3 * .35 - h * .3) * (hijau ? .22 : .42);
     if (G[3]) { const q = rx - G[2] + Math.sin(rt * .045 + G[5]) * 2.2 + Math.sin(rt * .017) * 3, w = Math.abs(Math.abs(q) - .82); lm = Math.max(lm, hl(.62, .16, w) * hl(-.55, .1, h + m3 * .6) * .55); }
     const kn = hijau ? hl(.12, .6, m3 * .35 + d2[((y >> 2) & 1023) * N + ((x >> 2) & 1023)] * .9) * .34 : 0;                                                     // bagian menguning atau rebah
-    const kk = lp * (1 - .1 * kaki) * rg, tj = Math.max(tb, .5 * hl(.18, .6, -e - h * .3)) * (W[3] > .1 ? .7 : .55), c1 = e > 0 ? 0 : 3;
+    const kk = lp * (1 - .1 * kaki) * rg, tj = Math.max(tb, .5 * hl(.18, .6, -e - h * .3)) * (W[3] > .1 ? lum ? .3 : .7 : .55), c1 = e > 0 ? 0 : 3;
     for (let k = 0; k < 3; k++) { let s = W[k] * kk; s += (KUN[k] * rg - s) * kn; s += (LUM[k] - s) * lm; const w = s + (GER[c1 + k] - s) * tj, g = PMA[k] + PMB[k] * kr; D[j + k] = Math.max(0, Math.min(255, (w + (g - w) * p) * l * 255)); }
     D[j + 3] = Math.min(255, jr * 63.75); } }
   return { D, basah, wil, nk, arah };
@@ -517,7 +518,7 @@ function siapkanLahan(kelas, H) {
 }
 
 // ---------- pekerja: hitungan berat dijalankan di utas lain, berbarengan dengan unduhan dan satu sama lain. Kalau peramban menolak pekerja, dihitung di sini dengan hasil yang sama ----------
-function* sawah(kelas, petak, H, sun, NW, lapang) { const s = yield* lukisSawah(kelas, petak, H, sun, NW), t = topeng(kelas, petak, H, s.basah, s.wil, lapang, s.nk); return { D: s.D, arah: s.arah, P: t.P, KA: t.KA, KB: t.KB, NT: t.NT, H, kelas }; }
+function* sawah(kelas, petak, H, sun, NW, lapang, lum) { const s = yield* lukisSawah(kelas, petak, H, sun, NW, lum), t = topeng(kelas, petak, H, s.basah, s.wil, lapang, s.nk); return { D: s.D, arah: s.arah, P: t.P, KA: t.KA, KB: t.KB, NT: t.NT, H, kelas }; }
 const TUGAS = { sawah, butir, riak, bukit, awanDerau, lukisDataran, lukisHutan };
 function kerja(nama, a = [], susulan = null) {                                      // susulan = janji data babak kedua untuk tugas dua babak
   const sini = async () => { const h = TUGAS[nama](...a); if (!susulan) return h; h.next(); return h.next(await susulan).value; }; let url;
@@ -554,7 +555,7 @@ async function pasang(scene, { dasar = 'aset/peta/', mutu = 1 } = {}) {
   if (m2.bukit) awal.dataran = kerja('lukisHutan', [paket.matahari, rupaDataran, m2.warna, mutu >= 1 ? 2048 : 1024]); else if (!awal.dataran) awal.dataran = kerja('lukisDataran', [paket.matahari, mutu >= 1 ? 2048 : 1024]);
   const hitung = new Uint32Array(65536); for (const u of U) hitung[u]++; let urutan = 0, n30 = H.length * .3 | 0; while ((n30 -= hitung[urutan]) >= 0) urutan++; const rata = Math.fround(a0 + urutan * sk);      // tinggi ke-30 persen
   // selagi foto tanah diunduh: bentuk petak di pekerja, halaman pabrik, rumpun padi, dan awan di sini
-  let fotoKe; const lpg = cariHalaman(kelas, H, paket), nh = lpg.bg.length === 0 ? 0 : NW, berkas = kerja('sawah', [kelas, petak, H, paket.matahari, NW, lpg.M], new Promise((ok, no) => { fotoKe = ok; fotoJ.catch(no); })); berkas.catch(() => { });
+  let fotoKe; const lpg = cariHalaman(kelas, H, paket), nh = lpg.bg.length === 0 ? 0 : NW, berkas = kerja('sawah', [kelas, petak, H, paket.matahari, NW, lpg.M, paket.lahan && paket.lahan.lumpur], new Promise((ok, no) => { fotoKe = ok; fotoJ.catch(no); })); berkas.catch(() => { });
   const halamanD = nh ? lukisHalaman(lpg.k, lpg.bg, lpg.k[0], lpg.k[1], nh) : new Uint8Array(4), rp = padiRumpun(NW), padiF = createImageBitmap(rp.kanvas, { colorSpaceConversion: 'none' });
   const CT = B.Constants, awanTJ = awal.awanDerau.then(d => { const t = new B.RawTexture(d, 512, 512, CT.TEXTUREFORMAT_RGBA, scene, true, false, B.Texture.TRILINEAR_SAMPLINGMODE); t.wrapU = t.wrapV = B.Texture.WRAP_ADDRESSMODE; t.anisotropicFilteringLevel = 1; return t; });
   const foto = await fotoJ, kanvasPeta = kanvas(1024, foto); fotoKe(kanvasPeta.getContext('2d').getImageData(0, 0, N, N).data); const lantaiF = lantai(foto, kelas), tp = await berkas, arahBaris = tp.arah; H.set(tp.H); kelas.set(tp.kelas);

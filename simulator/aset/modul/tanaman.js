@@ -23,7 +23,7 @@
     muda: { utuh: 1, rupa: ['muda1', 'muda2'], tajuk: { bentuk: 'tunas', g: ['g_daun1', 'g_daun2', 'g_daun2'] }, batang: [.075] },
     sengon: { utuh: 1, rupa: ['sengon1', 'sengon2'], atas: 'sengon1', tajuk: { bentuk: 'lapis', g: ['g_sengon1'] }, batang: [.24] },
     bambu: { rupa: ['bambu1', 'bambu2'], atas: 'bambu1', tajuk: { bentuk: 'bambu', g: ['g_bambu'] }, batang: [.05] },
-    pisang: { w: [.62, .82, .84], sel: ['a_pisang', 'a_pisang', 't_pisang'], l: [7, 7.2, 7], pisang: 1 },
+    pisang: { w: [.72, .85, .64], sel: ['a_pisang', 'a_pisang', 't_pisang'], l: [7, 7.2, 7], pisang: 1 },
     kelapa: { utuh: 1, w: [.86, .92, .92], rupa: ['kelapa1', 'kelapa2'], atas: 'kelapa1', kelapa: 1 },
     kering: { w: [.95, 1.04, .98], rupa: ['kering1', 'kering2'], polos: 1 },                        // gundul: dahan sampai ranting terkecil
     semak: { rupa: ['semak1', 'semak2', 'semak3'], tajuk: { bentuk: 'semak', g: ['g_daun1', 'g_daun2', 'g_daun1', 'g_daun2'] } },
@@ -292,7 +292,7 @@ vT=TERANG_RUMPUT;float kb=jernih(p);vT*=kb;vK=1.-kb;gl_Position=viewProjection*v
         const nd = 7 + (R() * 3 | 0), a0 = R() * 6;
         for (let k = 0; k < nd; k++) {
           const f = k / (nd - 1), yaw = a0 + k * 2.4 + (R() - .5) * .5, L = (2.15 + R() * .75) * (.62 + .43 * Math.min(1, b)) * (f < .15 ? .8 : 1.1), e0 = 1.4 - f * .95 + (R() - .5) * .2, tua = f > .8 && R() < .22, v = .88 + R() * .26, robek = R() < .3 + .45 * f;
-          P.daun.push({ o: [mx, h - .12 - f * .16, mz], L, yaw, e: tua ? e0 - .35 : e0, k: tua ? 2.1 + R() * .5 : .35 + f * 1.55 + R() * .5, B: (.44 + R() * .09) * (.6 + .42 * Math.min(1, b)), w: tua ? [.98 * v, .82 * v, .58 * v] : f < .2 ? [.80 * v, .90 * v, .62 * v] : f > .6 && R() < .3 ? [.84 * v, .84 * v, .56 * v] : [.62 * v, .74 * v, .60 * v], lipat: .22 + f * .42 + R() * .1, sel: robek || tua ? 'p_sobek' : R() < .5 ? 'p_daun1' : 'p_daun2', balik: R() < .5 });
+          P.daun.push({ o: [mx, h - .12 - f * .16, mz], L, yaw, e: tua ? e0 - .35 : e0, k: tua ? 2.1 + R() * .5 : .35 + f * 1.55 + R() * .5, B: (.44 + R() * .09) * (.6 + .42 * Math.min(1, b)), w: tua ? [.98 * v, .82 * v, .58 * v] : f < .2 ? [.86 * v, .93 * v, .52 * v] : f > .6 && R() < .3 ? [.84 * v, .84 * v, .56 * v] : [.70 * v, .79 * v, .46 * v], lipat: .22 + f * .42 + R() * .1, sel: robek || tua ? 'p_sobek' : R() < .5 ? 'p_daun1' : 'p_daun2', balik: R() < .5 });
         }
         // daun mati menggantung menutupi batang: cokelat pucat
         if (h > 1.7) for (let k = 0; k < 2; k++) { const g = k * 2.6 + R(); P.kartu.push({ p: [mx + Math.cos(g) * .24, h * (.76 - .13 * k + R() * .06), mz + Math.sin(g) * .24], n: [Math.cos(g), .2, Math.sin(g)], s: .36 + R() * .12, ao: .8 + R() * .16, w: [.98, 1.0, .46], sel: 'p_kering', putar: .5 + (R() - .5) * .16, balik: k > 0 }); }
