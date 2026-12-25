@@ -20,7 +20,7 @@ const GLSL_SERAGAM = `uniform vec3 eye,sunDir,kabut;uniform float haze,fogD,fogK
 const RUPA = {
   siang: { kaki: [[.755, .82, .875], [.87, .895, .915]], tipis: [[.52, .625, .745], [.66, .725, .79]], tengah: [[.52, .68, .83], [.62, .745, .865]], puncak: [[.23, .40, .62], [.30, .47, .68]], naik: [.15, .05, .72], cahaya: [1, .985, .94], lingkar: [.30, .5], awan: [[1, .99, .965], [.665, .725, .81], [.50, .565, .665]], bukit: [.17, .25, .16], dataran: [.36, .42, .24] },
   sore: { kaki: [[.74, .715, .715], [.95, .84, .71]], tipis: [[.52, .55, .62], [.80, .68, .54]], tengah: [[.58, .645, .735], [.90, .775, .63]], puncak: [[.25, .375, .56], [.38, .48, .62]], naik: [.20, .10, .70], cahaya: [1, .93, .76], lingkar: [.26, .58], awan: [[1, .89, .74], [.60, .575, .615], [.43, .44, .51]], bukit: [.21, .19, .19], dataran: [.40, .36, .22] }
-}, NAMA = window.Suasana ? Suasana.nama : 'asli', RP = RUPA[NAMA] || null;
+}, NAMA = window.Suasana ? Suasana.nama : 'asli', RP = RUPA[NAMA] || null, BUKIT = !!(window.Lokasi && Lokasi.p && Lokasi.p.medan === 'bukit');   // BUKIT: tanah aslinya sudah sampai 1,5 km, jadi punggung bukit di belakangnya harus lebih pudar dari tanah itu
 const vg = a => 'vec3(' + a.map(v => v.toFixed(4)).join(',') + ')', arahWarna = (nama, [a, b]) => `vec3 ${nama}(float a){return mix(${vg(a)},${vg(b)},smoothstep(-1.,1.,a)*(.35+.65*smoothstep(-.4,1.,a)));}\n`;
 const GLSL_UDARA = (RP ? `
 float udHadap(vec3 v){return dot(v.xz,sunDir.xz)/max(length(sunDir.xz),.001)*udaraArah;}
@@ -81,19 +81,20 @@ vec3 awanPantul(vec3 c,vec3 v){vec4 a=textureLod(awanPT,awQ(v),2.);return mix(c,
 // latar(v,x): langit ditambah tiga lapis punggung bukit dan dataran jauh, semuanya dihitung dari tinggi mata, jadi tidak ada garis lurus: bukit jauh berdiri di atas dataran yang sama dengan tanah terjauh.
 // bukitT = tinggi punggung menurut arah (R jauh 11 km, G tengah 5,2 km, B dekat 2,4 km; A = B dengan pucuk pohon). x = lebar satu titik layar (radian)
 // Dihitung dari lapis terdekat ke yang jauh, warna sudah dikali tutupan, dan berhenti begitu titiknya tertutup penuh: titik bukit dekat 3 ambil tekstur, bukan 9, dan langit di belakangnya tidak dihitung
+// Di lokasi berbukit, punggung yang sudah tenggelam dalam kabut (t di atas 3) melebur ke langit di belakangnya. Kalau tidak, ia jadi segitiga warna kabut yang lebih terang dari awan. Dataran memakai hukum yang sama dan kabutnya terus menebal sampai 9 km, supaya tidak lebih jernih dari punggung di depannya dan tidak ada garis lurus di cakrawala
 // dataranT = dataran di luar peta dilihat dari atas (lukisDataran): RGB pengali warna dataran / 2, A tajuk (rumpun pohon, kampung, barisan pohon).
 // dataran(P,w,d,up,x): dua ambil tekstur. Yang kedua di tempat sinar pandang menembus setinggi tajuk, jadi pohon menutupi sawah di belakangnya seperti benda tegak walau dataran ini rata
 const GLSL_LATAR = `uniform sampler2D bukitT,dataranT;
 vec3 dataran(vec2 P,vec2 w,float d,float up,float x){float l=log2(max(d*x*(1.+.3*d/up)*${(2048 / DT).toFixed(5)},.01)),g=d*min(9./up,.45);vec4 a=textureLod(dataranT,P/${DT}.,l),b=textureLod(dataranT,(P-w*g)/${DT}.,l-.9);float r=min(up/d*3.,.35);
  return ${vg(RP ? RP.dataran : [.42, .44, .33])}*2.*mix(a.rgb,b.rgb,smoothstep(.42-r,.42+r,b.a));}
-void lapis(inout vec4 o,vec3 v,float az,float te,float x,float D,float tinggi,int k,float t,float a){float y=eye.y-awan.w+te*D;if(o.a>.995||y<=0.||y>tinggi)return;float u=az+dot(eye.xz,vec2(-v.z,v.x))/D;
+void lapis(inout vec4 o,vec3 v,float az,float te,float x,float D,float tinggi,int k,float t,float a){float y=eye.y-awan.w+te*D;${BUKIT ? 'if(t>6.)return;' : ''}if(o.a>.995||y<=0.||y>tinggi)return;float u=az+dot(eye.xz,vec2(-v.z,v.x))/D;
  vec4 B=textureLod(bukitT,vec2(u/6.2831853+.5,.5),log2(max(x*652.,1.)));float h=(k==0?B.r:k==1?B.g:B.a)*tinggi,w=D*x*.8;if(y>h+w)return;
  vec4 n=textureLod(awanT,vec2(u*D*.00055,y*.0021-h*.0009),max(log2(D*x*.45),0.));float lk=dot(normalize(vec2(-v.z,v.x)),sunDir.xz),g=.72+.55*(n.g-.35)+.35*(n.b-.5)+lk*(n.r-.5)*.9;
- vec3 b=${vg(RP ? RP.bukit : [.27, .31, .25])}*g*(1.+${RP ? '.35' : '.1'}*lk);t+=(.10+.16*n.r)*exp(-y*.012);vec3 f=mix(udWarna(a,t),${RP ? 'udTipis(a)' : 'udWarna(a,t)*.985'},.62*smoothstep(0.,60.+D*.05,y));o+=vec4(mix(f,b,exp(-t*vec3(.88,1.,1.16))),1.)*smoothstep(-w,w,h-y)*(te<0.?smoothstep(0.,2.*w,y):1.)*(1.-o.a);}
-vec4 latarDi(vec3 v,float x){float hl=length(v.xz),te=v.y/max(hl,.001);vec4 o=vec4(0.);if(te<.15){float a=udHadap(v),az=atan(v.x,-v.z),k=${RP ? 'min(1.,sqrt(haze/.00055))' : '2.3'},up=max(eye.y-awan.w,1.);vec3 w=v/max(hl,.001),j=vec3(.62,.62,.86)+vec3(.75,.75,.4)*textureLod(bukitT,vec2(az/6.2831853+.3,.5),6.).gbr;
+ vec3 b=${vg(RP ? RP.bukit : [.27, .31, .25])}*g*(1.+${RP ? '.35' : '.1'}*lk);t+=(.10+.16*n.r)*exp(-y*.012);vec3 f=mix(udWarna(a,t),${RP ? 'udTipis(a)' : 'udWarna(a,t)*.985'},.62*smoothstep(0.,60.+D*.05,y));o+=vec4(mix(f,b,exp(-t*vec3(.88,1.,1.16))),1.)*smoothstep(-w,w,h-y)*(te<0.?smoothstep(0.,2.*w,y):1.)${BUKIT ? '*min(1.,exp(4.5-1.5*t))' : ''}*(1.-o.a);}
+vec4 latarDi(vec3 v,float x){float hl=length(v.xz),te=v.y/max(hl,.001);vec4 o=vec4(0.);if(te<.15){float a=udHadap(v),az=atan(v.x,-v.z),k=${RP ? BUKIT ? 'haze/.00040' : 'min(1.,sqrt(haze/.00055))' : '2.3*max(1.,haze/.00105)'},up=max(eye.y-awan.w,1.);vec3 w=v/max(hl,.001),j=vec3(.62,.62,.86)+vec3(.75,.75,.4)*textureLod(bukitT,vec2(az/6.2831853+.3,.5),6.).gbr;
  lapis(o,w,az,te,x,2400.*j.z,165.,2,.8*k,a);lapis(o,w,az,te,x,5200.*j.y,480.,1,1.35*k,a);lapis(o,w,az,te,x,11000.*j.x,1500.,0,2.05*k,a);
- if(te<0.&&o.a<.995){float d=up/max(-te,2e-4);vec2 P=eye.xz+w.xz*d;float t=min(d,2200.)*haze*.68+.08+.08*sin(P.x*.0021+1.7*sin(P.y*.0013))*smoothstep(1300.,3200.,d);vec3 g=dataran(P,w.xz,d,up,x);
-  o+=vec4(mix(udWarna(a,t),g,exp(-t*vec3(.88,1.,1.16))),1.)*(1.-o.a);}}return o;}
+ if(te<0.&&o.a<.995){float d=up/max(-te,2e-4);vec2 P=eye.xz+w.xz*d;float t=${BUKIT ? '(min(d,2200.)*.68+min(max(d-2200.,0.)*.5,3600.))*haze' : 'min(d,2200.)*haze*.68'}+.08+.08*sin(P.x*.0021+1.7*sin(P.y*.0013))*smoothstep(1300.,3200.,d);vec3 g=dataran(P,w.xz,d,up,x);
+  o+=vec4(mix(udWarna(a,t),g,exp(-t*vec3(.88,1.,1.16))),1.)${BUKIT ? '*min(1.,exp(4.5-1.5*t))' : ''}*(1.-o.a);}}return o;}
 vec3 latar(vec3 v,float x){vec4 o=latarDi(v,x);return o.a>.995?o.rgb:o.rgb+langit(v)*(1.-o.a);}
 `;
 const vert = (bk, lr) => `precision highp float;precision highp int;
@@ -267,7 +268,7 @@ ${m2 ? `if(kb>.02){float a1=texelFetch(kelasB,ivec2(clamp(uv,0.,.9999)*${N}.),0)
 #endif
   F=min(F*(1.+1.6*h*h),.80);c=sqrt(c*c*(1.-F)+R*R*F*(1.+.2*h*h)+k*(.12+k*k)*.9*tm*g*vec3(1.,.96,.88));}}
  }
- if(ld>0.){vec3 q=dataran(P,v.xz/max(length(v.xz),.001),d,max(${bk ? 'max(eye.y-vP.y,d*.55)' : 'eye.y-vP.y'},1.),px);${bk ? 'vec3 nl=normalize(vec3(vMiring.x,1.,vMiring.y));q*=mix(1.,clamp((max(dot(nl,sunDir),0.)+.36)/(sunDir.y+.36),.62,1.35),.85);' : ''}
+ if(ld>0.){vec2 pj=P;${bk ? 'vec2 mr=abs(vMiring);if(max(mr.x,mr.y)>.3)pj-=(mr.x>mr.y?vec2(sign(vMiring.x),0.):vec2(0.,sign(vMiring.y)))*vP.y*.6;' : ''}vec3 q=dataran(pj,v.xz/max(length(v.xz),.001),d,max(${bk ? 'max(eye.y-vP.y,d*.55)' : 'eye.y-vP.y'},1.),px);${bk ? 'vec3 nl=normalize(vec3(vMiring.x,1.,vMiring.y));q*=mix(1.,clamp((max(dot(nl,sunDir),0.)+.36)/(sunDir.y+.36),.62,1.35),.85);' : ''}
 #ifdef CAHAYA
   q*=mix(mix(.62,1.,caAwan(P-caA.xy*(vP.y-caA.z))),1.,smoothstep(700.,${JAUH_[1]}.,R));
 #endif

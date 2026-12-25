@@ -14,7 +14,7 @@ const NAMA = (window.Suasana || {}).nama || 'asli', GAYA = {
 // ---------- lensa ----------
 const VS = `attribute vec2 position;varying vec2 vU;void main(){vU=position*.5+.5;gl_Position=vec4(position,0.,1.);}`;
 const VL = `attribute vec2 position;uniform highp sampler2D ukurT;uniform float pakai;uniform sampler2D sorotT;uniform vec4 silau,silauP;varying vec2 vU;varying vec3 vE;
-void main(){vec4 e=texelFetch(ukurT,ivec2(0),0);vE=vec3(((e.r*256.+e.g)*255./65535.-.5)*pakai,smoothstep(.01,.12,e.b),0.);
+void main(){vec4 e=texelFetch(ukurT,ivec2(0),0);float v=(e.r*256.+e.g)*255./65535.-.5;vE=vec3(min(v+3.*max(v-.2,0.),.95)*pakai,smoothstep(.01,.12,e.b),0.);
 #ifdef PENUH
 if(silau.w>0.){vec2 m=silauP.xy*.5+.5,k=clamp(m,.004,.996);float t=0.;for(int i=0;i<5;i++)t+=smoothstep(.70,.90,textureLod(sorotT,k+vec2(float(i-2)*.006,float((i*3)%5-2)*.009),0.).a);vE.z=t*.2*(1.-smoothstep(0.,.25,length(m-k)));}
 #endif
@@ -32,8 +32,8 @@ gl_FragColor=c/12.*.6+texture2D(dekat,vU)*.4;}`;
 // pencahayaan otomatis, 1x1 piksel, nilai lama dibaca dari bingkai sebelumnya (tidak pernah dibaca CPU). rg = 16 bit nilai -.5..+.5, ba = 16 bit banyaknya sorot
 const FE = `precision highp float;varying vec2 vU;uniform sampler2D asal;uniform highp sampler2D lama;uniform vec4 laju,batas;uniform float surya;
 void main(){float w=0.,m=0.,b=0.,a=0.;for(int j=0;j<8;j++)for(int i=0;i<14;i++){vec2 u=(vec2(float(i),float(j))+.5)/vec2(14.,8.),q=u-vec2(.5,.38);vec4 c=texture2D(asal,u);float t=smoothstep(.70,.85,c.a),k=(1.-1.3*dot(q,q))*(1.-.5*t);m+=c.a*k;b+=c.g*k;a+=t*k;w+=k;}w=max(w,.5);m/=w;b/=w;
-// selisih dari sasaran, tenang di dekat nol, ujungnya melengkung ke batas. Matahari di layar menambah terang yang terukur, hanya kalau langit terang memang terlihat
-float d=batas.x-m-min(a/w,.4)*.2*surya,t=1.8*d*abs(d)/(abs(d)+batas.y),B=t>0.?batas.z:batas.w;t=B*(1.-2./(exp(2.*t/B)+1.));
+// selisih dari sasaran, tenang di dekat nol, ujungnya melengkung ke batas. Gambar yang hampir seluruhnya gelap (di bawah tajuk rapat, rata-rata di bawah .22) boleh diangkat lebih banyak, seperti kamera asli. Matahari di layar menambah terang yang terukur, hanya kalau langit terang memang terlihat
+float d=batas.x-m-min(a/w,.4)*.2*surya,t=1.8*d*abs(d)/(abs(d)+batas.y),B=t>0.?mix(batas.z,.5,smoothstep(.22,.12,m)):batas.w;t=B*(1.-2./(exp(2.*t/B)+1.));
 vec4 e=texelFetch(lama,ivec2(0),0);float v=(e.r*255.*256.+e.g*255.)/65535.-.5;
 v=laju.z>.5?t:v+(t-v)*(t<v?laju.x:laju.y);float z=(e.b*255.*256.+e.a*255.)/65535.;b=laju.z>.5?b:z+(b-z)*laju.w;
 vec2 n=floor(clamp(vec2(v+.5,b),0.,1.)*65535.+.5),h=floor(n/256.);gl_FragColor=vec4(h.x,n.x-h.x*256.,h.y,n.y-h.y*256.)/255.;}`;
