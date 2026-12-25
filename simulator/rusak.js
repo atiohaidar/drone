@@ -21,7 +21,7 @@ const UDARA = () => (window.Tanah && Tanah.GLSL_UDARA ? '#define udaraArah 1.\n'
 const VS = `precision highp float;attribute vec3 position,normal;attribute vec2 data;uniform mat4 viewProjection;uniform vec4 letak[${NS * 3}];varying vec3 vP,vN;varying float vB;
 void main(){int j=int(data.x+.5)*3;vec4 a=letak[j],b=letak[j+1],c=letak[j+2],p=vec4(position,1.);vP=vec3(dot(a,p),dot(b,p),dot(c,p));vN=vec3(dot(a.xyz,normal),dot(b.xyz,normal),dot(c.xyz,normal));vB=data.y;gl_Position=viewProjection*vec4(vP,1.);}`;
 const FS = () => `${KEPALA}varying vec3 vP,vN;varying float vB;\n${UDARA()}
-void main(){vec3 V=normalize(eye-vP),N=normalize(vN),A=mix(vec3(.165,.184,.22),vec3(.47,.48,.50),smoothstep(.55,1.,vB));if(dot(N,V)<0.)N=-N;float sh=caTeduh(vP,vec3(0.)),nl=max(dot(N,sunDir),0.)*sh;
+void main(){vec3 V=normalize(eye-vP),N=normalize(vN),A=mix(vec3(.137,.145,.157),vec3(.47,.48,.50),smoothstep(.55,1.,vB));if(dot(N,V)<0.)N=-N;float sh=caTeduh(vP,vec3(0.)),nl=max(dot(N,sunDir),0.)*sh;
  vec3 c=A*(mix(BAWAH,ATAS,N.y*.5+.5)+SURYA*nl);c=c*c+vec3(1.)*pow(max(dot(N,normalize(V+sunDir)),0.),34.)*.16*sh;gl_FragColor=vec4(udara(sqrt(c),vP),1.);}`;
 // d = jenis (0 debu, 1 tetes, 2 serpih, 3 riak), umur 0..1, acak, putaran
 const VK = `precision highp float;attribute vec3 position;attribute vec4 sudut,warna,d;uniform mat4 view,viewProjection;varying vec3 vP;varying vec2 vQ;varying vec4 vC,vD;
