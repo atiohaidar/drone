@@ -168,7 +168,7 @@ float lip=fract(world2.w)*1.5*(nyiur>.5?1.:.35+.9*t);float w=nyiur>.5?B:B*mix(.0
 vec3 p=world0.xyz+h*c.x+vec3(0.,c.y,0.)+(sd*x*cos(lip)-n*abs(x)*sin(lip))*w;p+=n*sin(t*23.+world0.x*9.)*abs(x)*.035*L*.2;
 vec4 kk=tb(0,${brs}+int(f-jr*64.+.5));float bl=fract(world3.w)>.25?1.:-1.;vU=kk.xy+vec2(x*bl*.5+.5,nyiur>.5?t:clamp((t-.1)/.9,0.,1.))*kk.zw;n=normalize(n*cos(lip)+sd*x*sin(lip));
 vec3 v=normalize(eye-p);float s=dot(n,sunDir),q=dot(n,v),tembus=smoothstep(.02,-.02,s*q),kb=jernih(p);
-vT=world2.rgb*terang*.86*mix(.72,1.,smoothstep(0.,.35,t))*(1.+cahaya*(abs(s)*.75-.3))*mix(vec3(1.),vec3(1.10,1.16,.80),tembus*smoothstep(.1,.8,abs(s))*.85)*teduhPohon(p,4.)*kb;vG=vec3(.075,.085,.08)*pow(max(dot(reflect(-sunDir,n*sign(q)),v),0.),12.)*(1.-tembus)*kb+kabut*(1.-kb);vK=k;gl_Position=viewProjection*vec4(p,1.);}`;
+vT=world2.rgb*terang*.86*mix(.72,1.,smoothstep(0.,.35,t))*(1.+cahaya*(abs(s)*.75-.3))*mix(vec3(1.),vec3(1.08,1.11,.92),tembus*smoothstep(.1,.8,abs(s))*.85)*teduhPohon(p,4.)*kb;vG=vec3(.075,.085,.08)*pow(max(dot(reflect(-sunDir,n*sign(q)),v),0.),12.)*(1.-tembus)*kb+kabut*(1.-kb);vK=k;gl_Position=viewProjection*vec4(p,1.);}`;
   const daunFS = `${TEPI}varying vec2 vU;varying vec3 vT,vG;varying float vK;void main(){vec4 t=texture2D(atlas,vU,-.4);float a=tepi(t.a,1.);gl_FragColor=vec4(t.rgb*vT+vG,pudar(a,vK,t.rgb));}`;
 
   // batang dan dahan: tabung meruncing dari a ke b. Ruas yang tegak memakai cincin mendatar, jadi ujung dua ruas yang bersambung persis sama dan batang tidak tampak terpotong-potong
@@ -292,7 +292,7 @@ vT=TERANG_RUMPUT;float kb=jernih(p);vT*=kb;vK=1.-kb;gl_Position=viewProjection*v
         const nd = 7 + (R() * 3 | 0), a0 = R() * 6;
         for (let k = 0; k < nd; k++) {
           const f = k / (nd - 1), yaw = a0 + k * 2.4 + (R() - .5) * .5, L = (2.15 + R() * .75) * (.62 + .43 * Math.min(1, b)) * (f < .15 ? .8 : 1.1), e0 = 1.4 - f * .95 + (R() - .5) * .2, tua = f > .8 && R() < .22, v = .88 + R() * .26, robek = R() < .3 + .45 * f;
-          P.daun.push({ o: [mx, h - .12 - f * .16, mz], L, yaw, e: tua ? e0 - .35 : e0, k: tua ? 2.1 + R() * .5 : .35 + f * 1.55 + R() * .5, B: (.44 + R() * .09) * (.6 + .42 * Math.min(1, b)), w: tua ? [.98 * v, .82 * v, .58 * v] : f < .2 ? [.86 * v, .93 * v, .52 * v] : f > .6 && R() < .3 ? [.84 * v, .84 * v, .56 * v] : [.70 * v, .79 * v, .46 * v], lipat: .22 + f * .42 + R() * .1, sel: robek || tua ? 'p_sobek' : R() < .5 ? 'p_daun1' : 'p_daun2', balik: R() < .5 });
+          P.daun.push({ o: [mx, h - .12 - f * .16, mz], L, yaw, e: tua ? e0 - .35 : e0, k: tua ? 2.1 + R() * .5 : .35 + f * 1.55 + R() * .5, B: (.44 + R() * .09) * (.6 + .42 * Math.min(1, b)), w: tua ? [.98 * v, .82 * v, .58 * v] : f < .2 ? [.86 * v, .92 * v, .64 * v] : f > .6 && R() < .3 ? [.84 * v, .84 * v, .56 * v] : [.73 * v, .78 * v, .59 * v], lipat: .22 + f * .42 + R() * .1, sel: robek || tua ? 'p_sobek' : R() < .5 ? 'p_daun1' : 'p_daun2', balik: R() < .5 });
         }
         // daun mati menggantung menutupi batang: cokelat pucat
         if (h > 1.7) for (let k = 0; k < 2; k++) { const g = k * 2.6 + R(); P.kartu.push({ p: [mx + Math.cos(g) * .24, h * (.76 - .13 * k + R() * .06), mz + Math.sin(g) * .24], n: [Math.cos(g), .2, Math.sin(g)], s: .36 + R() * .12, ao: .8 + R() * .16, w: [.98, 1.0, .46], sel: 'p_kering', putar: .5 + (R() - .5) * .16, balik: k > 0 }); }
