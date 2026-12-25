@@ -4,6 +4,7 @@ Terbaru di atas. Keputusan yang berubah tidak dihapus: barisnya ditandai "digant
 
 | Waktu | Keputusan | Alasan |
 |---|---|---|
+| 25 Des 2026, malam WIB | Rumput lebih diutamakan daripada pohon. Pohon hanya di area yang memang pohon, dibuat biasa saja tanpa efek aneh. | Supaya tidak berat dan tidak aneh. |
 | 25 Des 2026, malam WIB | Pohon tidak boleh muncul dan hilang berulang saat didekati, terutama di hutan. Kesan kotor dikurangi. | Realistis bukan berarti kotor. |
 | 25 Des 2026, sekitar 16:00 WIB | Setelah memilih tempat dan loading selesai, langsung masuk ke gameplay dengan drone siap diterbangkan. Klik Mulai dilewati. Menu hanya muncul kalau pemain menjeda. | Khawatir pemain malah memilih yang lain di halaman itu. |
 | 25 Des 2026, sore WIB | Log keputusan lengkap disalin ke berkas ini. | |
