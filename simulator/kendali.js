@@ -20,7 +20,7 @@ const mati = (v, z) => { const a = Math.abs(angka(v)); return a <= z ? 0 : Math.
 const TOMBOL = { KeyW: 0, KeyS: 1, KeyA: 2, KeyD: 3, ArrowUp: 4, ArrowDown: 5, ArrowLeft: 6, ArrowRight: 7, KeyQ: 8, KeyE: 9, Space: 10, ShiftLeft: 11, ShiftRight: 12 };
 
 // opsi.tajuk = Kendali.tajuk(...): dedaunan yang menahan pelan, tidak memantulkan. opsi.dorong(x,y,z,jari,o): benda bergerak (kereta) yang menerjang drone; mengembalikan true dan mengisi o = {x,z arah keluar, d dalamnya, vx,vz laju benda}.
-// opsi: tinggi(x,z), halangan(x,z,y), batas 430, langit 120 (m di atas tanah), bawahDek (true = ada jembatan yang dikolongi: pulang keluar dari kolong dulu, dek di atas kepala tidak menarik naik), angin 1.8 (m/s), papan false = tanpa papan tik, aksi(nama, nilai): 'kamera'|'ulang' (nilai 'papan'|'gamepad'), 'mode' (nama mode), 'pulang' (true/false), 'mendarat'.
+// opsi: tinggi(x,z), halangan(x,z,y), batas 430, langit 120 (m di atas tanah), bawahDek (true = ada jembatan yang dikolongi: pulang keluar dari kolong dulu, dek di atas kepala tidak menarik naik), angin 1.8 (m/s), papan false = tanpa papan tik, gamepad false = tanpa gamepad, aksi(nama, nilai): 'kamera'|'ulang' (nilai 'papan'|'gamepad'), 'mode' (nama mode), 'pulang' (true/false), 'mendarat'.
 // Tanpa aksi (atau aksi mengembalikan false) tombol C mengganti keadaan.gaya dan R kembali ke titik awal.
 function buat(opsi) {
   const tinggi = opsi.tinggi, halang = opsi.halangan || (() => undefined), tajuk = opsi.tajuk || null, dorong = opsi.dorong || null, pj = { tp: .1, tr: .1, vy: .1, yr: .1, av: .1, at: .1, ak: .1, lm: .1, W: .1, naik: .1, tugas: false, turun: false, darat: false }, batas = opsi.batas ?? 430, langit = opsi.langit ?? 120, bawahDek = !!opsi.bawahDek, aksi = opsi.aksi, tk = new Uint8Array(13), bersih = [];
@@ -54,7 +54,7 @@ function buat(opsi) {
   function tombol(g, i) { const b = g.buttons[i], v = b && b.pressed ? 1 : 0, baru = v && !tombolGp[i]; tombolGp[i] = v; return baru; }
   const kosongGp = () => { gp.fill(0); hidup.fill(0); cepatGp = remGp = false; gu0 = 0; keadaan.gamepad = idGp = ''; };
   function bacaGamepad(dt) {
-    if (typeof navigator === 'undefined' || !navigator.getGamepads || !fokus || !aktif) return; if (!adaGp && (cekGp -= dt) > 0) return; cekGp = 1;   // tanpa gamepad cukup dicek sekali per detik
+    if (opsi.gamepad === false || typeof navigator === 'undefined' || !navigator.getGamepads || !fokus || !aktif) return; if (!adaGp && (cekGp -= dt) > 0) return; cekGp = 1;   // tanpa gamepad cukup dicek sekali per detik
     const L = navigator.getGamepads(); let g = null; for (let i = 0; i < L.length; i++) if (L[i] && L[i].connected !== false && L[i].axes.length >= 4) { g = L[i]; break; }
     if (!g) { if (idGp) kosongGp(); adaGp = false; return; } adaGp = true;
     if (idGp !== g.id) { kosongGp(); idGp = keadaan.gamepad = g.id; for (let i = 0; i < 20; i++) tombolGp[i] = g.buttons[i] && g.buttons[i].pressed ? 1 : 0; }

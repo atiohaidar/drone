@@ -4,6 +4,7 @@ Terbaru di atas. Keputusan yang berubah tidak dihapus: barisnya ditandai "digant
 
 | Waktu | Keputusan | Alasan |
 |---|---|---|
+| 25 Des 2026, sekitar 16:00 WIB | Setelah memilih tempat dan loading selesai, langsung masuk ke gameplay dengan drone siap diterbangkan. Klik Mulai dilewati. Menu hanya muncul kalau pemain menjeda. | Khawatir pemain malah memilih yang lain di halaman itu. |
 | 25 Des 2026, sore WIB | Log keputusan lengkap disalin ke berkas ini. | |
 | 25 Des 2026, sore WIB | Lepas stik berarti drone sudah mengerem, dengan hukum fisika yang berlaku. | |
 | 25 Des 2026, 14:50 WIB | Kepala pilot dan hewan memang tidak menyatu dengan badan, dan tidak usah ada matanya. | |

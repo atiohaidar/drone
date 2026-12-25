@@ -4,7 +4,7 @@
 window.Tempat = (() => {
   const MU = () => window.Mutu ? Mutu.p : { anak: 2, tanah: 1, bayang: 4096, dekat: 2048, jauh: 1 }, DASAR = window.Lokasi ? Lokasi.p.dasar : 'aset/peta/', MODUL = 'aset/modul/', LUAS = window.Lokasi ? Lokasi.ukuran : SIZE, TENGAH = LUAS / 2, BATAS = 17, RES_MIN = .55;   // BATAS = waktu bingkai yang masih dianggap lancar (ms)
   const API = { masalah: [], udara: null, paket: null, modul: {}, bagian: {}, siap: null }, kosong = new Float32Array(HN * HN);
-  let V2 = false, T = null, Rl = null, Bg = null, Tn = null, K = null, Dr = null, C = null, Ls = null, Su = null, Pm = null, Ms = null, Og = null, Rk = null, mainScene = null, siapOk; API.siap = new Promise(ok => siapOk = ok);
+  let V2 = false, T = null, Rl = null, Bg = null, Tn = null, K = null, Dr = null, C = null, Ls = null, Su = null, Pm = null, Ms = null, Og = null, Rk = null, Bt = null, benturNyata = true, mainScene = null, siapOk; API.siap = new Promise(ok => siapOk = ok);
   const catat = (nama, e) => { const t = nama + ': ' + (e && e.message || e); if (!API.masalah.includes(t)) { API.masalah.push(t); console.warn('[tempat]', t); } };
   const hitungMs = {}, blok = async (nama, fn) => { const t0 = performance.now(); try { return await fn(); } catch (e) { catat(nama, e); return null; } finally { bagi(nama); hitungMs[nama] = Math.round((hitungMs[nama] || 0) + performance.now() - t0); } };
   let nMesh = 0; const dikenal = new WeakSet(), bagi = nama => { if (!mainScene) return; for (const m of mainScene.meshes) if (!dikenal.has(m)) { dikenal.add(m); (API.bagian[nama] ||= []).push(m); } nMesh = mainScene.meshes.length; };   // mesh baru dicatat sebagai milik modul yang baru saja berjalan
@@ -97,8 +97,9 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
   function diKereta(x, z, lebih) { const k = API.modul.jadwal.kini; if (!k) return false; deret.cari(x, z); const u = deret._u; if (u > LEBAR_KERETA + lebih || u < -LEBAR_KERETA - lebih) return false; const q = k.arah > 0 ? deret._s : deret.panjang - deret._s; if (q > k.q + lebih || q < k.q - k.t.panjang - lebih) return false; deret.isi(deret._s, titikRel); return true; }
   const cekKereta = () => { const j = API.modul.jadwal; keretaDekat = !!(deret && j && j.kini) && deret.cari(D.p.x, D.p.z) < 12; };          // sekali per bingkai: kereta hanya diperiksa kalau drone di dekat rel
   // y puncak benda padat di titik ini, -1e9 kalau kosong. Dipakai fisika dan kamera
+  function diamnya(x, z, y) { let v = halangan(x, z, y); if (padat) { const q = padat(x, z, y); if (q !== undefined && q > v) v = q; } return v; }          // tanpa kereta
   function penghalang(x, z, y) {
-    let v = halangan(x, z, y); if (padat) { const q = padat(x, z, y); if (q !== undefined && q > v) v = q; }
+    let v = diamnya(x, z, y);
     if (keretaDekat && diKereta(x, z, 0) && !(y < titikRel[1] - .3)) { const q = titikRel[1] + ATAP_KERETA; if (q > v) v = q; } return v;
   }
   // kereta menerjang drone: o = arah keluar ke samping, dalamnya, laju kereta
@@ -165,9 +166,9 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
       const i = letak(D.s, tuju), v = path.laju[i] * Math.max(0, Math.min(1, 1.6 - Math.hypot(tuju.x - D.p.x, tuju.y - D.p.y, tuju.z - D.p.z) / 5)); letak(D.s + 7, tuju2); const yaw = Math.atan2(tuju2.x - tuju.x, tuju.z - tuju2.z); letak(D.s + v * .6, tuju3); letak(D.s + v * .6 + 1, tuju2);   // arah laju diambil 0,6 detik di depan supaya tidak melebar di tikungan
       const x = tuju2.x - tuju3.x, y = tuju2.y - tuju3.y, z = tuju2.z - tuju3.z, l = v / (Math.hypot(x, y, z) || 1); K.sasaran(tuju.x, tuju.y, tuju.z, x * l, y * l, z * l, yaw); D.s += v * dt;
     }
-    K.langkah(dt, D); return true;
+    K.langkah(dt, D); if (Bt) try { Bt.langkah(dt); } catch (e) { catat('bot', e); try { Bt.buang(); } catch { } Bt = null; } return true;
   };
-  World.kamera = dt => { if (!K || TEST.shot) return; const pm = Pm && D.pemain && !D.menu; if (Pm) { Pm.tampil(!!pm); if (!pm) Pm.arah(); } if (D.menu) cam.fov = .92; else if (pm) Pm.kamera(dt); else K.kamera(D, dt, cam, D.fpv ? 'fpv' : 'kejar'); };
+  World.kamera = dt => { if (!K || TEST.shot) return; const pm = Pm && D.pemain && !D.menu; if (Bt && Bt.keadaan.menonton && !D.menu) { if (Pm) { Pm.tampil(false); Pm.arah(); } Bt.kamera(dt); return; } if (Pm) { Pm.tampil(!!pm); if (!pm) Pm.arah(); } if (D.menu) cam.fov = .92; else if (pm) Pm.kamera(dt); else K.kamera(D, dt, cam, D.fpv ? 'fpv' : 'kejar'); };
 
   // ---------- tabrakan bentuk asli (tabrak.js). Bangunan, tol, jembatan, dan kabel sudah masuk lewat dariPaket ----------
   // nomor benda bergerak: 0.. kendaraan, 1000.. kereta, 2000.. gerbang lomba. Kelompok perlengkapan atap gerbong menurut jenisnya sama dengan KIT di kereta.js
@@ -180,10 +181,10 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     return true;          // pencatatan ke petak dicicil T.dekat 2 ms per bingkai, jadi waktu muat hampir tidak bertambah
   }
   function gerakTabrak(dt) {
-    const Tb = API.modul.tabrak; if (!Tb) return; const p = D.p, Q = Bg && Bg.lalu, k = API.modul.jadwal && API.modul.jadwal.kini;
-    if (Q) for (let i = 0, L = Q.letak; i < Q.jenisnya.length; i++) { const o = i * 4, X = L[o] - p.x, Y = L[o + 1] - p.y, Z = L[o + 2] - p.z; if (X * X + Y * Y + Z * Z > 2500) { if (mobilAda[i] === 2) { mobilAda[i] = 1; Tb.letak(i, NaN); } continue; } if (!mobilAda[i]) { const j = Q.jenisnya[i]; Tb.gerak(i, bentukT[j] ||= Q.bentuk(j)); } mobilAda[i] = 2; const g = Math.floor(L[o + 3] / 8); Tb.letak(i, L[o], L[o + 1], L[o + 2], L[o + 3] - g * 8, (g - 100) * .01, dt); }
+    const Tb = API.modul.tabrak; if (!Tb) return; const p = D.p, p2 = Bt && Bt.rawan ? Bt.D.p : p, Q = Bg && Bg.lalu, k = API.modul.jadwal && API.modul.jadwal.kini;          // p2 = drone pemain lain, hanya selagi dekat sesuatu
+    if (Q) for (let i = 0, L = Q.letak; i < Q.jenisnya.length; i++) { const o = i * 4, X = L[o] - p.x, Y = L[o + 1] - p.y, Z = L[o + 2] - p.z; if (X * X + Y * Y + Z * Z > 2500 && (p2 === p || (L[o] - p2.x) ** 2 + (L[o + 1] - p2.y) ** 2 + (L[o + 2] - p2.z) ** 2 > 400)) { if (mobilAda[i] === 2) { mobilAda[i] = 1; Tb.letak(i, NaN); } continue; } if (!mobilAda[i]) { const j = Q.jenisnya[i]; Tb.gerak(i, bentukT[j] ||= Q.bentuk(j)); } mobilAda[i] = 2; const g = Math.floor(L[o + 3] / 8); Tb.letak(i, L[o], L[o + 1], L[o + 2], L[o + 3] - g * 8, (g - 100) * .01, dt); }
     for (let n = 0; n < 12; n++) { const u = k && k.t.akhir && k.t.unit[n]; if (!u) { if (unitT[n]) Tb.letak(1000 + n, NaN); continue; } let a = k.t.akhir(k.t.d - u.s + u.bogi), b = k.t.akhir(k.t.d - u.s - u.bogi); if (u.balik) { const c = a; a = b; b = c; } const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, z = (a[2] + b[2]) / 2, X = a[0] - b[0], Z = a[2] - b[2];
-      if ((x - p.x) ** 2 + (z - p.z) ** 2 > 3600) { if (unitT[n]) Tb.letak(1000 + n, NaN); continue; } const j = u.lok ? 0 : KIT_ATAP[u.cat] || 1; if (unitT[n] !== 'k' + j) { unitT[n] = 'k' + j; Tb.gerak(1000 + n, bentukT['k' + j] ||= bentukKereta(j)); } Tb.letak(1000 + n, x, y, z, Math.atan2(Z, X), (a[1] - b[1]) / (Math.hypot(X, Z) || 1), dt); }
+      if ((x - p.x) ** 2 + (z - p.z) ** 2 > 3600 && (p2 === p || (x - p2.x) ** 2 + (z - p2.z) ** 2 > 900)) { if (unitT[n]) Tb.letak(1000 + n, NaN); continue; } const j = u.lok ? 0 : KIT_ATAP[u.cat] || 1; if (unitT[n] !== 'k' + j) { unitT[n] = 'k' + j; Tb.gerak(1000 + n, bentukT['k' + j] ||= bentukKereta(j)); } Tb.letak(1000 + n, x, y, z, Math.atan2(Z, X), (a[1] - b[1]) / (Math.hypot(X, Z) || 1), dt); }
     for (let i = 0; i < COURSE.length; i++) { const m = COURSE[i].m; if (!m) continue; if (m._tabrak === undefined) { m._tabrak = 2000 + i; Tb.gerak(2000 + i, Tabrak.bentuk({ p: m.getVerticesData('position'), i: m.getIndices(), jenis: 'baja' })); } const ya = m.isEnabled(false); Tb.letak(2000 + i, ya ? m.position.x : NaN, m.position.y, m.position.z, -m.rotation.y); }
     Tb.dekat(p.x, p.y, p.z, D.v.x, D.v.z);
   }
@@ -238,7 +239,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     if (Tn && Tn.terpa) perbaruan.push(['angin rumput', () => { const h = D.p.y - tinggi(D.p.x, D.p.z), l = API.modul.jadwal && API.modul.jadwal.lewat; Tn.terpa(D.p.x, D.p.z, 2.2, h < 3 && !K.keadaan.darat ? (1 - h / 3) * .9 : 0); if (l && Tn.kereta) { if (l[3]) Tn.kereta(l[0], l[2], l[20], l[22]); else Tn.kereta(0, 0, 0, 0); } }]);          // baling-baling dan kereta merebahkan rumput
     if (Tn) perbaruan.push(['tanaman', (E, t) => Tn.perbarui(cam, t)]); bar(.92);
     Dr = M.drone = await blok('drone', () => ada('Drone', 'drone.js').pasang(scene, { dasar: MODUL, ...cahaya(), urutan: [1, 0, 3, 2], bayangan: tinggi }));   // urutan motor kendali.js: kiri depan, kanan depan, kiri belakang, kanan belakang
-    K = M.kendali = await blok('kendali', () => { susunHalangan(J); return Kendali.buat({ tinggi, halangan: (x, z, y) => { const v = penghalang(x, z, y); return v > -1e8 ? v : undefined; }, tajuk, dorong, ...API.batasTerbang, aksi }); }); if (K && window.Jatuh && M.tabrak) { const J2 = M.jatuh = Jatuh.buat({ T: M.tabrak, tinggi, tajuk, batas: API.batasTerbang?.batas ?? 430 }), pilih = () => new URLSearchParams(location.search).get('benturan') || localStorage.getItem('drone-benturan') || 'nyata'; World.benturan = n => { if (n) localStorage.setItem('drone-benturan', n); const v = n || pilih(); K.benturan(v === 'aman' ? null : J2); return v; }; World.benturan(); World.cobaLagi = () => { if (!(J2.celaka() || J2.diam) || !K.lanjut(D)) return false; D.auto = false; World.gantiKamera?.(); return true; }; } naikkanGerbang(); if (M.tabrak) await blok('tabrak', () => isiTabrak(M.tabrak)); bar(.94);
+    K = M.kendali = await blok('kendali', () => { susunHalangan(J); return Kendali.buat({ tinggi, halangan: (x, z, y) => { const v = penghalang(x, z, y); return v > -1e8 ? v : undefined; }, tajuk, dorong, ...API.batasTerbang, aksi }); }); if (K && window.Jatuh && M.tabrak) { const J2 = M.jatuh = Jatuh.buat({ T: M.tabrak, tinggi, tajuk, batas: API.batasTerbang?.batas ?? 430 }), pilih = () => new URLSearchParams(location.search).get('benturan') || localStorage.getItem('drone-benturan') || 'nyata'; World.benturan = n => { if (n) localStorage.setItem('drone-benturan', n); const v = n || pilih(); benturNyata = v !== 'aman'; K.benturan(v === 'aman' ? null : J2); return v; }; World.benturan(); World.cobaLagi = () => { if (!(J2.celaka() || J2.diam) || !K.lanjut(D)) return false; D.auto = false; World.gantiKamera?.(); return true; }; } naikkanGerbang(); if (M.tabrak) await blok('tabrak', () => isiTabrak(M.tabrak)); bar(.94);
     Og = M.orang = await blok('orang', () => window.Orang ? Orang.pasang({ scene, cam, paket: J, tinggi, kelas: T && T.kelas, petak: T && T.petakT, halangan: penghalang, sunDir: API.udara.sunDir, udara: cahaya(), mutu: 1 }) : null);
     if (Og) { let t0 = 0; perbaruan.push(['orang', (E, t) => { Og.perbarui(Math.max(0, Math.min(.1, t - t0)), t, E, D.p); t0 = t; }]); }
     Rk = M.rusak = await blok('rusak', () => window.Rusak && Dr && K ? Rusak.pasang(scene, { drone: Dr, udara: cahaya(), suara: () => API.modul.suara,
@@ -293,7 +294,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     } else document.querySelector('#menu .ctl').innerHTML = '<b>Papan tik siap.</b> Kiri W A S D, kanan tombol panah. Gamepad juga bisa dipakai.';
     pasangRemote();
     for (const m of mainScene.meshes) if (m.subMeshes && m.getTotalVertices() > 0) for (const s of m.subMeshes) try { s.setBoundingInfo(m.getBoundingInfo()); } catch (e) { catat('batas ' + m.name, e); }      // modul yang memangkas indexCount (LOD) kehilangan batas submesh, lalu pengurutan benda tembus pandang galat
-    pasangPilihanMutu(); pasangPemain(); pasangMisi();
+    pasangPilihanMutu(); pasangPemain(); pasangMisi(); pasangBot();
     engine.runRenderLoop(sekali);
   };
   // remote DJI asli lewat kabel USB (remote.js)
@@ -306,7 +307,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
   }
   // permainan: alas, baterai, foto, gerbang
   function pasangMisi() {
-    if (!K || !window.Misi) return; try { Ms = API.modul.misi = Misi.pasang({ D, K, scene: mainScene, cam, engine, tinggi: T ? T.tinggi : groundAt, kelas: T && T.kelas, penghalang, jadwal: API.modul.jadwal, jalur: deret, paket: API.paket, Pm, tanaman: Tn, sunDir: API.udara.sunDir, catat }); } catch (e) { catat('misi', e); return; }
+    if (!K || !window.Misi) return; try { Ms = API.modul.misi = Misi.pasang({ D, K, scene: mainScene, cam, engine, tinggi: T ? T.tinggi : groundAt, kelas: T && T.kelas, penghalang, jadwal: API.modul.jadwal, jalur: deret, paket: API.paket, Pm, tanaman: Tn, sunDir: API.udara.sunDir, suara: () => API.modul.suara, catat }); } catch (e) { catat('misi', e); return; }
     bagi('misi'); World.sebelumBingkai = Ms.sebelum; World.sesudahBingkai = Ms.sesudah; perbaruan.push(['misi', Ms.perbarui]);
   }
   // sudut pandang pemain dan pilihan mode C N S
@@ -320,12 +321,20 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     perbaruan.push(['titik', () => { if (!D.pemain) return; const d = Pm.jarak(); BABYLON.Vector3.TransformCoordinatesToRef(D.p, cam.getViewMatrix(), q); const ui = $('ui'), h = ui.clientHeight, f = h / 2 / Math.tan(cam.fov / 2), kecil = !D.menu && !Pm.dekat && q.z < -.5 && f * .25 / d < 9; titik.hidden = !kecil; if (kecil) titik.style.transform = `translate(${(ui.clientWidth / 2 - q.x * f / q.z).toFixed(1)}px,${(h / 2 + q.y * f / q.z).toFixed(1)}px)`; }]);
   }
   const sekali = async () => {
-    if (!$('load').hidden) return; engine.stopRenderLoop(sekali); document.querySelectorAll('#proto [data-o]').forEach(b => b.setAttribute('aria-pressed', 'false')); const bukaMenu = () => { if (/^#tempat-menu/.test(location.hash) && !D.menu) act('menu'); }; bukaMenu(); addEventListener('hashchange', bukaMenu); if (Ms && !D.menu && !TEST.shot && !/^#tempat-langsung/.test(location.hash)) act('menu'); if (TEST.shot) kunciMutu(1, 1);
+    if (!$('load').hidden) return; engine.stopRenderLoop(sekali); document.querySelectorAll('#proto [data-o]').forEach(b => b.setAttribute('aria-pressed', 'false')); const bukaMenu = () => { if (/^#tempat-menu/.test(location.hash) && !D.menu) act('menu'); }; bukaMenu(); addEventListener('hashchange', bukaMenu); if (Ms && !D.menu && !TEST.shot && !/^#tempat-langsung/.test(location.hash)) Ms.mulaiLangsung(); if (TEST.shot) kunciMutu(1, 1);
     const belum = () => mainScene.meshes.filter(m => m.isEnabled() && m.isVisible && m.material && !m.material.isReady(m, !!m.hasThinInstances)); for (let i = 0; i < 300 && belum().length; i++) await tidur(100); for (const m of belum()) catat('shader', m.name + ' belum siap'); siapOk(API);   // Tempat.siap selesai saat semua yang tampak sudah bisa digambar
   };
+  // pemain lain (bot.js). ?bot=0 = tidak dipasang sama sekali; pilihan Ada/Tidak di menu diingat di 'drone-bot'
+  function pasangBot() {
+    if (!K || !window.Bot || new URLSearchParams(location.search).get('bot') === '0') return; const benih = +new URLSearchParams(location.search).get('benih') || undefined, tajukB = tajuk;
+    // puncak apa pun di petak 1 m ini. tanpaJalur: rel dan jalan tidak dihitung (untuk memeriksa pandangan)
+    const puncak = (x, z, tanpaJalur) => { const k = sel(x, z); if (k < 0) return -1e9; const a = halangan(x, z), b = tanpaJalur && LARANG[k] & (REL | TOL) ? -1e9 : RINTANG[k]; return a > b ? a : b; };
+    try { Bt = API.modul.bot = Bot.pasang({ scene: mainScene, cam, engine, D, K, Pm, paket: API.paket, tinggi: T ? T.tinggi : groundAt, halangan: diamnya, puncak, jalurDi: (x, z) => { const k = sel(x, z); return k < 0 ? 0 : LARANG[k]; }, tajuk: tajukB, batas: API.batasTerbang, T: API.modul.tabrak, jalurRel: API.modul.jalurRel, jalur: deret, jadwal: API.modul.jadwal, drone: { dasar: MODUL, ...cahaya() }, cahaya: C, suara: () => API.modul.suara, misi: () => Ms, nyata: () => benturNyata, jatuhP: () => API.modul.jatuh, benih, nyala: localStorage.getItem('drone-bot') !== '0', catat }); } catch (e) { catat('bot', e); return; }
+    let t0 = 0; bagi('bot'); World.gantiPandangan = () => !!Bt && Bt.gantiPandangan(); World.letakBot = () => Bt && Bt.keadaan.nyala ? Bt.D.p : null; perbaruan.push(['bot', (E, t) => { if (Bt) Bt.perbarui(Math.max(0, Math.min(.1, t - t0))); t0 = t; }]);
+  }
   // satu sumber cahaya dan kabut untuk semua modul, drone, dan gerbang
   function sebar() {
-    const u = API.udara, v = BABYLON.Vector3.FromArray(u.sunDir).normalize(), kb = new BABYLON.Color3(...u.kabut); for (const [n, f] of [['tanah', () => T && T.atur(cahaya())], ['rel', () => Rl && Rl.atur(cahaya())], ['kereta', () => API.modul.kereta && API.modul.kereta.set(cahaya())], ['bangunan', () => Bg && Bg.atur(cahaya())], ['tanaman', () => Tn && Tn.atur(cahaya())], ['rusak', () => Rk && Rk.atur(cahaya())], ['drone', () => Dr && Dr.atur(cahaya())], ['suasana', () => Su && Su.atur && Su.atur(cahaya())], ['orang', () => Og && Og.atur(cahaya())], ['lensa', () => Ls && Ls.atur && Ls.atur({ sunDir: API.udara.sunDir })]]) try { f(); } catch (e) { catat(n, e); }
+    const u = API.udara, v = BABYLON.Vector3.FromArray(u.sunDir).normalize(), kb = new BABYLON.Color3(...u.kabut); for (const [n, f] of [['tanah', () => T && T.atur(cahaya())], ['rel', () => Rl && Rl.atur(cahaya())], ['kereta', () => API.modul.kereta && API.modul.kereta.set(cahaya())], ['bangunan', () => Bg && Bg.atur(cahaya())], ['tanaman', () => Tn && Tn.atur(cahaya())], ['rusak', () => Rk && Rk.atur(cahaya())], ['drone', () => Dr && Dr.atur(cahaya())], ['suasana', () => Su && Su.atur && Su.atur(cahaya())], ['orang', () => Og && Og.atur(cahaya())], ['lensa', () => Ls && Ls.atur && Ls.atur({ sunDir: API.udara.sunDir })], ['bot', () => Bt && Bt.atasi(cahaya())]]) try { f(); } catch (e) { catat(n, e); }
     for (const m of mats) { m.setColor3('kabut', kb); m.setVector3('sunDir', v); for (const k of ['haze', 'fogD', 'fogK']) m.setFloat(k, u[k]); } Object.assign(OPT[2], { sun: u.sunDir, haze: u.haze, fogD: u.fogD, fogK: u.fogK });
   }
   API.atur = u => { Object.assign(API.udara, u); sebar(); };
