@@ -484,9 +484,10 @@ uniform float titik;${UDARA()}${PANTUL()}${SURYA()}${CAHAYA()}${ACAK}${ASPAL}
 vec3 lingkung(vec3 r,float k){vec2 d=r.xz/max(length(r.xz),.001);float tp=.09+.045*sin(d.x*9.+d.y*4.)+.03*sin(d.y*23.+d.x*7.);vec3 b=mix(kabut*vec3(.21,.25,.16),kabut*vec3(.52,.49,.42),smoothstep(-.06,-.26,r.y));return mix(b,pantulLangit(r,k),smoothstep(tp-.03,tp+.05,r.y));}
 float ruas(vec2 p,vec2 a,vec2 b){p-=a;b-=a;return length(p-b*clamp(dot(p,b)/dot(b,b),0.,1.));}
 float kotakb(vec2 p,vec2 h,float r){p=abs(p)-h+r;return length(max(p,0.))+min(max(p.x,p.y),0.)-r;}
+float alur(float x){float i=floor(x),f=x-i;f*=f*(3.-2.*f);return mix(acak(vec2(i,7.)),acak(vec2(i+1.,7.)),f);}
 float garis(float x,float w,float px){return smoothstep(w+px,w*.4,x)*min(1.,w*2./max(px,.0001));}
 const float DK=.13; // batas dekat: lebar satu titik layar dalam meter (sekitar 140 m pada 1080p). Di luar itu semua rincian di bawah memang sudah rata, jadi tidak dihitung
-vec3 lapuk(vec3 a,float br,float bc,float h){float lm=dot(a,vec3(.3,.55,.15));return mix(a,lm*vec3(.83,.98,1.10)+vec3(.050,.052,.050),br*clamp(.74+.6*bc+.22*(h-.5),.48,.92));} // cat biru pudar jadi biru abu berkapur, tidak rata
+vec3 lapuk(vec3 a,float br,float bc,float h){float lm=dot(a,vec3(.3,.55,.15));return mix(a,lm*vec3(.83,.98,1.10)+vec3(.050,.052,.050),br*clamp(.74+.5*bc+.12*(h-.5),.54,.88));} // cat biru pudar jadi biru abu berkapur, tidak rata
 void main(){if(vK>1.){gl_FragColor=vec4(udara(vC,vP),1.);return;}
 vec3 n=normalize(vN),n0,v=eye-vP;float jr=length(v),p0=jr*titik*2.;v/=jr;
 bool seng=vK>.75,genteng=vK>.55&&!seng,buka=vK>.4&&vK<.46,lantai=vK>.07&&vK<.1,tol=vK>.05&&vK<.07,beton=vK>.03&&vK<.05,tembok=vK>.009&&vK<.03,silo=vK>.1&&vK<.14,kain=vK>.14&&vK<.16,plastik=vK>.16&&vK<.178,terpal=vK>.178&&vK<.183,daun=vK>.183&&vK<.2,barang=vK>.14&&vK<.2,mobil=vK>.2&&vK<.4,dekat=p0<DK;
@@ -507,7 +508,7 @@ if(bawah){ // sisi bawah atap: usuk kayu tiap 50 cm, reng tiap 27 cm, sela gelap
 else if(seng){ // lembar 0,82 x 2,4 m bergelombang: umur berbeda, sebagian baru diganti, karat mulai dari sambungan dan paku lalu mengalir turun. M.y negatif = dinding, diukur dari kakinya
  {float bi=smoothstep(.025,.10,a.b-a.r);a=mix(a,mix(vec3(dot(a,vec3(.3,.6,.1))),a,1.7)*1.10,bi);} // cat biru pabrik diukur dari rekaman: lebih jenuh dari fotonya
  float dd=1.-abs(n.y),kk=M.y<0.?-M.y:9.;vec2 g=vec2(M.x/.82,M.y/2.4);float h=acak(floor(g)+3.),um=.5+.5*sin(vC.r*171.+vC.g*93.),k=fract(g.y),tp=smoothstep(.5,.12,px),br=smoothstep(.03,.20,a.b-a.r)*smoothstep(.0,.1,a.b-a.g+.06);
- a=lapuk(a,br,bc,h);float lm=dot(a,vec3(.3,.55,.15));a*=1.+(.17*(h-.5)*(1.-.35*dd)+(h>.96?.07*(1.-dd):0.))*tp+.13*bc+.08*al*dd+.06*bt;
+ a=lapuk(a,br,bc,h);float lm=dot(a,vec3(.3,.55,.15));a*=1.+(.17*(h-.5)*(1.-.35*dd)*(1.-.5*br)+(h>.96?.07*(1.-dd):0.))*tp+.13*bc+.08*al*dd+.06*bt;
  float kr=smoothstep(.30,.56,al*.75+bc*.8+.17*exp(-k*5.)*tp+(h<.09?.20:h<.22?.06:-.02)*tp-.05*dd+.17*(um-.62)*(1.-dd)+.10*exp(-kk*1.6))*(1.-.5*k*tp);
  if(dekat){float cb=M.x/.322,ib=floor(cb),bl=(fract(cb)-.5)*.322,hb=acak(vec2(ib,floor(M.y/1.2)+40.)),kb=fract(M.y/1.2),ds=smoothstep(.10,.03,px); // baut tiap 32 cm di gording 1,2 m: sebagian menetes karat dan kotoran
   float tt=smoothstep(.018+.022*kb+px,.0,abs(bl+.012*(G.b-.5)))*exp(-kb*(2.+5.*hb))*step(.45,hb)*ds;a=mix(a,mix(vec3(.36,.24,.17),vec3(.20,.19,.17),step(.75,hb))*(.5+lm),tt*.6);
@@ -538,7 +539,11 @@ else if(tembok){float h=h0,y=max(M.y,0.),nb=bc*1.05,ya=M.y<0.?-M.y*1.5:y;int m=m
  else{ // cat atau semen: alur air dari atas, cat terkelupas sampai plester dan bata, bercak lembap naik dari kaki
   if(m==3){a*=1.+.24*nb+.18*bt;a=mix(a,a*vec3(.72,.73,.72),smoothstep(.02,.35,al+nb));}else a*=vec3(1.)+vec3(.15,.17,.21)*nb+.10*bt+.07*al;
   float w=smoothstep(.0,.35,al+.10+.2*(h-.5)-.05*step(M.y,0.))*exp(-ya*.9);a*=vec3(1.)-vec3(.32,.34,.37)*w;
-  if(m==0){float kl=smoothstep(.0,.035,nb+.30*bt-.44+.22*h),k2=smoothstep(.0,.06,nb+.22*bt-.58+.24*h);a*=1.-.18*(smoothstep(-.05,.0,nb+.30*bt-.44+.22*h)-kl);a=mix(a,mix(vec3(.62,.59,.54),a,.35)*(1.+.3*bt),kl*.8);a=mix(a,vec3(.55,.37,.29)*(1.+.5*bt),k2*.7);}
+  if(m==0&&h>.92&&M.y<0.){ // pilar jembatan: alur hitam dan karat yang mengalir dari dudukan rangka, lebar dan panjangnya acak, tepinya lembut, dengan sambungan cor samar tiap 1,8 m
+   float d=-M.y,x=M.x+.03*sin(d*1.1+M.x*4.)+.05*bc,r1=1.-smoothstep(.10,.30,px),r2=1.-smoothstep(.03,.10,px),q1=mix(.5,alur(x*2.7),r1),q2=mix(.5,alur(x*9.+31.),r2),q3=mix(.5,alur(x*29.+77.),smoothstep(.035,.010,px)),pj=alur(x*1.6+140.);
+   float s=smoothstep(.40,.95,q1*.62+q2*.42+.10*(q3-.5)+.30*al)*exp(-d/(.7+6.5*pj*pj)),kr=smoothstep(.50,.85,alur(x*1.3+211.)*.7+q2*.35)*exp(-d/(.5+2.5*pj));
+   a*=1.-.16*exp(-d*.7)-.05*(q3-.5);a=mix(a,a*vec3(.93,.76,.58),kr*.65);a=mix(a,a*vec3(.40,.41,.40),s*.80);a*=1.-.12*garis(abs(fract(d/1.8+.5)-.5)*1.8,.010,px);}
+  else if(m==0){float kl=smoothstep(.0,.035,nb+.30*bt-.44+.22*h),k2=smoothstep(.0,.06,nb+.22*bt-.58+.24*h);a*=1.-.18*(smoothstep(-.05,.0,nb+.30*bt-.44+.22*h)-kl);a=mix(a,mix(vec3(.62,.59,.54),a,.35)*(1.+.3*bt),kl*.8);a=mix(a,vec3(.55,.37,.29)*(1.+.5*bt),k2*.7);}
   a*=1.-.30*D.a*smoothstep(-.10,.25,nb)*smoothstep(.03,.01,px);}
  if(m!=2&&m!=4&&fract(h*7.3)>.35){float tp=.42+.36*fract(h*3.7),e=smoothstep(tp+px,tp-px,kaki);vec3 wp=m==1||fract(h*5.1)>.6?vec3(.50,.485,.45):a*vec3(.60,.585,.57);a=mix(a,wp*(1.+.25*nb+.2*bt),e*.85);if(dekat)a*=1.-.35*garis(abs(kaki-tp),.012,px);} // plin: cat gelap atau semen di kaki dinding
  float ci=smoothstep(.95,.18,kaki+nb*1.3+al*.7);a=mix(a,vec3(.47,.39,.29)*(.55+.55*dot(a,vec3(.33))),ci*.62);a=mix(a,a*vec3(.66,.72,.58),smoothstep(.75,.2,kaki+al*1.4)*smoothstep(.0,.2,nb+.06)*.55); // cipratan tanah lalu lumut
