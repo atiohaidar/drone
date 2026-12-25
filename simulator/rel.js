@@ -537,7 +537,7 @@ function bangun(scene,Js,o={}){
 // Koordinat jalan q: 0 di ujung masuk, naik searah kereta (arah 1: q = s, arah -1: q = panjang - s). q kepala kereta diintegrasi dari kecepatan, jadi tidak pernah meloncat
 function kereta(scene,J,o={}){
     if(!J)return{daftar:[],kini:null,tunggu:Infinity,perbarui(){},taruh(){},tahan(){},buang(){}};
-    const {kereta:K,rangkaian=['merah','ungu','oranye','hitam'],jeda=[60,90],kecepatan=16,percepatan=.25,awal=6,bayangan=false,batas=SP}=o,L=J.panjang,TERJAUH=2400;
+    const {kereta:K,rangkaian=['merah','ungu','oranye','hitam'],jeda=[60,90],kecepatan=10,percepatan=.25,awal=6,bayangan=false,batas=SP}=o,L=J.panjang,TERJAUH=2400;
     const daftar=rangkaian.map(nama=>({nama,t:K.tambah(nama),jalan:false,q:0,v:0,arah:1})),cincin=Array.from({length:64},()=>[0,0,0,0]),r=dadu(4001);let ci=0,siap=!K.siap,cek=!siap,wl=null,tunggu=awal,ke=0,arah=1,kini=null,a=0,vt=kecepatan,pegang=false,dtK=0;
     // jalurFn untuk kereta: 64 larik bergiliran, tidak ada alokasi. Isi ke-4 = kemiringan lengkung (sisi kanan arah kereta naik), boleh diabaikan
     const fn=[s=>J.isi(s,cincin[ci=ci+1&63]),s=>{const p=J.isi(L-s,cincin[ci=ci+1&63]);p[3]=-p[3];return p},s=>{const p=cincin[ci=ci+1&63];p[0]=0;p[1]=-4000;p[2]=-s;p[3]=0;return p}];

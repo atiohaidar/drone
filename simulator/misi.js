@@ -26,7 +26,7 @@ function isiAlas() {
 }
 const gambarAlas = latar({ kanvas, isiAlas }, () => isiAlas());
 return { pasang(o) {
-  const { D, K, tinggi, kelas, penghalang, jadwal, jalur, paket, Pm, cam, engine, scene, catat } = o, B = BABYLON, $ = id => document.getElementById(id), FOV = .92, AWET = 28 * 60, SP = window.Lokasi ? Lokasi.ukuran / 2 : 480, SIMPAN = window.Lokasi ? Lokasi.kunci('drone-tempat') : 'drone-tempat', V2 = paket.versi >= 2, arahP = paket.pandang && paket.pandang.hadap || [62, -34];
+  const { D, K, tinggi, kelas, penghalang, jadwal, jalur, paket, Pm, cam, engine, scene, catat } = o, B = BABYLON, $ = id => document.getElementById(id), FOV = .92, AWET = 20.5 * 60, SP = window.Lokasi ? Lokasi.ukuran / 2 : 480, SIMPAN = window.Lokasi ? Lokasi.kunci('drone-tempat') : 'drone-tempat', V2 = paket.versi >= 2, arahP = paket.pandang && paket.pandang.hadap || [62, -34];
   let ingat = { mode: 'foto', bintang: {}, terbaik: 0 }; try { ingat = Object.assign(ingat, JSON.parse(localStorage.getItem(SIMPAN) || '{}')); } catch { } const simpan = () => { try { localStorage.setItem(SIMPAN, JSON.stringify(ingat)); } catch { } };
   const M = { mode: ingat.mode, baterai: 100, jalan: false, foto: {}, sasaran: null };
 

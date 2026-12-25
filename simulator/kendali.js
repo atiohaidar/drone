@@ -5,12 +5,13 @@
 // Perkiraan (tidak ada di manual): hambatan udara, laju perubahan miring, gaya rem, kurva tongkat, efek tanah.
 // Diukur dari dua video serempak (jempol pemilik di remote + kamera drone, mode N; referensi/riset/kalibrasi/UKURAN.md): jeda stik ke drone 0,1 s, ketukan stik kw kg w (gas awal saat hampir diam), putar 130 derajat/s dengan ak dan berhentinya, turun pelan dekat lantai. C dan S mengikuti.
 // Diukur dari 69 rekaman asli pemilik (referensi/riset/fisika/UKURAN.md, banding.js): gas ks (tanggapan) dan ka (m/s2), rem kr dan kb, turun at, dan putaran melayang 12.000 per menit (nada baling 400 Hz).
+// Diukur dari log penerbangan DJI Fly pemilik (14 Agu 2026, dibaca tiap 1 detik): rem S kb 6 (9 kejadian lepas stik), gas C ks, ka, kg (4 kejadian).
 (typeof window !== 'undefined' ? window : globalThis).Kendali = (() => {
 const DR = Math.PI / 180, G = 9.81, H = 1 / 240, KAKI = .051, KEPALA = .1, RJ = .196, G0 = -.1, TANPA = -1e9, PUTAR0 = 1257, TUNDA = .1, NT = Math.round(TUNDA / H);
 //            batas dari manual                                                     perkiraan rasa: kp tanggapan laju, rem miring saat tongkat lepas, lm laju miring, ak percepatan putar, av percepatan tegak, sl perubahan laju yang diminta per detik
-const MODE = { tenang: { laju: 4, naik: 1.5, turun: 1, miring: 20 * DR, putar: 30 * DR, kp: 1.15, rem: 12 * DR, lm: 45 * DR, ak: 70 * DR, av: 2.5, sl: 4.5, ks: .52, ka: 1.1, vw: 1, kw: 1.4, kg: 1.7, w: 11, kr: .9, kb: 1.5, at: .8 },
+const MODE = { tenang: { laju: 4, naik: 1.5, turun: 1, miring: 20 * DR, putar: 30 * DR, kp: 1.15, rem: 12 * DR, lm: 45 * DR, ak: 70 * DR, av: 2.5, sl: 4.5, ks: .25, ka: .8, vw: 1, kw: 1.4, kg: 1.2, w: 11, kr: .9, kb: 1.5, at: .8 },
   normal: { laju: 8, naik: 2, turun: 1.8, miring: 20 * DR, putar: 130 * DR, kp: 1.7, rem: 20 * DR, lm: 170 * DR, ak: 600 * DR, av: 5, sl: 30, ks: .36, ka: 2.15, vw: 1.2, kw: 2.4, kg: 3.4, w: 13.5, kr: 2.6, kb: 4.4, at: 1.3 },
-  cepat: { laju: 13, naik: 4, turun: 3, miring: 30 * DR, putar: 150 * DR, kp: 2, rem: 28 * DR, lm: 210 * DR, ak: 820 * DR, av: 8, sl: 60, ks: .39, ka: 3.9, vw: 1.5, kw: 2.4, kg: 5, w: 14.5, kr: 2.6, kb: 4.6, at: 1.15 } };
+  cepat: { laju: 13, naik: 4, turun: 3, miring: 30 * DR, putar: 150 * DR, kp: 2, rem: 28 * DR, lm: 210 * DR, ak: 820 * DR, av: 8, sl: 60, ks: .39, ka: 3.9, vw: 1.5, kw: 2.4, kg: 5, w: 14.5, kr: 2.6, kb: 6, at: 1.15 } };
 const NAMA = ['tenang', 'normal', 'cepat'], CX = [0], CZ = [0]; for (let i = 0; i < 8; i++) { CX.push(Math.cos(i * Math.PI / 4) * RJ); CZ.push(Math.sin(i * Math.PI / 4) * RJ); }
 const jepit = (v, a, b) => v < a ? a : v > b ? b : v, sudut = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), angka = v => v === v && v - v === 0 ? v : 0;
 const hambat = v => .255 + .0062 * v;                                       // percepatan hambatan per m/s: 13 m/s perlu miring 24 derajat, 8 m/s 14 derajat
