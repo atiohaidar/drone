@@ -81,7 +81,7 @@ vec3 awanPantul(vec3 c,vec3 v){vec4 a=textureLod(awanPT,awQ(v),2.);return mix(c,
 // latar(v,x): langit ditambah tiga lapis punggung bukit dan dataran jauh, semuanya dihitung dari tinggi mata, jadi tidak ada garis lurus: bukit jauh berdiri di atas dataran yang sama dengan tanah terjauh.
 // bukitT = tinggi punggung menurut arah (R jauh 11 km, G tengah 5,2 km, B dekat 2,4 km; A = B dengan pucuk pohon). x = lebar satu titik layar (radian)
 // Dihitung dari lapis terdekat ke yang jauh, warna sudah dikali tutupan, dan berhenti begitu titiknya tertutup penuh: titik bukit dekat 3 ambil tekstur, bukan 9, dan langit di belakangnya tidak dihitung
-// Di lokasi berbukit, punggung yang sudah tenggelam dalam kabut (t di atas 3) melebur ke langit di belakangnya. Kalau tidak, ia jadi segitiga warna kabut yang lebih terang dari awan
+// Di lokasi berbukit, punggung yang sudah tenggelam dalam kabut (t di atas 3) melebur ke langit di belakangnya. Kalau tidak, ia jadi segitiga warna kabut yang lebih terang dari awan. Dataran di dekat cakrawala ikut melebur, supaya tidak ada garis lurus di bekas punggung itu
 // dataranT = dataran di luar peta dilihat dari atas (lukisDataran): RGB pengali warna dataran / 2, A tajuk (rumpun pohon, kampung, barisan pohon).
 // dataran(P,w,d,up,x): dua ambil tekstur. Yang kedua di tempat sinar pandang menembus setinggi tajuk, jadi pohon menutupi sawah di belakangnya seperti benda tegak walau dataran ini rata
 const GLSL_LATAR = `uniform sampler2D bukitT,dataranT;
@@ -94,7 +94,7 @@ void lapis(inout vec4 o,vec3 v,float az,float te,float x,float D,float tinggi,in
 vec4 latarDi(vec3 v,float x){float hl=length(v.xz),te=v.y/max(hl,.001);vec4 o=vec4(0.);if(te<.15){float a=udHadap(v),az=atan(v.x,-v.z),k=${RP ? BUKIT ? 'haze/.00040' : 'min(1.,sqrt(haze/.00055))' : '2.3*max(1.,haze/.00105)'},up=max(eye.y-awan.w,1.);vec3 w=v/max(hl,.001),j=vec3(.62,.62,.86)+vec3(.75,.75,.4)*textureLod(bukitT,vec2(az/6.2831853+.3,.5),6.).gbr;
  lapis(o,w,az,te,x,2400.*j.z,165.,2,.8*k,a);lapis(o,w,az,te,x,5200.*j.y,480.,1,1.35*k,a);lapis(o,w,az,te,x,11000.*j.x,1500.,0,2.05*k,a);
  if(te<0.&&o.a<.995){float d=up/max(-te,2e-4);vec2 P=eye.xz+w.xz*d;float t=min(d,2200.)*haze*.68+.08+.08*sin(P.x*.0021+1.7*sin(P.y*.0013))*smoothstep(1300.,3200.,d);vec3 g=dataran(P,w.xz,d,up,x);
-  o+=vec4(mix(udWarna(a,t),g,exp(-t*vec3(.88,1.,1.16))),1.)*(1.-o.a);}}return o;}
+  o+=vec4(mix(udWarna(a,t),g,exp(-t*vec3(.88,1.,1.16))),1.)${BUKIT ? '*(1.-(1.-smoothstep(0.,.06,-te))*(1.-min(1.,exp(4.5-2.*k))))' : ''}*(1.-o.a);}}return o;}
 vec3 latar(vec3 v,float x){vec4 o=latarDi(v,x);return o.a>.995?o.rgb:o.rgb+langit(v)*(1.-o.a);}
 `;
 const vert = (bk, lr) => `precision highp float;precision highp int;
