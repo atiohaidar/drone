@@ -8,7 +8,7 @@ window.Kampus = (() => {
   const JARAK = { skuter: [10, 30, 80], mobil: [14, 38, 100] }, HABIS = { skuter: 330, mobil: 620 };
   const KALI = window.Mutu && Mutu.p && Mutu.p.jauh || 1;                                   // Ringan 0,7 sampai Ultra 1,5: seberapa jauh rincian masih digambar
   // ---------- shader. Warna semuanya warna layar; cahaya dari Cahaya, kabut dan pantulan langit dari Tanah
-  const VAR = 'varying vec3 vP,vN,vC;varying vec2 vU;flat varying vec2 vJ;';
+  const VAR = 'varying vec3 vP,vN,vC;varying vec2 vU;flat varying vec2 vJ;flat varying vec3 vK;';
   const VS = `precision highp float;attribute vec3 position,normal;attribute vec4 color;attribute vec2 uv,uv2;uniform mat4 viewProjection;uniform vec3 eye;${VAR}
 #ifdef ULANG
 attribute vec4 world0,world1,world2,world3;vec3 urai(float k){return vec3(floor(k/65536.),mod(floor(k/256.),256.),mod(k,256.))/255.;}
@@ -17,7 +17,7 @@ void main(){vec3 p=position,n=normal,c=color.rgb;float j=uv2.y;
 #ifdef ULANG
 p=(mat4(vec4(world0.xyz,0.),vec4(world1.xyz,0.),vec4(world2.xyz,0.),vec4(world3.xyz,1.))*vec4(p,1.)).xyz;n=mat3(world0.xyz,world1.xyz,world2.xyz)*n;if(j>.5&&j<1.5)c*=urai(world0.w);else if(j>1.5&&j<2.5)c*=urai(world1.w);j=j>3.5?2.:j>2.5?1.:j>.5?9.:0.;
 #endif
-vP=p;vN=n;vC=c;vU=uv;vJ=vec2(uv2.x,mod(j,16.));gl_Position=viewProjection*vec4(p,1.);
+vP=p;vN=n;vC=c;vU=uv;vJ=vec2(uv2.x,mod(j,16.));vK=vec3(abs(uv),color.a);gl_Position=viewProjection*vec4(p,1.);
 if(j>15.5){float d=distance(p,eye);vec4 q=viewProjection*vec4(p+(eye-p)/d*min(d*.0012,1.)*step(8.,d),1.);gl_Position.z=q.z/q.w*gl_Position.w;}}`;
   const PANTUL = () => window.Tanah && /pantulLangit/.test(Tanah.GLSL_UDARA || '') ? '' : 'vec3 pantulLangit(vec3 r,float kasar){return kabut;}\n';
   const FS = () => `precision highp float;precision highp sampler2DArray;${VAR}
@@ -30,19 +30,26 @@ void main(){vec3 v=vP-eye,n=normalize(vN);float d=length(v);v/=d;if(dot(n,v)>0.)
 #ifdef LUBANG
  if(t.a<(vJ.x>254.?.45:.3))discard;
 #endif
- float tegak=1.-abs(n.y),px=max(length(dFdx(vP)),length(dFdy(vP))),kaca=j==1.?1.:j==3.?clamp((t.a-.6)*2.5,0.,1.):0.,kasar=.9,F0=.03,dekat=1.-smoothstep(.02,.09,px);
+ float tegak=1.-abs(n.y),px=max(length(dFdx(vP)),length(dFdy(vP))),kaca=j==1.?1.:j==3.?clamp((t.a-.6)*2.5,0.,1.):0.,kasar=.9,F0=.03,dekat=1.-smoothstep(.02,.09,px);vec3 goyang=vec3(0.);
  vec2 m=abs(n.y)>.6?vP.xz:abs(n.x)>abs(n.z)?vP.zy:vP.xy;float s1=kn(vP.xz*.11+vP.y*.07),s2=kn(m*vec2(.9,.55)+3.);
  if(j==5.){                                                       // kanstin belang hitam putih, 62 cm sebuah: cat aus, gompal, dan tanah di kaki
   float b=floor(vU.x),f=abs(fract(vU.x)-.5),e=fwidth(vU.x),a=mix(step(.5,fract(b*.5)*2.),.5,smoothstep(.35,.9,e)),h=ka(vec2(b,7.)),au=kn(vP.xz*9.+vP.y*7.)*.6+kn(vP.xz*31.)*.4;w=mix(vec3(.17,.17,.175)+.05*h,vec3(.80,.79,.76)-.08*h,a);w=mix(w,vec3(.50,.48,.44),smoothstep(.60,.78,au)*.65*dekat);w*=1.-.6*smoothstep(.47-e,.5,f)*(1.-smoothstep(.1,.5,e));w=mix(w,vec3(.36,.31,.25),smoothstep(.10,.0,vP.y-1.)*.55);
  }else if(j==6.){w=vec3(.62,.59,.54)*(.86+.2*s1+.12*s2);w=mix(w,vec3(.36,.31,.25),smoothstep(.10,.0,vP.y-1.)*.45);}
- else if(j==0.||j==7.||j==8.){                                    // tembok, genteng, seng: noda lebar, alur turun, kaki berdebu tanah
+ else if(j==1.&&vJ.x<.5&&vK.x>.01){                               // jendela (vU = letak dari tengah kaca, vK = setengah lebar dan tinggi, acak): rangka aluminium, daun jendela paling lebar 1,25 m, tirai dan kerai yang ditutup sebagian, langit-langit samar di atas, bayangan kusen
+  vec2 S=vK.xy*2.,q=vU+vK.xy,N=max(ceil(S/vec2(1.25,2.3)-.2),vec2(1.)),C=S/N,I=min(floor(q/C),N-1.),e=min(q-I*C,(I+1.)*C-q);float te=min(e.x,e.y),h1=ka(vec2(vK.z*251.,3.)),h2=ka(I+vK.z*97.),h3=ka(I.yx+vK.z*61.+9.),lu=q.y/S.y,rg=smoothstep(.030+px*.5,.030-px*.5,te)*min(1.,.075/px);
+  float kerai=step(.62,h1)*smoothstep(-.01,.01,lu-h2*.9),kain=step(h1,.34)*step(abs(fract(q.x/C.x)-.5),.5)*smoothstep(-.02,.02,abs(vU.x)/vK.x-.25-.7*h3);
+  w=vC*mix(.75,2.3,smoothstep(.45,1.,lu+.15*(h2-.5)))*(.75+.5*h3);w=mix(w,vec3(.50,.50,.47)*(.72+.28*h2)*(1.-.30*smoothstep(.25,.5,abs(fract(q.y/.05)-.5))*smoothstep(.03,.01,px)),kerai*.72);w=mix(w,mix(vec3(.52,.47,.39),vec3(.42,.46,.49),step(.5,h2))*(.80+.20*sin(q.x*44.+3.*sin(q.y*1.7+h2*9.))*smoothstep(.09,.03,px)),kain*.70);
+  w*=1.-.45*smoothstep(.26,.0,S.y-q.y);w=mix(w,vec3(.36,.365,.37)*(.9+.2*s1),rg);kaca=1.-rg;goyang=vec3(h2-.5,(h3-.5)*.6,h1-.5)*.07;
+ }else if(vJ.x==15.&&n.y>.6){                                     // atap bertanam: rumput pendek kering dan hijau berselang tanah merah, bukan gradasi warna
+  float a1=kn(vP.xz*.55),a2=kn(vP.xz*2.1+7.),a3=kn(vP.xz*8.3),a4=kn(vP.xz*.19+3.),lm=dot(vC,vec3(.3,.6,.1));w=mix(mix(vec3(.33,.31,.17),vec3(.19,.25,.10),smoothstep(.3,.7,a4*.55+a2*.45)),vec3(.36,.25,.17),smoothstep(.56,.72,a1*.55+a2*.25+a3*.2)*.75)*(.62+.42*a2+.40*a3)*(.55+1.3*lm)*mix(.8,1.2,t.r);
+ }else if(j==0.||j==7.||j==8.){                                    // tembok, genteng, seng: noda lebar, alur turun, kaki berdebu tanah
   float al=kn(vec2(m.x*2.3,m.y*.16))*.6+kn(vec2(m.x*6.1+4.,m.y*.33))*.4;w*=1.+(s1-.5)*.13+(s2-.5)*.07;w*=mix(vec3(1.),vec3(.83,.81,.77),smoothstep(.58,.9,al)*tegak*.38);w=mix(w,w*vec3(.72,.66,.57),smoothstep(1.7,.0,vP.y-1.+(s2-.5)*.8)*tegak*.6);w=mix(w,w*vec3(.80,.80,.76),smoothstep(.55,.85,s1*.6+s2*.4)*step(.6,n.y)*.5);w*=1.08;
  }
 ${window.Bahan ? ` if(dekat>.01&&kaca<.5&&j!=2.&&j!=9.&&(j!=7.)){float L=j==8.?${Bahan.L.beton}.:j==5.||j==6.||n.y>.6?${Bahan.L.beton}.:${Bahan.L.plester}.;vec2 q=m*.62;vec4 a=texture(bahanT,vec3(q,L)),r=texture(bahanT,vec3(q,L+1.));w*=mix(vec3(1.),mix(vec3(dot(bhWarna(a),vec3(.3,.6,.1))),bhWarna(a),.4)*(.55+.55*r.a),dekat*.62);vec2 k=bhMiring(r)*dekat*.45;vec3 T1=abs(n.y)>.6?vec3(1.,0.,0.):abs(n.x)>abs(n.z)?vec3(0.,0.,1.):vec3(1.,0.,0.),T2=abs(n.y)>.6?vec3(0.,0.,1.):vec3(0.,1.,0.);n=normalize(n-T1*k.x-T2*k.y);}` : ''}
  if(j==2.){kasar=.42;F0=.34;w=mix(w,vec3(dot(w,vec3(.33))),.15);}if(j==9.){kasar=.22;F0=.05;}if(j==4.&&vJ.x>254.)kasar=.5;
  float td=caTeduh(vP,n),l=caBuka(vP);vec3 L=caTerang(n,td,l);if(j==7.)L+=caTerang(-n,td,l)*.35;                 // kain tenda meneruskan sebagian cahaya
  if(kaca>0.){w=mix(w,w*.72+vec3(.012,.018,.02),kaca);}vec3 c=caPasang(w,L);
- if(kaca>0.||j==2.||j==9.){float f=clamp(-dot(v,n),0.,1.),q=1.-f,q2=q*q,F;if(kaca>0.){kasar=.05;F0=.21;}F=F0+(1.-F0)*q2*q2*q;if(j==9.)F*=.85;vec3 r=reflect(v,n);if(kaca>0.)r=normalize(r+vec3(kn(vP.xz*.7+vP.y*.4)-.5,(kn(vP.xz*.5+vP.y*.9+9.)-.5)*.5,kn(vP.zx*.6+vP.y*.5+5.)-.5)*.035);
+ if(kaca>0.||j==2.||j==9.){float f=clamp(-dot(v,n),0.,1.),q=1.-f,q2=q*q,F;if(kaca>0.){kasar=.05;F0=.21;}F=F0+(1.-F0)*q2*q2*q;if(j==9.)F*=.85;vec3 r=reflect(v,n);if(kaca>0.)r=normalize(r+vec3(kn(vP.xz*.7+vP.y*.4)-.5,(kn(vP.xz*.5+vP.y*.9+9.)-.5)*.5,kn(vP.zx*.6+vP.y*.5+5.)-.5)*.035+goyang);
   float bw=smoothstep(-.10,.06,r.y);vec3 R=mix(kabut*vec3(.40,.44,.34),pantulLangit(vec3(r.x,abs(r.y),r.z),kasar),bw)*mix(.35,1.,l);float K=kaca>0.?kaca*F:F;c=mix(c,R,clamp(K,0.,.92));
   float h=max(dot(r,sunDir),0.);h=j==2.?pow(h,24.)*.35:j==9.?pow(h,220.)*.9+pow(h,18.)*.10:pow(h,900.)*1.6*kaca;c+=vec3(1.,.95,.86)*h*td;}
  gl_FragColor=vec4(udara(c,vP),1.);}`;
@@ -63,6 +70,17 @@ ${window.Bahan ? ` if(dekat>.01&&kaca<.5&&j!=2.&&j!=9.&&(j!=7.)){float L=j==8.?$
     for (let k = 0; k < 2; k++) { let v = 0; for (let i = 0; i < n; i++) { v = v + D[o + i] & 255; J[i * 4 + k] = v; } o += n; }
     let m = 0; const q = h.i; for (let i = 0; i < q; i++) { const e = D[o + i] | D[o + q + i] << 8 | D[o + 2 * q + i] << 16; I[i] = m - e; if (!e) m++; } return { P, N, U, W, J, I };
   }
+  // kaca jendela di paket hanya segi empat hitam tanpa uv. Di sini tiap segi empat tegak diberi letak dari tengahnya (meter) dan satu angka acak, supaya shader bisa menggambar rangka dan tirainya
+  function jendela(g) {
+    const { P, U, W, J, I } = g, pakai = new Uint8Array(P.length / 3); for (const i of I) if (pakai[i] < 9) pakai[i]++;
+    for (let t = 0; t + 5 < I.length; t += 3) {
+      if ((J[I[t] * 4 + 1] & 15) !== 1 || J[I[t] * 4]) continue; const s = [...new Set(I.subarray(t, t + 6))]; if (s.length !== 4 || s.reduce((a, i) => a + pakai[i], 0) !== 6) continue;
+      const y = s.map(i => P[i * 3 + 1]), a = Math.min(...y), b = Math.max(...y); if (b - a < .3 || y.some(v => v - a > .02 && b - v > .02) || y.filter(v => v - a < .02).length !== 2) continue;
+      const w = s.filter((_, k) => y[k] - a < .02), dx = P[w[1] * 3] - P[w[0] * 3], dz = P[w[1] * 3 + 2] - P[w[0] * 3 + 2], L = Math.hypot(dx, dz); if (L < .25) continue; const cx = P[w[0] * 3] + dx / 2, cz = P[w[0] * 3 + 2] + dz / 2, r = 1 + (Math.abs(Math.sin(cx * 12.9 + cz * 78.2 + a * 37.7) * 43758.5) % 1 * 253 | 0);
+      if (s.some(i => Math.abs(Math.abs((P[i * 3] - cx) * dx + (P[i * 3 + 2] - cz) * dz) / L - L / 2) > .02)) continue;
+      s.forEach((i, k) => { U[i * 2] = ((P[i * 3] - cx) * dx + (P[i * 3 + 2] - cz) * dz) / L; U[i * 2 + 1] = y[k] - (a + b) / 2; W[i * 4 + 3] = r; }); t += 3;
+    } return g;
+  }
   function jala(nama, scene, g, bahan) {
     const E = scene.getEngine(), m = new B.Mesh(nama, scene), V = B.VertexBuffer, n = g.P.length / 3, vb = (d, kind, st, sz, tp, nr) => m.setVerticesBuffer(new V(E, d, kind, false, false, st, false, 0, sz, tp, nr, true), false);
     vb(g.P, 'position', 12, 3, V.FLOAT, false); vb(g.N, 'normal', 4, 3, V.BYTE, true); vb(g.U, 'uv', 8, 2, V.FLOAT, false); vb(g.W, 'color', 4, 4, V.UNSIGNED_BYTE, true); vb(g.J, 'uv2', 4, 2, V.UNSIGNED_BYTE, false);
@@ -78,7 +96,7 @@ ${window.Bahan ? ` if(dekat>.01&&kaca<.5&&j!=2.&&j!=9.&&(j!=7.)){float L=j==8.?$
     const tx = { lapis, atlas }, bT = buatBahan(scene, 'kampus', [], S, tx), bL = buatBahan(scene, 'kampusLubang', ['#define LUBANG'], S, tx), bU = buatBahan(scene, 'kampusUlang', ['#define ULANG'], S, tx); BH.push(bT, bL, bU); H.bahan = bT; H.bahanLain = [bL, bU];
     // ---------- petak tetap
     const PT = [], teduhP = [], teduhI = []; let tri = 0, nTeduh = 0; for (const h of K.petak) {
-      const g = urai(h, Q.D), m = jala('kampus' + PT.length, scene, g, h.lubang ? bL : bT), a = h.pusat, r = h.r; m.setBoundingInfo(new B.BoundingInfo(new B.Vector3(a[0] - r[0], a[1] - r[1], a[2] - r[2]), new B.Vector3(a[0] + r[0], a[1] + r[1], a[2] + r[2])));
+      const g = jendela(urai(h, Q.D)), m = jala('kampus' + PT.length, scene, g, h.lubang ? bL : bT), a = h.pusat, r = h.r; m.setBoundingInfo(new B.BoundingInfo(new B.Vector3(a[0] - r[0], a[1] - r[1], a[2] - r[2]), new B.Vector3(a[0] + r[0], a[1] + r[1], a[2] + r[2])));
       new B.SubMesh(0, 0, h.n, 0, h.i, m, m, true); if (m.subMeshes.length > 1) m.subMeshes.splice(0, m.subMeshes.length - 1); H.mesh.push(m); PT.push({ m, h, penuh: h.i }); tri += h.i / 3;
       if (!h.jauh && !h.lubang) { teduhP.push(g.P); const I = []; for (let i = 0; i < g.I.length; i += 3) { const j = g.J[g.I[i] * 4 + 1] & 15; if (j !== 5 && j !== 6) I.push(g.I[i] + nTeduh, g.I[i + 1] + nTeduh, g.I[i + 2] + nTeduh); } teduhI.push(I); nTeduh += h.n; }                    // kanstin setinggi 15 cm tidak ikut: 35 ribu segitiga untuk bayangan setipis itu
       if (o.tabrak && !h.jauh) { const J = g.J, I = g.I; o.tabrak.tambah(g.P, I, { jenis: t => { const j = J[I[t * 3] * 4 + 1] & 15; return j === 2 || j === 4 ? 'baja' : j === 8 ? 'seng' : 'keras'; }, kelompok: 'kampus' }); }
