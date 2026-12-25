@@ -954,7 +954,7 @@ else if(vK<.7)gl_FragColor=vec4(udara(vC,vP),vB*.9);
 else{vec3 v=eye-vP;float d=length(v);
 ${RAYA}if(vK<1.2){ // aspal kampung: tepi terkikis, tambalan, jejak ban, garis tengah putih yang aus
  vec2 M=vU.yx;vec2 f=fwidth(M);float px=max(f.x,f.y),l=vM.x,u=vU.x;vec4 G=texture2D(kotorT,M*vec2(.043,.11)),D=texture2D(kotorT,M*.47+.3);vec3 c=aspal(vC,M,l,G,D,px);${window.Bahan ? `if(px<.09)c*=mix(vec3(1.),bhWarna(textureGrad(bahanT,vec3(M*.4,${LB('aspal')}),dFdx(M)*.4,dFdy(M)*.4)),smoothstep(.09,.03,px));` : ''}
- float ban=smoothstep(.55,.1,abs(abs(abs(u)-l*.5)-.72));c*=1.+.10*(1.-ban)-.05;c=mix(c,vec3(.70,.70,.67),smoothstep(.09,.05,abs(u)-px*.25)*step(fract(M.x/8.),.4)*smoothstep(.22,.42,D.b*.6+G.r*.5)*.62*min(1.,.12/max(px,.001)));
+ float ban=smoothstep(.55,.1,abs(abs(abs(u)-l*.5)-.72));c*=1.+.10*(1.-ban)-.05;c=mix(c,vec3(.70,.70,.67),smoothstep(.09,.05,abs(u)-px*.25)*step(2.2,l)*step(fract(M.x/8.),.4)*smoothstep(.22,.42,D.b*.6+G.r*.5)*.62*min(1.,.12/max(px,.001)));
  float tp=smoothstep(.0,.16,l+.12-abs(u)+(G.r-.5)*.8+(D.b-.5)*.5);c=terang(c,d,t);c=mix(c,vec3(.97,.965,.94),min(.8,pow(max(dot(vec3(0.,1.,0.),normalize(v/d+sunDir)),0.),9.)*(.10+.14*ban)*t));gl_FragColor=vec4(udara(c,vP),tp*.97);}
 else if(vK<1.9){vec4 G=texture2D(kotorT,vP.xz*.17+vM.y),D=vec4(.5,.5,.5,0.);if(vK>1.6)D=texture2D(kotorT,vP.xz*.12);float r=length(vU),a;vec3 c=vC;
  if(vK<1.6)a=smoothstep(1.,.35,r+(G.r-.5)*1.3)*vM.x;else if(vK>1.75){vec2 q=abs(vU);float e=max(q.x,q.y)+.10*dot(q,q);a=smoothstep(1.12,.74,e+(G.r-.5)*.8+(d<90.?texture2D(kotorT,vP.xz*.31).b-.5:0.)*.35)*vM.x;c*=1.+.35*(D.r-.5)+.2*(G.g-.5);}else{float q=D.a*smoothstep(1.,.5,r);a=q*vM.x;c=mix(vec3(.24,.22,.19),c,smoothstep(.35,.7,G.r));}
