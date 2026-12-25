@@ -262,7 +262,7 @@ ${m2 ? `if(kb>.02){float a1=texelFetch(kelasB,ivec2(clamp(uv,0.,.9999)*${N}.),0)
 #endif
   F=min(F*(1.+1.6*h*h),.80);c=sqrt(c*c*(1.-F)+R*R*F*(1.+.2*h*h)+k*(.12+k*k)*.9*tm*g*vec3(1.,.96,.88));}}
  }
- if(ld>0.){vec3 q=dataran(P,v.xz/max(length(v.xz),.001),d,max(${bk ? 'max(eye.y-vP.y,d*.55)' : 'eye.y-vP.y'},1.),px);${bk ? 'vec3 nl=normalize(vec3(vMiring.x,1.,vMiring.y));q*=mix(1.,clamp((max(dot(nl,sunDir),0.)+.36)/(sunDir.y+.36),.62,1.35),.85);' : ''}
+ if(ld>0.){vec2 pj=P;${bk ? 'vec2 mr=abs(vMiring);if(max(mr.x,mr.y)>.3)pj-=(mr.x>mr.y?vec2(sign(vMiring.x),0.):vec2(0.,sign(vMiring.y)))*vP.y*.6;' : ''}vec3 q=dataran(pj,v.xz/max(length(v.xz),.001),d,max(${bk ? 'max(eye.y-vP.y,d*.55)' : 'eye.y-vP.y'},1.),px);${bk ? 'vec3 nl=normalize(vec3(vMiring.x,1.,vMiring.y));q*=mix(1.,clamp((max(dot(nl,sunDir),0.)+.36)/(sunDir.y+.36),.62,1.35),.85);' : ''}
 #ifdef CAHAYA
   q*=mix(mix(.62,1.,caAwan(P-caA.xy*(vP.y-caA.z))),1.,smoothstep(700.,${JAUH_[1]}.,R));
 #endif
