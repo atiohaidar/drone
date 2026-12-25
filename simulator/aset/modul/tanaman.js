@@ -143,23 +143,32 @@ gl_FragColor=vec4(dalamJ(t.rgb,L,vL.x)*(1.+rc*1.7)*vT+kabut*vS.z,pudar(a,vS.y,t.
   const kartuVS = (brs, r0, r1) => `${UMUM}${teduhGL()}${TABEL}${JARANG}
 attribute vec3 position;
 #include<instancesDeclaration>
-uniform mat4 viewProjection;varying vec2 vU;varying vec3 vT;varying vec4 vK;
+uniform mat4 viewProjection;varying vec2 vU;varying vec3 vT;varying vec4 vK;varying float vM;
 void main(){gl_Position=vec4(2.,2.,2.,1.);vec3 vP,c=world0.xyz;float bs=abs(world2.w),nk=floor(bs/8.),dp=distance(eye,world3.xyz)*(nk>6.?2.45:1./(1.+.15*nk)),k=1.-smoothstep(mix(dekat.x,dekat.y,.25),dekat.y,dp);if(k<=0.)return;bs=mod(bs,8.);
 float f=floor(world3.w),jr=floor(f/64.),hd=jarang(dp,jr/16.,.46);if(hd<=0.)return;float s=world0.w*hd*(1.+.40*smoothstep(9.,34.,dp));int b=${brs}+int(f-jr*64.+.5);vec4 kk=tb(0,b);float a=(world3.w-f)*2.-1.;
 c+=vec3(sin(time*1.3+c.x*.4+c.y*.5),0.,cos(time*1.1+c.z*.4+c.y*.3))*angin*.035*max(c.y-world3.y+1.,0.)*hembus(world3.xz);
 vec3 d=eye-c;float jk=length(d);d/=jk;vec3 r=normalize(vec3(d.z,0.,-d.x)+vec3(1e-4,0.,0.)),u=cross(d,r);a+=sin(time*2.3+c.x*1.7+c.z*1.3+c.y)*.055*angin*hembus(c.xz);float ca=cos(a),sa=sin(a);float ranting=b>=${brs + r0}&&b<=${brs + r1}?1.:0.;if(ranting>.5){vec2 ar=vec2(dot(world1.xyz,r),dot(world1.xyz,u))+vec2(-sa,ca)*.42;ar/=max(length(ar),.05);ca=ar.y;sa=-ar.x;}vec2 z=tb(4+int(position.x+.5),b).xy,o=vec2((z.x-.5)*(world2.w<0.?-2.:2.),1.-2.*z.y),q=o*vec2(1.,bs);
-vec2 w=vec2(q.x*ca-q.y*sa,q.x*sa+q.y*ca)*s;vP=c+r*w.x+u*w.y;vU=kk.xy+z*kk.zw;float px=${ST}.*kk.z*.5*jk/(s*fokus);
+vec2 w=vec2(q.x*ca-q.y*sa,q.x*sa+q.y*ca)*s;vP=c+r*w.x+u*w.y;vU=kk.xy+z*kk.zw;float px=${ST}.*kk.z*.5*jk/(s*fokus);vM=ranting*.034*${ST}.*kk.z*.5/s;
 vec3 n=normalize(world1.xyz+(r*o.x+u*o.y)*.4+vec3(0.,.12,0.));
 float sd=dot(n,sunDir);vT=world2.rgb*(.34+.68*world1.w)*terang*1.07*(1.+cahaya*(sd>0.?sd*.80-.10:sd*.45-.10));float lw=lawan(d),tr=caRimbun(vec3(world3.x,c.y,world3.z),7.);lw*=.2+.5*tr;float hs=smoothstep(-.35,.6,sd);vT*=tembusDaun(lw,smoothstep(.55,1.05,world1.w)*hs)*(1.+lw*smoothstep(.62,1.05,world1.w)*hs*vec3(.06,.10,.0))*mix(1.,.82+.18*hs,lw)*mix(vec3(1.),caKali(tr,mix(1.,caBuka(vec3(world3.x,c.y,world3.z)),.6))+vec3(.12,.115,.08)*(1.-tr),.86)*mix(1.28,1.,smoothstep(.5,.95,world1.w))*mix(vec3(1.),vec3(1.03,1.05,1.12),1.-smoothstep(.5,.95,world1.w));vT*=mix(vec3(1.),vec3(.90,.87,1.06),smoothstep(.55,1.05,world1.w));if(k<1.){vec3 nj=normalize(world1.xyz+d*.55);vec3 vj=world2.rgb*terang*(1.+cahaya*(dot(nj,sunDir)*1.25-.50))*mix(.62,1.04,smoothstep(-.7,.6,world1.y))*tembusDaun(lawan(d),smoothstep(-.3,1.,world1.y))*vec3(1.08,1.08,1.18)*(caKali(tr,mix(1.,caBuka(vec3(world3.x,c.y,world3.z)),.6))+vec3(.12,.115,.08)*(1.-tr));vT=mix(vj,vT,smoothstep(.45,1.,k))*(1.-.20*ranting*(1.-k));}float kb=jernih(vP);vT*=kb;vK=vec4(k,1.-kb,max(log2(px)-.4,0.),1.414*px);gl_Position=viewProjection*vec4(vP,1.);}`;
-  const kartuFS = `${TEPI}${DALAM}uniform vec3 kabut;varying vec2 vU;varying vec3 vT;varying vec4 vK;
-void main(){vec4 t=textureLod(atlas,vU,vK.z);float a=tepi(t.a,vK.w);gl_FragColor=vec4(t.rgb*min(.88+.62*dot(t.rgb,vec3(.3,.55,.15)),1.10)*vT+kabut*vK.y,pudar(a,vK.x,t.rgb));}`;
+  // Foto gugusnya hanya sekitar 1 cm per titik, jadi dari jarak beberapa meter ia membesar jadi gumpalan kabur seperti selada. Begitu satu titik foto lebih besar dari titik layar, gugus itu disusun ulang dari daun satu per satu:
+  // tiap sel 3,4 cm memuat satu helai lonjong berujung runcing (panjang, lebar, dan lengkungnya acak, sebab sebagian terlihat miring) dengan tulang daun samar, warnanya diambil dari foto di pangkal helai itu dan hanya ada kalau di situ memang ada daun. vM = lebar sel dalam titik foto (0 = bukan gugus daun)
+  const kartuFS = `${TEPI}${DALAM}uniform vec3 kabut;varying vec2 vU;varying vec3 vT;varying vec4 vK;varying float vM;
+void main(){vec4 t=textureLod(atlas,vU,vK.z);float dk=${window.Mutu && Mutu.nama === 'ringan' ? '0.' : 'vM>1.?smoothstep(1.05,.62,vK.w*.7072):0.'},a=dk>.5?1.:tepi(t.a,vK.w);
+ if(dk>0.){vec2 q=vU*(${ST}./vM),i=floor(q);float w=max(vK.w*.7072/vM,.004),pr=-1.,ad=smoothstep(.80,.96,t.a);vec3 c=t.rgb*.44;
+  for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=i+vec2(float(x),float(y));vec4 h=fract(sin(vec4(dot(g,vec2(12.9,78.2)),dot(g,vec2(39.3,11.1)),dot(g,vec2(73.1,52.2)),dot(g,vec2(9.7,83.9))))*43758.5);if(h.w<pr)continue;
+   vec2 p=g+.15+.7*h.xy,o=q-p;float n=(h.z-.5)*4.4+1.57,cn=cos(n),sn=sin(n),L=.58+.42*h.x;vec2 r=vec2(o.x*cn+o.y*sn,o.y*cn-o.x*sn);float s=r.x/L;if(abs(s)>=1.)continue;r.y+=.42*s*s*(fract(h.y*7.3)-.5);float lb=(.13+.24*sqrt(h.y))*(1.-s*s)*(1.-.35*s),u=smoothstep(-w,w,lb-abs(r.y));if(u<=0.)continue;
+   vec4 T=textureLod(atlas,p*(vM/${ST}.),1.);if(T.a<.36)continue;pr=mix(pr,h.w,step(.5,u));float sisi=r.y>0.?1.:-1.,rinci=1.-smoothstep(.02,.07,w);
+   c=mix(c,mix(T.rgb,t.rgb,.40)*(.50+.66*h.w)*(1.+(.07*(h.y>.5?1.:-1.)*sisi+.13*smoothstep(.022+w,.004,abs(r.y))+.05*sin(s*22.-abs(r.y)*40.)*smoothstep(.02,.08,abs(r.y)))*rinci)*mix(.80,1.08,smoothstep(0.,.10,lb-abs(r.y)))*mix(vec3(1.),vec3(1.18,1.04,.72),step(.93,h.x)*.8),u);ad=max(ad,u);}
+  t.rgb=mix(t.rgb,c,dk);if(dk>.5){if(ad<(lembut>.5?.06:.5))discard;a=lembut>.5?ad:1.;}}
+ gl_FragColor=vec4(t.rgb*min(.88+.62*dot(t.rgb,vec3(.3,.55,.15)),1.10)*vT+kabut*vK.y,pudar(a,vK.x,t.rgb));}`;
 
   // daun panjang (pisang, kelapa): pita 3x9 yang dilengkungkan di shader, cahaya dihitung di tiap sudut
   // world0 pangkal+panjang, world1 arah, sudut naik, lengkung, setengah lebar, world2 warna+lipatan, world3 pohon xyz + nomor kotak + 64*urutan jarang
   const daunVS = brs => `${UMUM}${teduhGL()}${TABEL}${JARANG}
 attribute vec3 position;
 #include<instancesDeclaration>
-uniform mat4 viewProjection;varying vec2 vU;varying vec3 vT,vG;varying float vK;
+uniform mat4 viewProjection;varying vec2 vU;varying vec3 vT,vG;varying float vK;varying vec4 vS;
 void main(){gl_Position=vec4(2.,2.,2.,1.);float dp=distance(eye,world3.xyz),k=1.-smoothstep(mix(dekat.x,dekat.y,.25),dekat.y,dp);if(k<=0.)return;
 float f=floor(world3.w),jr=floor(f/64.),nyiur=step(1.5,world2.w),hd=jarang(dp,jr/16.,.5);if(hd<=0.)return;
 float t=position.y,x=position.x,L=world0.w*(.4+.6*hd),yaw=world1.x,e0=world1.y,le=world1.z,B=world1.w*hd*(1.+.3*smoothstep(9.,34.,dp));yaw+=sin(time*.9+world0.x+world0.z)*.05*angin*t;le+=sin(time*1.3+world0.x*2.)*.07*angin;
@@ -168,8 +177,14 @@ float lip=fract(world2.w)*1.5*(nyiur>.5?1.:.35+.9*t);float w=nyiur>.5?B:B*mix(.0
 vec3 p=world0.xyz+h*c.x+vec3(0.,c.y,0.)+(sd*x*cos(lip)-n*abs(x)*sin(lip))*w;p+=n*sin(t*23.+world0.x*9.)*abs(x)*.035*L*.2;
 vec4 kk=tb(0,${brs}+int(f-jr*64.+.5));float bl=fract(world3.w)>.25?1.:-1.;vU=kk.xy+vec2(x*bl*.5+.5,nyiur>.5?t:clamp((t-.1)/.9,0.,1.))*kk.zw;n=normalize(n*cos(lip)+sd*x*sin(lip));
 vec3 v=normalize(eye-p);float s=dot(n,sunDir),q=dot(n,v),tembus=smoothstep(.02,-.02,s*q),kb=jernih(p);
-vT=world2.rgb*terang*.86*mix(.72,1.,smoothstep(0.,.35,t))*(1.+cahaya*(abs(s)*.75-.3))*mix(vec3(1.),vec3(1.08,1.11,.92),tembus*smoothstep(.1,.8,abs(s))*.85)*teduhPohon(p,4.)*kb;vG=vec3(.075,.085,.08)*pow(max(dot(reflect(-sunDir,n*sign(q)),v),0.),12.)*(1.-tembus)*kb+kabut*(1.-kb);vK=k;gl_Position=viewProjection*vec4(p,1.);}`;
-  const daunFS = `${TEPI}varying vec2 vU;varying vec3 vT,vG;varying float vK;void main(){vec4 t=texture2D(atlas,vU,-.4);float a=tepi(t.a,1.);gl_FragColor=vec4(t.rgb*vT+vG,pudar(a,vK,t.rgb));}`;
+vT=world2.rgb*terang*.86*mix(.72,1.,smoothstep(0.,.35,t))*(1.+cahaya*(abs(s)*.75-.3))*mix(vec3(1.),vec3(1.08,1.11,.92),tembus*smoothstep(.1,.8,abs(s))*.85)*teduhPohon(p,4.)*kb;vG=vec3(.075,.085,.08)*pow(max(dot(reflect(-sunDir,n*sign(q)),v),0.),12.)*(1.-tembus)*kb+kabut*(1.-kb);vK=k;vS=vec4(x*B,t*L,nyiur>.5?0.:1.-smoothstep(4.,16.,distance(eye,p)),fract(world0.x*3.1+world0.z*1.7+yaw));gl_Position=viewProjection*vec4(p,1.);}`;
+  // vS = letak di daun pisang dalam meter (menyamping dari tulang, sepanjang tulang), dekat 0..1, acak per daun. Fotonya hanya beberapa milimeter sampai sentimeter per titik, jadi dari dekat tulang daun, serat sejajar, lipatan, dan bercak keringnya digambar di sini
+  const daunFS = `${TEPI}varying vec2 vU;varying vec3 vT,vG;varying float vK;varying vec4 vS;
+float nd(float x){float i=floor(x),f=x-i;f*=f*(3.-2.*f);return mix(fract(sin(i*12.9898+4.1)*43758.5),fract(sin(i*12.9898+16.9898+.1)*43758.5),f);}
+void main(){vec4 t=texture2D(atlas,vU,-.4);float a=tepi(t.a,1.);if(vS.z>.01){float u=abs(vS.x),sisi=vS.x>0.?17.:0.,r=vS.y-u*.30-u*u*.35+sisi+vS.w*9.,px=max(fwidth(r),fwidth(vS.y)),h1=1.-smoothstep(.10,.35,px*28.),h2=1.-smoothstep(.10,.40,px*105.),h3=1.-smoothstep(.10,.40,px*330.);
+ float l=.20*(nd(r*28.)-.5)*h1+.17*(nd(r*105.+u*3.)-.5)*h2+.13*(nd(r*330.)-.5)*h3+.10*sin(r*42.+2.*sin(r*9.))*h1,tl=smoothstep(.016+px,.008,u),br=nd(r*7.+3.)*nd(vS.y*11.+u*23.+sisi)*nd(u*31.+vS.w*40.);
+ vec3 c=t.rgb*(1.+l);c*=1.-.22*smoothstep(.055,.016,u)*(1.-tl);c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(1.42,1.40,.86),tl*.75);c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(1.25,.98,.60),smoothstep(.20,.42,br)*.8);t.rgb=mix(t.rgb,c,vS.z);}
+ gl_FragColor=vec4(t.rgb*vT+vG,pudar(a,vK,t.rgb));}`;
 
   // batang dan dahan: tabung meruncing dari a ke b. Ruas yang tegak memakai cincin mendatar, jadi ujung dua ruas yang bersambung persis sama dan batang tidak tampak terpotong-potong
   const batangVS = brs => `${UMUM}${teduhGL()}${TABEL}
@@ -203,7 +218,7 @@ p+=(eye-p)*min(.005+.10/d,.2);gl_Position=vK<=0.?vec4(2.,2.,2.,1.):viewProjectio
   const padiVS = () => `${UMUM}${teduhGL()}${window.Tanah && Tanah.GLSL_BARIS || 'float barisPadi(vec2 P,vec2 t){return dot(P,t);}'}
 attribute vec3 position;
 #include<instancesDeclaration>
-uniform mat4 viewProjection;uniform float jangkau,size,arah,dekatPadi,adaPeta,tahap,datar;uniform vec2 geser,sela;uniform vec4 lapang[4];uniform highp sampler2D hT;uniform sampler2D petakT,larangT;uniform float tinggi[6];uniform vec3 warnaPadi[6];varying vec3 vT;varying float vK;
+uniform mat4 viewProjection;uniform float jangkau,size,arah,dekatPadi,adaPeta,tahap,datar;uniform vec2 geser,sela;uniform vec4 lapang[4];uniform highp sampler2D hT;uniform sampler2D petakT,larangT;uniform float tinggi[6];uniform vec3 warnaPadi[6];varying vec3 vT;varying float vK;varying vec4 vS;
 float hh(ivec2 i,int n){return texelFetch(hT,clamp(i,ivec2(0),ivec2(n-1)),0).r;}
 float tinggiDi(vec2 w){int n=textureSize(hT,0).x;vec2 q=((w+geser)/size+.5)*float(n)-.5,f=fract(q);ivec2 g=ivec2(floor(q));float a=hh(g,n),b=hh(g+1,n);return f.x>f.y?mix(a,hh(g+ivec2(1,0),n),f.x-f.y)+(b-a)*f.y:mix(a,hh(g+ivec2(0,1),n),f.y-f.x)+(b-a)*f.x;}
 void main(){gl_Position=vec4(2.,2.,2.,1.);float rp=floor(position.z/16.),hl=position.z-rp*16.,jauh=world0.z;float ca=cos(arah),sa=sin(arah);mat2 R=mat2(ca,sa,-sa,ca);vec2 ey=eye.xz*R,g=world0.xy+floor(ey/sela)*sela+vec2((rp-2.)*.2*sela.x,0.);
@@ -220,18 +235,18 @@ float bebas=1.;for(int i=0;i<4;i++)if(lapang[i].z>0.)bebas*=smoothstep(lapang[i]
 float y=adaPeta>.5?tinggiDi(w):datar;vec3 b=vec3(w.x,y-.015,w.y),v=eye-b;float d=length(v);v/=d;
 float k=1.-smoothstep(th*.6,th,d),h=tinggi[id]*(id==1?mix(.8,1.2,smoothstep(.2,.49,f.r)):1.)*bebas*(sawah?(.78+.42*ac.y)*(1.+.14*bn)*(1.-.22*lem):(.30+1.0*ac.y*ac.w+.25*ac.x)*(1.+.45*bn+.35*lem))*(.55+.45*k);if(k<=0.)return;
 // helai: tegak di pangkal, condong ke luar rumpun, ujungnya merunduk. Helai luar lebih rebah
-vec4 q=fract(ac*vec4(7.3,5.1,9.7,3.3)+(hl+1.)*vec4(.618,.382,.755,.569));float t=position.y,a=hl*2.39996+ac.x*6.2832+q.x,con=(.05+.36*q.y*q.y+.06*q.x)*(id==0?.8:1.),lk=.25+.75*q.z;if(id>4){con*=.75;lk*=.55;}vec2 ar=vec2(cos(a),sin(a));h*=.72+.5*q.w;
-vec2 dr=ar*(con*t+lk*.55*t*t*t)+vec2(.8,.6)*(hembus(w*2.2)*.20-.03)*angin*t*t+vec2(sin(time*2.6+q.x*6.3),cos(time*2.1+q.y*6.3))*.05*angin*t*t;
+vec4 q=fract(ac*vec4(7.3,5.1,9.7,3.3)+(hl+1.)*vec4(.618,.382,.755,.569));float t=position.y,a=hl*2.39996+ac.x*6.2832+q.x,con=(.05+.36*q.y*q.y+.06*q.x)*(id==0?.8:1.),lk=.25+.75*q.z;if(id>4){con*=.70;lk*=.95;}vec2 ar=vec2(cos(a),sin(a));h*=.72+.5*q.w;
+vec2 dr=ar*(con*t+lk*.55*t*t*(.35+.65*t))+vec2(.8,.6)*(hembus(w*2.2)*.20-.03)*angin*t*t+vec2(sin(time*2.6+q.x*6.3),cos(time*2.1+q.y*6.3))*.05*angin*t*t;
 vec3 p=b+vec3(ar.x*.03+dr.x*h,h*t*(1.-.34*(con+lk*.5)*t*t),ar.y*.03+dr.y*h);
 vec3 hd=normalize(vec3(v.z,0.,-v.x)+vec3(1e-4,0.,0.)),sm=vec3(-ar.y,0.,ar.x);if(dot(sm,hd)<0.)sm=-sm;sm=normalize(mix(sm,hd,.5+.3*jauh));
 float lb=max((id==4?.010:.0145)*(.75+.5*q.z)*mix(1.,1.75,jauh)*(1.+.7*renggang),d*1.15/fokus)*(id==3&&q.y>.5?.7+.9*t:1.);p+=sm*position.x*lb*.5*mix(.4,1.,k);
 float lw=lawan(v),kb=jernih(p);vec3 wr=warnaPadi[id];wr=mix(wr,vec3(dot(wr,vec3(.3,.6,.1)))*vec3(1.20,1.03,.60),clamp(lem*.75+(q.z-.82)*2.,0.,.85));if(id==3)wr=mix(wr,vec3(.36,.42,.20),step(q.y,.5)*.7);
 // pangkal rumpun gelap karena saling menaungi, ujung terang; sisi yang menghadap matahari sedikit lebih terang
-float sn=dot(normalize(vec3(ar.x*.6,1.,ar.y*.6)),sunDir);wr*=mix(.42,1.46,t*(.5+.5*t))*(.86+.24*sn)*(.84+.30*q.w+.10*(f.g-.5));
+float sn=dot(normalize(vec3(ar.x*.6,1.,ar.y*.6)),sunDir);wr*=(id>4?mix(.50,1.30,t*(.6+.4*t)):mix(.42,1.46,t*(.5+.5*t)))*(.86+.24*sn)*(.84+.30*q.w+.10*(f.g-.5));
 float ts=caTeduh(b+vec3(0.,.3,0.),vec3(0.,1.,0.));
 // matahari menembus separuh atas bilah: kuning kehijauan, hanya di tempat yang kena matahari
 wr*=1.+ts*t*t*(.35+.65*q.w)*vec3(.26,.25,.0)+(1.-ts)*t*vec3(.40,.40,.28);
-vT=kb*wr*tembusDaun(lw*.8,t)*caKali(ts,mix(1.,caBuka(b),.6))*terang;vK=1.-kb;gl_Position=viewProjection*vec4(p,1.);}`;
+vT=kb*wr*tembusDaun(lw*.8,t)*caKali(ts,mix(1.,caBuka(b),.6))*terang;vK=1.-kb;vS=vec4(position.x,t,(1.-smoothstep(2.5,9.,d))*(1.-jauh),q.w);gl_Position=viewProjection*vec4(p,1.);}`;
 
   // rumput helai untuk padang, pematang, tepi rel, halaman: rumpun kecil dari helai segitiga sungguhan (tanpa alpha, tanpa ambil tekstur per piksel). Kisi menetap di dunia dan mengikuti kamera.
   // position = sisi (-1, 0, 1), tinggi (0..1), nomor helai. world0.xy letak kisi, world0.z jarak kisi, world0.w jangkau cincin; world1.x lebar helai dasar, world1.y tinggi dasar, world1.z sebaran rumpun
@@ -239,7 +254,7 @@ vT=kb*wr*tembusDaun(lw*.8,t)*caKali(ts,mix(1.,caBuka(b),.6))*terang;vK=1.-kb;gl_
   const rumputVS = () => `${UMUM}${teduhGL()}
 attribute vec3 position;
 #include<instancesDeclaration>
-uniform mat4 viewProjection;uniform float size,rapatRumput;uniform vec3 depan;uniform vec4 lapang[4],terpa,kereta;uniform highp sampler2D hT;uniform sampler2D tanahT,kelasA,kelasB,warnaT,larangT;varying vec3 vT;varying float vK;
+uniform mat4 viewProjection;uniform float size,rapatRumput;uniform vec3 depan;uniform vec4 lapang[4],terpa,kereta;uniform highp sampler2D hT;uniform sampler2D tanahT,kelasA,kelasB,warnaT,larangT;varying vec3 vT;varying float vK;varying vec4 vS;
 float hh(ivec2 i,int n){return texelFetch(hT,clamp(i,ivec2(0),ivec2(n-1)),0).r;}
 float tinggiDi(vec2 w){int n=textureSize(hT,0).x;vec2 q=(w/size+.5)*float(n)-.5,f=fract(q);ivec2 g=ivec2(floor(q));float a=hh(g,n),b=hh(g+1,n);return f.x>f.y?mix(a,hh(g+ivec2(1,0),n),f.x-f.y)+(b-a)*f.y:mix(a,hh(g+ivec2(0,1),n),f.y-f.x)+(b-a)*f.x;}
 vec4 acak4(vec2 p){return fract(sin(vec4(dot(p,vec2(12.9,78.2)),dot(p,vec2(39.3,11.1)),dot(p,vec2(73.1,52.2)),dot(p,vec2(9.7,83.9))))*43758.5);}
@@ -267,8 +282,12 @@ vec3 sm=normalize(vec3(-ar.y,0.,ar.x)),hd=normalize(vec3(v.z,0.,-v.x)+vec3(1e-4,
 float dk=1.-smoothstep(.55,1.,d/J),kr=clamp(ac.x*ac.x*1.1+(h.x-.6)*.5-.35*lebat,0.,1.),lm=dot(c,vec3(.3,.6,.1));vec3 wr=mix(c*mix(vec3(.92,1.02,.80),vec3(.80,1.02,.58),lebat*(.4+.6*dk)),vec3(lm)*vec3(1.38,1.20,.78),clamp(kr*.9+malai*.6,0.,1.)*(.35+.65*dk));
 wr*=mix(1.,mix(.34,1.52,smoothstep(0.,.9,t)),.5+.5*dk)*(.80+.40*h.w)*(.86+.28*ac.y)*(1.+.10*(gel-.5)*angin*t);
 vec3 n=normalize(cross(sm,vec3(dr.x*t*1.4,1.,dr.y*t*1.4)));n*=sign(dot(n,sunDir)+1e-4);n=normalize(mix(vec3(0.,1.,0.),n,.45*dk));vec3 pc=b+vec3(0.,.25,0.);float ts=caTeduh(pc,vec3(0.,1.,0.)),lw=lawan(v);wr=min(wr*(1.+lw*ts*t*t*vec3(.80,.56,.12)),vec3(.95));
-vT=TERANG_RUMPUT;float kb=jernih(p);vT*=kb;vK=1.-kb;gl_Position=viewProjection*vec4(p,1.);}`.replace(/jangkauRumput/, 'terpaJ').replace('uniform float size,', 'uniform float terpaJ,size,').replace('TERANG_RUMPUT', window.Cahaya && /caFoto/.test(Cahaya.GLSL_INTI) ? 'caFoto(wr,vec3(1.),n,ts,mix(caBuka(pc),1.,.3))' : 'wr*(.6+.4*max(dot(n,sunDir),0.))');
-  const rumputFS = `precision highp float;uniform vec3 kabut;varying vec3 vT;varying float vK;void main(){gl_FragColor=vec4(vT+kabut*vK,1.);}`;
+vT=TERANG_RUMPUT;float kb=jernih(p);vT*=kb;vK=1.-kb;vS=vec4(position.x,t,1.-smoothstep(1.5,6.,d),h.w);gl_Position=viewProjection*vec4(p,1.);}`.replace(/jangkauRumput/, 'terpaJ').replace('uniform float size,', 'uniform float terpaJ,size,').replace('TERANG_RUMPUT', window.Cahaya && /caFoto/.test(Cahaya.GLSL_INTI) ? 'caFoto(wr,vec3(1.),n,ts,mix(caBuka(pc),1.,.3))' : 'wr*(.6+.4*max(dot(n,sunDir),0.))');
+  // vS = sisi helai -1..1, letak sepanjang helai, dekat 0..1, acak. Hanya di dekat mata: helai terlipat di tulang tengahnya (separuh lebih gelap), serat memanjang, bercak, dan ujung mengering
+  const rumputFS = `precision highp float;uniform vec3 kabut;varying vec3 vT;varying float vK;varying vec4 vS;void main(){vec3 c=vT;if(vS.z>.01){float s=vS.x,t=vS.y,r=vS.w,k=vS.z,a=fwidth(s),ha=1.-smoothstep(.10,.35,a);
+ float l=1.+(fract(r*17.3)>.5?.15:-.15)*clamp(s*4.,-1.,1.)+ha*(.055*sin(s*31.+r*40.)+.045*sin(s*67.))+.07*sin(t*23.+r*60.)*sin(t*9.+r*25.+s*1.5);l+=ha*(.24*smoothstep(.17,.05,abs(s))-.12*smoothstep(.10,.20,abs(s))*smoothstep(.34,.20,abs(s)));
+ float m=dot(c,vec3(.3,.6,.1)),kr=smoothstep(.62+.30*fract(r*7.1),1.05,t+.05*sin(s*9.+r*30.))*.75+.55*smoothstep(.80,.95,sin(t*7.+r*50.)*sin(t*19.+s*3.+r*90.))*step(.45,fract(r*3.7));
+ c=mix(c,mix(c,m*vec3(1.30,1.06,.66),clamp(kr,0.,.8))*l,k);}gl_FragColor=vec4(c+kabut*vK,1.);}`;
 
   // ---------- pola pohon dekat ----------
   // Tiap pola = daftar kartu, dahan, dan daun di ruang pohon sendiri (skala 1, kaki di 0,0,0).
@@ -488,7 +507,9 @@ vT=TERANG_RUMPUT;float kb=jernih(p);vT*=kb;vK=1.-kb;gl_Position=viewProjection*v
       for (const k of ['padi', 'padiJauh']) if (M[k]) { M[k].dispose(); M[k] = null; } if (p === false) return; const J = jPadi = p.jangkau || 21, dx = p.sela || 1, dz = p.baris || .27, JP = J * PUNCAK, nx = Math.ceil(2 * JP / dx) + 2, nz = Math.ceil(2 * JP / dz) + 2, T = [], ar = p.arahBaris != null ? p.arahBaris + Math.PI / 2 : p.arah || 0;
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = (i - (nx >> 1)) * dx, z = (j - (nz >> 1)) * dz, d = Math.hypot(x, z); if (d < JP + .6) T.push([d, x, z]); } T.sort((a, b) => a[0] - b[0]);
       // satu contoh = 5 rumpun sebaris. Dekat: 8 helai bengkok; jauh: 4 helai segitiga yang lebih lebar. Tanpa tekstur dan tanpa buang piksel
-      for (const [k, nh, ruas] of [['padi', 8, 2], ['padiJauh', 4, 1]]) { const P = [], I = [], far = k === 'padiJauh'; for (let t = 0; t < 5; t++) for (let h = 0; h < nh; h++) { const b = P.length / 3, id = t * 16 + h; P.push(-1, 0, id, 1, 0, id); if (ruas > 1) { P.push(-.86, .55, id, .86, .55, id); I.push(b, b + 1, b + 3, b, b + 3, b + 2, b + 2, b + 3, b + 4); } else I.push(b, b + 1, b + 2); P.push(0, 1, id); }
+      // Ringan dua ruas, Sedang tiga, Tinggi dan Ultra empat, jadi helai dekat melengkung dan tidak tampak patah; lebarnya menyempit di pangkal dan meruncing
+      const RUAS = { ringan: [[0, 1], [.55, .86]], sedang: [[0, .80], [.42, 1], [.74, .66]] }[window.Mutu && Mutu.nama] || [[0, .80], [.34, 1], [.62, .82], [.83, .47]];
+      for (const [k, nh, ruas] of [['padi', 8, RUAS], ['padiJauh', 4, [[0, 1]]]]) { const P = [], I = [], far = k === 'padiJauh'; for (let t = 0; t < 5; t++) for (let h = 0; h < nh; h++) { const b = P.length / 3, id = t * 16 + h, u = ruas.length - 1; for (const [y, x] of ruas) P.push(-x, y, id, x, y, id); for (let r = 0; r < u; r++) { const q = b + r * 2; I.push(q, q + 1, q + 3, q, q + 3, q + 2); } I.push(b + u * 2, b + u * 2 + 1, b + u * 2 + 2); P.push(0, 1, id); }
         M[k] = lembar(k, P, I, mats.padi); M[k].setEnabled(!mati.padi); kipas(k, T.filter(q => far ? q[0] > DEKAT_PADI * .5 : q[0] < DEKAT_PADI * 1.25 * PUNCAK + 1).map(q => [...q, [q[1], q[2], far ? 1 : 0, nh, 0, 0, 0, 0]]), Math.cos(ar), Math.sin(ar)); }
       dulukan();
       const m = mats.padi, ada = !!(p.tinggi && p.petak), kosong = ada ? null : B.RawTexture.CreateRGBATexture(new Uint8Array([0, 0, 0, 0]), 1, 1, scene, false); m.setTexture('hT', ada ? p.tinggi : kosong); m.setTexture('petakT', ada ? p.petak : kosong); m.setTexture('larangT', B.RawTexture.CreateRGBATexture(new Uint8Array([0, 0, 0, 0]), 1, 1, scene, false));
