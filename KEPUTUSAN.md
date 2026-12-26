@@ -4,6 +4,7 @@ Terbaru di atas. Keputusan yang berubah tidak dihapus: barisnya ditandai "digant
 
 | Waktu | Keputusan | Alasan |
 |---|---|---|
+| 26 Des 2026, 13:14 WIB | Tambah perang drone di dalam balapan: tombol foto jadi tombol tembak, peluru diambil di lintasan (boleh diambil, boleh tidak), bot juga bisa menembak kalau dapat. Rugi waktunya dari jatuh: harus sampai jatuh dulu, atau tekan R untuk kembali. Dikerjakan 27 Des jam 05:00 WIB, bukan sekarang. | Supaya seru. |
 | 26 Des 2026, 04:42 WIB | Rumput dan pohon baru serta mode balapan diterbitkan ke situs. | |
 | 25 Des 2026, 23:29 WIB | Tambah mode balapan: lawan 4 drone bot di lintasan yang sudah ditentukan, lewat celah nyata seperti sela jembatan ala FPV. Tingkat bot bisa dipilih: ringan, sedang, atau susah. | Supaya seru. |
 | 25 Des 2026, malam WIB | Rumput lebih diutamakan daripada pohon. Pohon hanya di area yang memang pohon, dibuat biasa saja tanpa efek aneh. | Supaya tidak berat dan tidak aneh. |
