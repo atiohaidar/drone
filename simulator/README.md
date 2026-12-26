@@ -39,7 +39,7 @@ Stik kiri naik turun dan putar, stik kanan maju mundur dan geser, roda = arah ka
 - `mutu.js`: layar awal. Perangkat dites sekitar 1 detik, lalu pengguna memilih tempat, suasana, dan grafik (Ringan, Sedang, Tinggi, atau Ultra) sebelum dunia dimuat. Dilewati lewat alamat: `?grafik=tinggi`.
 - `suasana.js`: waktu dan cuaca. Pilih di layar awal, di menu, atau lewat alamat: `?suasana=siang`, `sore`, atau `asli` (berkabut).
 - `orang.js`: hewan sawah dan benda garapan (kerbau, bebek, kuntul, jerami, bendera). Sosok manusia ada di kodenya, tetapi dimatikan.
-- `suara.js`: suara baling-baling dan kereta, dibuat dari hasil ukur rekaman. Bunyi pip remote dibuat dari kode.
+- `suara.js`: suara baling-baling, benturan, dan pip remote dari kode; 12 berkas audio asli 128 kbps yang aman di telinga (limiter anti-pecah) dari rekaman GoPro pemilik di `aset/suara/` (diolah lewat `alat/olah-suara.py`): kereta dua zona (lokomotif CC206 di kepala vs gerbong lurus/tikungan/decit flens), klakson S.35 terisolasi spektral (STFT Wiener), resonansi jembatan & gema terowongan, angin, sawah bersih, kicau burung, lalu lintas pinggir jalan spasial, dan klik rana kamera.
 - `siaran.js`: gambar kamera saat sinyal lemah dan hilang. Dekat tepi peta gambarnya mulai rusak, lalu sinyal hilang, dan sesudah 3 detik drone pulang sendiri (RTH) dengan bunyi pip.
 - Kontrol di layar hilang sendiri begitu controller atau remote terbaca. Di menu jeda ada pilihan Otomatis, Tampil, dan Sembunyi.
 - `tanah.js`, `rel.js`, `drone.js`, `cahaya.js`, `lensa.js`, `tempat.js`: tanah dan langit, rel dan kereta, drone, bayangan, efek kamera, dan penyatunya.

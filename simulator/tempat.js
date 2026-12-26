@@ -261,9 +261,13 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     await blok('cahaya', () => C.panggang([], [Bg && Bg.mesh && (Bg.kait ? Bg.kait(cam) : Cahaya.kait.bangunan(Bg, cam)), Tn && Tn.mesh && Cahaya.kait.tanaman(Tn, cam)].filter(Boolean)));
     perbaruan.unshift(['cahaya', () => C.perbarui(cam)]);            // petak bayangan dekat; paling dulu, karena daftar pohon dipinjam sebentar lalu disusun ulang oleh 'tanaman' di bingkai yang sama
   }
-  // suara drone, angin, dan kereta. Baru berbunyi setelah pengguna menekan sesuatu. Galat = simulator jalan tanpa suara
+  // suara drone, angin, alam, jalan, dan kereta. Baru berbunyi setelah pengguna menekan sesuatu. Galat = simulator jalan tanpa suara
   function pasangSuara() {
-    if (!window.Suara || !K) return; let S = null, t0 = performance.now(); try { S = API.modul.suara = Suara.pasang({ kereta: API.modul.jadwal, jalur: deret }); } catch (e) { catat('suara', e); return; }
+    if (!window.Suara || !K) return; let S = null, t0 = performance.now();
+    try {
+      const jalan = API.paket && API.paket.jalur ? API.paket.jalur.filter(j => j.jenis === 'tol' || j.jenis === 'cepat' || j.jenis === 'jalan') : [];
+      S = API.modul.suara = Suara.pasang({ kereta: API.modul.jadwal, jalur: deret, jalan, lokasi: window.Lokasi && Lokasi.nama, suasana: window.Suasana && Suasana.nama });
+    } catch (e) { catat('suara', e); return; }
     const k = { D, K: K.keadaan, mata: cam.position, yaw: 0, fpv: false, diam: false }; perbaruan.push(['suara', () => { const t = performance.now(), dt = Math.min(.1, (t - t0) / 1000); t0 = t; k.mata = cam.position; k.yaw = Math.PI - cam.rotation.y; k.fpv = D.fpv; k.pemain = D.pemain; k.diam = D.menu; S.perbarui(dt, k); }]);
   }
   // lintasan akhir layar dan suasana udara. Tanpa lensa.js, atau kalau galat, gambarnya langsung ke layar seperti biasa
@@ -308,7 +312,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
   }
   // permainan: alas, baterai, foto, gerbang
   function pasangMisi() {
-    if (!K || !window.Misi) return; try { Ms = API.modul.misi = Misi.pasang({ D, K, scene: mainScene, cam, engine, tinggi: T ? T.tinggi : groundAt, kelas: T && T.kelas, penghalang, jadwal: API.modul.jadwal, jalur: deret, paket: API.paket, Pm, tanaman: Tn, sunDir: API.udara.sunDir, suara: () => API.modul.suara, catat }); } catch (e) { catat('misi', e); return; }
+    if (!K || !window.Misi) return; try { Ms = API.modul.misi = Misi.pasang({ D, K, scene: mainScene, cam, engine, tinggi: T ? T.tinggi : groundAt, kelas: T && T.kelas, penghalang, jadwal: API.modul.jadwal, jalur: deret, paket: API.paket, Pm, tanaman: Tn, sunDir: API.udara.sunDir, suara: () => API.modul.suara, catat }); Ms.bunyi = () => API.modul.suara && API.modul.suara.foto && API.modul.suara.foto(); } catch (e) { catat('misi', e); return; }
     bagi('misi'); World.sebelumBingkai = Ms.sebelum; World.sesudahBingkai = Ms.sesudah; perbaruan.push(['misi', Ms.perbarui]);
   }
   // sudut pandang pemain dan pilihan mode C N S
