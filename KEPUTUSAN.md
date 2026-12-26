@@ -4,6 +4,9 @@ Terbaru di atas. Keputusan yang berubah tidak dihapus: barisnya ditandai "digant
 
 | Waktu | Keputusan | Alasan |
 |---|---|---|
+| 27 Des 2026, 06:08 WIB | Waktu main bareng, warna drone sendiri harus sama dengan warna pemainnya: kalau user biru, di layarnya juga biru. | Yang sekarang tidak konsisten. |
+| 27 Des 2026, 05:53 WIB | Di terbang bebas bareng, drone bisa saling tabrak. Tempat mulainya disampingkan atau diberi jarak, boleh tempat lain kalau memicu lag. | Biar asik. |
+| 27 Des 2026, 05:53 WIB | Tembak-tembakan bebas tanpa balapan dicoba. | Keren. |
 | 27 Des 2026, 05:47 WIB | Multiplayer langsung diimplementasikan. Menyambungnya harus sesedikit mungkin langkahnya, enak dipakai, dan tidak ribet. | |
 | 27 Des 2026, 05:00 WIB | Tambah multiplayer untuk main bareng teman, dengan sambungan langsung antar perangkat tanpa server khusus. Cara menyambungnya dibuat sesedikit mungkin langkahnya, enak dipakai, dan tidak ribet. | |
 | 27 Des 2026, 04:36 WIB | Perang drone di mode balapan dikerjakan sekarang saja, jadwal jam 05:00 dibatalkan. | |

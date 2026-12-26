@@ -166,7 +166,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
       const i = letak(D.s, tuju), v = path.laju[i] * Math.max(0, Math.min(1, 1.6 - Math.hypot(tuju.x - D.p.x, tuju.y - D.p.y, tuju.z - D.p.z) / 5)); letak(D.s + 7, tuju2); const yaw = Math.atan2(tuju2.x - tuju.x, tuju.z - tuju2.z); letak(D.s + v * .6, tuju3); letak(D.s + v * .6 + 1, tuju2);   // arah laju diambil 0,6 detik di depan supaya tidak melebar di tikungan
       const x = tuju2.x - tuju3.x, y = tuju2.y - tuju3.y, z = tuju2.z - tuju3.z, l = v / (Math.hypot(x, y, z) || 1); K.sasaran(tuju.x, tuju.y, tuju.z, x * l, y * l, z * l, yaw); D.s += v * dt;
     }
-    K.langkah(dt, D); if (Bt) try { Bt.langkah(dt); } catch (e) { catat('bot', e); try { Bt.buang(); } catch { } Bt = null; } if (Bl && Bl.fase) Bl.langkah(dt); return true;
+    K.langkah(dt, D); if (Bt) try { Bt.langkah(dt); } catch (e) { catat('bot', e); try { Bt.buang(); } catch { } Bt = null; } if (Bl && (Bl.fase || Bl.tamu)) Bl.langkah(dt); return true;
   };
   World.kamera = dt => { if (!K || TEST.shot) return; const pm = Pm && D.pemain && !D.menu; if (Bt && Bt.keadaan.menonton && !D.menu) { if (Pm) { Pm.tampil(false); Pm.arah(); } Bt.kamera(dt); return; } if (Pm) { Pm.tampil(!!pm); if (!pm) Pm.arah(); } if (D.menu) cam.fov = .92; else if (pm) Pm.kamera(dt); else K.kamera(D, dt, cam, D.fpv ? 'fpv' : 'kejar'); };
 
@@ -339,7 +339,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
   }
   // mode balapan (balap.js): di sini hanya tombolnya, lintasan dan drone bot dibuat saat pertama dibuka
   function pasangBareng() {
-    if (!K || !window.Bareng) return; try { const Br = API.modul.bareng = Bareng.pasang({ D, K, cam, engine, balap: () => Bl, jadwal: API.modul.jadwal, misi: () => Ms, jatuhP: () => API.modul.jatuh, catat }); perbaruan.push(['bareng', () => Br.perbarui()]); World.jalanTerus = () => !!(Bl && Bl.fase && Bl.bersama); } catch (e) { catat('bareng', e); }
+    if (!K || !window.Bareng) return; try { const Br = API.modul.bareng = Bareng.pasang({ tinggi: T ? T.tinggi : groundAt, D, K, cam, engine, balap: () => Bl, jadwal: API.modul.jadwal, misi: () => Ms, jatuhP: () => API.modul.jatuh, catat }); perbaruan.push(['bareng', () => Br.perbarui()]); World.jalanTerus = () => !!(Bl && Bl.fase && Bl.bersama); } catch (e) { catat('bareng', e); }
   }
   function pasangBalap() {
     if (!K || !window.Balap || !API.modul.tabrak) return; try { Bl = API.modul.balap = Balap.pasang({ scene: mainScene, cam, engine, D, K, tinggi: T ? T.tinggi : groundAt, tajuk, batas: API.batasTerbang, T: API.modul.tabrak, misi: () => Ms, bot: () => Bt, jatuhP: () => API.modul.jatuh, nyata: () => benturNyata, suara: () => API.modul.suara, udara: cahaya, cahaya: C, dasar: MODUL, lokasi: window.Lokasi ? Lokasi.nama : 'lembah-kereta', benih: +new URLSearchParams(location.search).get('benih') || undefined, catat }); } catch (e) { catat('balap', e); return; }
