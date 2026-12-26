@@ -304,6 +304,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     World.remoteAda = () => !!API.modul.remote?.hidup;
     const R = API.modul.remote = Remote.pasang(ada => { kabar(ada ? 'Remote DJI tersambung. Stik kiri naik turun dan putar, stik kanan maju mundur dan geser.' : 'Remote DJI terputus. Periksa kabel dan nyalakan remotenya.'); b.hidden = ada || !R.pilih; if (!ada && !World.adaPengendali() && tanpaPapan()) inginSentuh = true; kontrolLayar(); if (ada) World.kabarPengendali('Remote DJI tersambung'); else if (!D.menu) Ms?.pesan?.('Remote DJI terputus'); }, kabar);
     K.remote(R); b.hidden = !R.pilih; b.addEventListener('click', () => R.pilih()); document.querySelector('#menu .ctl').append(p, b);
+    if (window.RemoteKabel) { const n = document.createElement('a'); n.href = 'https://atiohaidar.github.io/Nyetir/'; n.textContent = 'Nyetir mobil pakai remote ini'; n.style.cssText = 'display:inline-block;padding:7px 0;color:inherit'; document.querySelector('#menu .ctl').append(n); }          // aplikasi Remote Kabel selalu membuka simulator ini dulu, dan Nyetir satu alamat situs jadi kabelnya tetap terbaca
   }
   // permainan: alas, baterai, foto, gerbang
   function pasangMisi() {

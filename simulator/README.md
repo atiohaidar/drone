@@ -19,7 +19,7 @@ Tanpa papan tik (HP, tablet) joystick layar muncul sendiri, dan hilang begitu ad
 ## Remote DJI asli
 Sambungkan remote (RC-N1 atau remote Mavic Mini) dengan kabel USB dan nyalakan. Di Chrome atau Edge di laptop, buka situsnya, tekan "Sambungkan remote DJI", lalu pilih portnya. Kunjungan berikutnya tersambung sendiri. Tidak perlu server.
 
-Di HP Android dengan kabel HP bawaan remote: pasang aplikasi `remote-kabel.apk` dari folder ini (sumbernya di folder `aplikasi/`). Browser tidak bisa membaca kabel itu, karena di sana remote yang menjadi pengendali USB. Aplikasinya membaca stik lalu meneruskannya ke halaman ini. Sudah berhasil dengan remote Mavic Mini, jenis lain belum dicoba; tombol "Bagikan laporan" di aplikasi membantu mencari sebabnya kalau tidak terbaca.
+Di HP Android dengan kabel HP bawaan remote: pasang aplikasi `remote-kabel.apk` dari folder ini (sumbernya di folder `aplikasi/`). Browser tidak bisa membaca kabel itu, karena di sana remote yang menjadi pengendali USB. Aplikasinya membaca stik lalu meneruskannya ke halaman ini. Sudah berhasil dengan remote Mavic Mini, jenis lain belum dicoba; tombol "Bagikan laporan" di aplikasi membantu mencari sebabnya kalau tidak terbaca. Dari aplikasi yang sama, tautan di menu membuka Nyetir, dan mobilnya disetir dengan remote ini juga.
 
 Cadangan untuk browser lain: dari folder utama jalankan `npm run dev` dan buka `http://localhost:5173/simulator/`; jembatan di `server/` yang membaca port serialnya. Port hanya bisa dipakai satu program, jadi matikan jembatan sebelum menyambung langsung.
 
