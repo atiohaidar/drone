@@ -558,17 +558,21 @@ function kereta(scene,J,o={}){
         for(let i=0;i<6;i++){if(!ada){lewat[i*4+3]=0;continue}const q=gua?qa-(qa-qb)*i/5:k.q-k.t.panjang*i/5;J.isi(k.arah>0?q:L-q,p);lewat[i*4]=p[0];lewat[i*4+1]=p[1];lewat[i*4+2]=p[2];lewat[i*4+3]=k.v}};
     // segera(x,z,detik): kereta berikut diatur supaya kepalanya sampai di titik jalur terdekat dari (x,z) dalam kira-kira "detik". Berangkat hanya dari tempat yang tidak terlihat; dicoba dua arah
     const segera=(x,z,detik=13)=>{
-        if(pegang||!siap)return false;J.cari(x,z);const s=jepit(J._s,0,L);
+        if(pegang||!siap||ikut())return false;J.cari(x,z);const s=jepit(J._s,0,L);
         if(kini){const q=kini.arah>0?s:L-s,sisa=(q-kini.q)/Math.max(kini.v,1);if(sisa<detik+7&&kini.q-kini.t.panjang<q+40)return true;if(terlihat(kini.q-kini.t.panjang,kini.q))return false;selesai()}
         const k=daftar[ke],a0=arah;for(let u=0;u<14;u++)for(const g of [a0,-a0]){arah=g;const q=(g>0?s:L-s)-kecepatan*(detik+(u&1?-1:1)*(u+1>>1));if(terlihat(q-k.t.panjang,q))continue;kini=k;k.arah=g;[qm,qk]=tepi();k.q=q;k.jalan=true;vt=kecepatan;k.v=vt;a=0;tampil(k,true);letakkan();return true}
         arah=a0;tunggu=Math.min(tunggu,.5);return false};
     const letakkan=()=>{const k=kini;k.t.letak(k.q,fn[k.arah>0?0:1]);if(K.hembus)K.hembus(k.t,dtK,k.v);dtK=0;isiLewat();if(bayangan)for(const R of daftarR){const j=R.jalur.indexOf(J);if(j<0)continue;const u=R._uK,d=k.arah>0?k.q:L-k.q,b=k.arah>0?k.q-k.t.panjang:L-k.q+k.t.panjang;u[j*4]=Math.min(d,b);u[j*4+1]=Math.max(d,b);u[j*4+2]=1}};
     const padam=()=>{if(bayangan)for(const R of daftarR){const j=R.jalur.indexOf(J);if(j>=0)R._uK[j*4+2]=0}};
-    const KR={daftar,lewat,segera,get kini(){return kini},get tunggu(){return tunggu},
+    // main bareng: letak kereta mengikuti satu perangkat. ringkas() = keadaan sekarang, samakan(d, detik terlambat); selisih kecil dikejar pelan supaya tidak meloncat
+    let tIkut=-1e9,kor=0;const ikut=()=>performance.now()-tIkut<5000,ringkas=()=>kini?[daftar.indexOf(kini),kini.arah,+kini.q.toFixed(2),+kini.v.toFixed(3),+vt.toFixed(3)]:[-1,ke,arah,+tunggu.toFixed(2)];
+    const samakan=(d,l=0)=>{if(!Array.isArray(d)||!d.every(Number.isFinite)||!siap)return;tIkut=performance.now();const g=d[1]<0?-1:1;if(d[0]<0||!daftar[d[0]]){if(kini&&!terlihat(kini.q-kini.t.panjang,kini.q)){tampil(kini,false);kini.jalan=false;kini=null;padam()}ke=jepit(d[1]|0,0,daftar.length-1);arah=d[2]<0?-1:1;tunggu=Math.max(1,+d[3]||1);return}
+        const q=jepit(d[2]+d[3]*l,-TERJAUH*2,L+TERJAUH*2);if(kini===daftar[d[0]]&&arah===g&&Math.abs(q-kini.q)<25)kor=q-kini.q;else{const p0=pegang;KR.taruh(d[0],q,g);pegang=p0;kor=0;kini.v=jepit(d[3],0,40)}vt=jepit(d[4]||kecepatan,1,40)};
+    const KR={ringkas,samakan,daftar,lewat,segera,get kini(){return kini},get tunggu(){return tunggu},
         perbarui(t){
             if(wl===null)wl=t;const dt=jepit(t-wl,0,.1);wl=t;if(pegang||dt===0)return;if(!siap){if(cek){const h=K.siap();if(h&&h.then){cek=false;h.then(()=>siap=true)}else siap=!!h}return}                          // bingkai tersendat: kereta melambat sesaat, tidak meloncat
-            if(!kini){if(lewat[3])isiLewat();if(K.hembus)K.hembus(null,dt,0);tunggu-=dt;if(tunggu<=0)mulai();if(kini)letakkan();return}
-            const k=kini,lk=Math.abs(J.lengkung(k.arah>0?k.q-k.t.panjang*.3:L-k.q+k.t.panjang*.3)),tuju=vt*(1-jepit((lk-.002)*45,0,.22));a+=(jepit((tuju-k.v)*.18,-percepatan,percepatan)-a)*Math.min(1,dt*.7);k.v+=a*dt;k.q+=k.v*dt;
+            if(!kini){if(lewat[3])isiLewat();if(K.hembus)K.hembus(null,dt,0);if(ikut())return;tunggu-=dt;if(tunggu<=0)mulai();if(kini)letakkan();return}
+            const k=kini,lk=Math.abs(J.lengkung(k.arah>0?k.q-k.t.panjang*.3:L-k.q+k.t.panjang*.3)),tuju=vt*(1-jepit((lk-.002)*45,0,.22));a+=(jepit((tuju-k.v)*.18,-percepatan,percepatan)-a)*Math.min(1,dt*.7);k.v+=a*dt;if(kor){const g=jepit(kor,-1.5*dt,1.5*dt);k.q+=g;kor-=g}k.q+=k.v*dt;
             if(k.q-k.t.panjang>qk+12&&(k.q-L>TERJAUH||!terlihat(k.q-k.t.panjang,k.q))){selesai();padam();return}dtK=dt;letakkan();
         },
         taruh(i,q,ar=1){if(kini&&kini!==daftar[i]){tampil(kini,false);kini.jalan=false}if(i<0||i==null){if(kini){tampil(kini,false);kini.jalan=false}kini=null;pegang=false;padam();return}kini=daftar[i];ke=i;arah=ar;[qm,qk]=tepi();kini.arah=ar;kini.q=q;kini.v=kecepatan;vt=kecepatan;a=0;kini.jalan=true;tampil(kini,true);letakkan()},   // untuk tes dan foto: taruh kereta ke-i dengan kepala di q

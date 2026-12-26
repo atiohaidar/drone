@@ -14,6 +14,10 @@ Setelah memilih tempat dan selesai memuat, drone langsung siap di alasnya. Menu 
 
 **Balapan.** Tombol Balapan ada di layar terbang dan di menu Jeda. Pilih lintasan, tingkat lawan (Ringan, Sedang, Susah), dan 1 sampai 3 putaran, lalu balapan melawan empat drone lewat sela pilar, kolong jembatan, dan lorong gedung. Gerbang yang terlewat menambah 5 detik. Drone yang jatuh kembali ke gerbang terakhir.
 
+**Balapan tempur.** Di layar pilih balapan ada Jenis: biasa atau tempur. Di balapan tempur ada kotak bercahaya di lintasan yang berisi peluru (boleh diambil, boleh tidak, simpanan paling banyak 3). Tombol foto (F) jadi tombol tembak bola cahaya. Yang kena jatuh, lalu kembali ke gerbang terakhir sesudah sampai bawah atau lebih cepat dengan R. Bot juga bisa menembak.
+
+**Main bareng.** Tekan Main bareng, lalu teman memindai QR atau membuka tautannya dan langsung masuk ke tempat yang sama, tanpa akun dan tanpa memilih apa pun. Bisa juga dengan kode 6 angka di layar awal. Paling banyak 5 orang; kursi balapan yang kosong diisi bot. Data terbang jalan langsung antar perangkat (WebRTC), tidak lewat server; relay Nostr umum hanya dipakai untuk saling menemukan, dengan isi yang disandi. Karena sambungannya langsung, sesama pemain di satu ruangan bisa mengetahui alamat IP satu sama lain, jadi bagikan tautannya ke orang yang dikenal saja. Sebagian Wi-Fi umum memblokir sambungan antar perangkat; pakai hotspot HP kalau begitu.
+
 Tanpa papan tik (HP, tablet) joystick layar muncul sendiri, dan hilang begitu ada tombol atau gamepad dipakai.
 
 ## Remote DJI asli
@@ -33,6 +37,9 @@ Stik kiri naik turun dan putar, stik kanan maju mundur dan geser, roda = arah ka
 - `kendali.js`: fisika dan masukan, angkanya disetel dari catatan laju Mavic Mini asli dan dari rekaman jempol di remote. Dari stik ke drone ada jeda 0,1 detik seperti aslinya: drone miring dulu, baru melaju.
 - `bot.js`: pemain lain. Daftar tekniknya ada di `TEKNIK`; bot memeriksa jalurnya lalu menggerakkan stik, dengan fisika dan batas mode yang sama seperti drone pemain.
 - `balap.js`: mode balapan, lintasan tiap tempat, dan bot balap.
+- `tempur.js`: balapan tempur, angka pengaturnya di atas berkas.
+- `jaring.js`, `bareng.js`: main bareng. `jaring.js` = sambungan, jam bersama, tebakan letak, dan pembuat QR; `bareng.js` = panel, tautan, nama, dan kaitnya ke dunia. Tiap perangkat menghitung dronenya sendiri; bot dihitung perangkat yang memulai dan diambil alih yang lain kalau ia keluar. Kena tembak diputuskan perangkat penembak.
+- `pustaka/trystero.js`: [Trystero](https://github.com/dmotz/trystero) 0.27.0 dan noble-secp256k1, keduanya lisensi MIT (`pustaka/LISENSI.txt`). Dimuat hanya waktu Main bareng dipakai.
 - `misi.js`: permainan (alas lepas landas, baterai, daftar foto, lomba gerbang, tombol layar).
 - `pemain.js`: sudut pandang pemain di tanah, remote dengan HP yang menampilkan kamera drone (gambarnya terlambat sekitar 0,2 detik, seperti siaran aslinya), dan sosok pilot sederhana. Tangannya dibentuk dari kode, tanpa model atau foto dari luar. Ibu jarinya bertulang: mengikuti stik, pindah untuk menekan tombol atau menggeser sakelar mode, lalu kembali. Telunjuk kanan menekan tombol foto, telunjuk kiri memutar roda kamera.
 - `aset/modul/remote-sirip.js`: remote "Remote Sirip", model 3D buatan pemilik proyek yang dibangun dari kode, tanpa foto. Hanya berisi bagian yang berguna: dua stik, roda kiri untuk kamera, tombol bahu kanan untuk foto, sakelar geser C N S, tombol panah untuk lepas landas atau mendarat, tombol rumah untuk pulang, tombol merah untuk rem. Semuanya bergerak mengikuti masukan dan bisa ditekan langsung dengan tetikus atau jari. Empat lampunya baterai. Layar kecilnya menampilkan sinyal (turun karena jarak dan penghalang), mode, baterai, arah pulang, tinggi, jarak, dan sudut kamera dari penerbangan yang sedang berjalan.

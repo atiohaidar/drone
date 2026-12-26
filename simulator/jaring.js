@@ -1,0 +1,80 @@
+// Main bareng: sambungan langsung antar perangkat (WebRTC). Satu nama global: Jaring.
+// Perantara umum (relay Nostr, lewat pustaka/trystero.js, MIT) hanya dipakai supaya perangkat saling menemukan; isinya disandi dengan kode ruangan. Sesudah itu data jalan langsung antar perangkat.
+//   J = await Jaring.buka(kode, diri)   diri = keterangan sendiri { nama, warna, lokasi, suasana, siap, ... }
+//   J.id, J.diri, J.teman: Map id -> { id, diri, ping (ms), geser (jam dia - jam sini, ms), dengar (jam terakhir ada data) }
+//   J.ubah({...}) kabarkan perubahan diri; J.kirim(jenis, isi, ke?) andal dan berurutan; J.kirimGerak(daftar) cepat, yang hilang dibiarkan; J.pada(nama, f): masuk, keluar, diri, penuh, gerak, dan jenis pesan apa pun; J.tutup()
+//   Jaring.qr(teks) = matriks QR (larik baris 0/1)
+window.Jaring = (() => {
+'use strict';
+const APLIKASI = 'terbang-bareng-9d41c7', MAKS = 5, UKURAN = 36, kini = () => performance.now();
+const PERANTARA = ['wss://nos.lol', 'wss://relay.damus.io', 'wss://relay.primal.net', 'wss://relay.snort.social', 'wss://relay.nostr.net', 'wss://nostr.data.haus', 'wss://yabu.me'];
+const dasar = document.currentScript ? new URL('pustaka/trystero.js', document.currentScript.src).href : 'pustaka/trystero.js';
+let pustaka = null; const muat = () => pustaka || (pustaka = window.Trystero ? Promise.resolve() : new Promise((ok, gagal) => { const s = document.createElement('script'); s.src = dasar; s.onload = () => ok(); s.onerror = () => { pustaka = null; gagal(new Error('pustaka tidak termuat')); }; document.head.append(s); }));
+const kodeBaru = () => { const a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= 4294000000); return String(a[0] % 1e6).padStart(6, '0'); };
+const kodeSah = s => { const k = String(s || '').replace(/\D/g, ''); return k.length === 6 ? k : ''; };
+
+async function buka(kode, diri, atur = {}) {
+  await muat(); const dengar = new Map(), kabarkan = (n, ...a) => { for (const f of dengar.get(n) || []) try { f(...a); } catch (e) { console.warn('jaring', n, e); } };
+  const J = { kode, id: '', diri: { nama: '', warna: 0, siap: false, ...diri, masuk: Date.now() }, teman: new Map(), hidup: true, pada(n, f) { if (!dengar.has(n)) dengar.set(n, []); dengar.get(n).push(f); return J; } };
+  const ruang = Trystero.joinRoom({ appId: atur.aplikasi || APLIKASI, password: kode, identity: 'none', relayConfig: { urls: atur.perantara || PERANTARA, warnOnRelayFailure: false } }, kode);
+  const aDiri = ruang.makeAction('diri'), aAcara = ruang.makeAction('acara'), diam = p => p && p.catch && p.catch(() => { });
+  ruang.getSelf().then(s => { J.id = s.peerId || s.id || ''; });
+  const urut = () => [{ id: J.id, diri: J.diri }, ...J.teman.values()].filter(q => q.diri).sort((a, b) => a.diri.masuk - b.diri.masuk || (a.id < b.id ? -1 : 1));
+  J.urut = urut;
+  function jalurCepat(q) {          // satu jalur tanpa urutan dan tanpa kirim ulang, dibuat dengan nomor yang sama di kedua sisi
+    const pc = ruang.getPeers()[q.id]?.connection; if (!pc) return; const c = pc.createDataChannel('gerak', { negotiated: true, id: 900, ordered: false, maxRetransmits: 0 }); c.binaryType = 'arraybuffer'; q.jalur = c;
+    c.onopen = () => { q.nPing = 0; ping(q); }; c.onmessage = e => { const v = new DataView(e.data), j = v.getUint8(0), t = kini(); q.dengar = t;
+      if (j === 1) { const b = new DataView(new ArrayBuffer(17)); b.setUint8(0, 2); b.setFloat64(1, v.getFloat64(1)); b.setFloat64(9, t); kirimBuf(q, b.buffer); }
+      else if (j === 2) { const t0 = v.getFloat64(1), r = t - t0; q.contoh.push([r, v.getFloat64(9) - (t + t0) / 2]); if (q.contoh.length > 12) q.contoh.shift(); let m = q.contoh[0]; for (const s of q.contoh) if (s[0] < m[0]) m = s; q.geser = m[1]; q.ping = m[0]; q.jamSiap = true; }
+      else if (j === 3) kabarkan('gerak', q, v, t); };
+  }
+  const kirimBuf = (q, b) => { const c = q.jalur; if (c && c.readyState === 'open' && c.bufferedAmount < 4096) try { c.send(b); } catch { } };
+  const ping = q => { if (!J.hidup || !J.teman.has(q.id)) return; const b = new DataView(new ArrayBuffer(9)); b.setUint8(0, 1); b.setFloat64(1, kini()); kirimBuf(q, b.buffer); setTimeout(ping, ++q.nPing < 10 ? 120 : 1500, q); };
+  ruang.onPeerJoin(({ peerId }) => { const q = { id: peerId, diri: null, ping: 0, geser: 0, contoh: [], dengar: kini(), jalur: null, nPing: 0 }; J.teman.set(peerId, q); try { jalurCepat(q); } catch (e) { console.warn('jaring', e); } diam(aDiri.send(J.diri, { target: peerId })); });
+  ruang.onPeerLeave(({ peerId }) => { const q = J.teman.get(peerId); if (!q) return; J.teman.delete(peerId); if (q.diri) kabarkan('keluar', q); });
+  ruang.onError(e => { J.galat = e.code; kabarkan('galat', e); });
+  aDiri.onMessage((d, { peerId }) => { const q = J.teman.get(peerId); if (!q || !d || typeof d !== 'object') return; const baru = !q.diri; q.diri = { ...d, nama: String(d.nama || '').slice(0, 14), warna: Math.min(4, Math.max(0, d.warna | 0)), masuk: +d.masuk || 0 };
+    if (baru) { if (urut().findIndex(s => s.id === J.id) >= MAKS) { kabarkan('penuh'); J.tutup(); return; } kabarkan('masuk', q); } else kabarkan('diri', q); });
+  aAcara.onMessage((d, { peerId }) => { const q = J.teman.get(peerId); if (q && Array.isArray(d)) { q.dengar = kini(); kabarkan(d[0], q, d[1] || {}); } });
+  J.ubah = d => { Object.assign(J.diri, d); if (J.teman.size) diam(aDiri.send(J.diri)); };
+  J.kirim = (jenis, isi, ke) => { if (J.hidup && J.teman.size && (!ke || J.teman.has(ke))) diam(aAcara.send([jenis, isi], ke ? { target: ke } : undefined)); };
+  // gerak: tiap benda { no, p, v, q [x,y,z,w], yaw, putar 0..1, tanda }. Waktu = jam pengirim
+  J.kirimGerak = L => { if (!J.teman.size) return; const b = new ArrayBuffer(10 + L.length * UKURAN), v = new DataView(b); v.setUint8(0, 3); v.setUint8(1, L.length); v.setFloat64(2, kini()); let o = 10; for (const s of L) { v.setUint8(o, s.no); v.setUint8(o + 1, s.tanda); v.setFloat32(o + 2, s.p.x); v.setFloat32(o + 6, s.p.y); v.setFloat32(o + 10, s.p.z); const k = (e, f) => v.setInt16(e, Math.max(-32767, Math.min(32767, Math.round(f)))); k(o + 14, s.v.x * 500); k(o + 16, s.v.y * 500); k(o + 18, s.v.z * 500); for (let i = 0; i < 4; i++) k(o + 20 + i * 2, s.q[i] * 32767); k(o + 28, Math.atan2(Math.sin(s.yaw), Math.cos(s.yaw)) * 10000); v.setUint8(o + 30, Math.max(0, Math.min(255, s.putar * 200))); v.setUint8(o + 31, s.n & 255); v.setUint32(o + 32, 0); o += UKURAN; } for (const q of J.teman.values()) kirimBuf(q, b); };
+  J.tutup = () => { if (!J.hidup) return Promise.resolve(); J.hidup = false; removeEventListener('pagehide', J.tutup); J.teman.clear(); return Promise.resolve(ruang.leave()).catch(() => { }); };
+  addEventListener('pagehide', J.tutup); return J;
+}
+// membaca paket gerak; f(no, tanda, o, v) dengan o = letak datanya
+function bacaGerak(v, f) { const n = v.getUint8(1); if (v.byteLength < 10 + n * UKURAN) return; for (let i = 0, o = 10; i < n; i++, o += UKURAN) f(v.getUint8(o), v.getUint8(o + 1), o); }
+
+// Letak drone jauh di layar ini: tebak dari letak, laju, dan percepatan terakhir, lalu selisih dengan tebakan lama dihilangkan pelan-pelan supaya tidak melompat
+class Bayang {
+  constructor() { this.t = -1; this.p = [0, 0, 0]; this.v = [0, 0, 0]; this.a = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.g = [0, 0, 0]; this.s = [0, 0, 0]; this.qs = [0, 0, 0, 1]; this.vs = [0, 0, 0]; this.yaw = 0; this.putar = 0; this.tanda = 0; this.n = 0; this.ada = false; this.tl = 0; }
+  isi(d, o, t, tk) {          // t = waktu paket di jam sini
+    if (t <= this.t) return; const P = [d.getFloat32(o + 2), d.getFloat32(o + 6), d.getFloat32(o + 10)], W = [d.getInt16(o + 14) / 500, d.getInt16(o + 16) / 500, d.getInt16(o + 18) / 500], dt = (t - this.t) / 1000; if (!P.every(Number.isFinite)) return;
+    if (this.ada) { this.tebak(tk); for (let i = 0; i < 3; i++) this.a[i] = dt < .3 ? Math.max(-12, Math.min(12, (W[i] - this.v[i]) / dt)) : 0; } const s = this.s.slice(), ada = this.ada; this.p = P; this.v = W; this.t = t; this.ada = true; this.tanda = d.getUint8(o + 1); this.yaw = d.getInt16(o + 28) / 10000; this.putar = d.getUint8(o + 30) / 200; this.n = d.getUint8(o + 31); for (let i = 0; i < 4; i++) this.q[i] = d.getInt16(o + 20 + i * 2) / 32767;
+    this.g = [0, 0, 0]; this.tebak(tk); if (ada) { const e = [s[0] - this.s[0], s[1] - this.s[1], s[2] - this.s[2]]; if (Math.hypot(...e) < 6) { this.g = e; this.tg = tk; for (let i = 0; i < 3; i++) this.s[i] += e[i]; } else this.qs = this.q.slice(); } else this.qs = this.q.slice();
+  }
+  tebak(tk) { const d = Math.max(0, Math.min(.25, (tk - this.t) / 1000)), e = this.g[0] || this.g[1] || this.g[2] ? Math.exp(-(tk - this.tg) / 90) : 0; for (let i = 0; i < 3; i++) { this.s[i] = this.p[i] + this.v[i] * d + this.a[i] * d * d / 2 + this.g[i] * e; this.vs[i] = this.v[i] + this.a[i] * d; } }
+  maju(tk) { this.tebak(tk); const dt = Math.min(.1, (tk - this.tl) / 1000), k = 1 - Math.exp(-dt * 22), a = this.qs, b = this.q, s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1; this.tl = tk; let l = 0; for (let i = 0; i < 4; i++) { a[i] += (b[i] * s - a[i]) * k; l += a[i] * a[i]; } l = Math.sqrt(l) || 1; for (let i = 0; i < 4; i++) a[i] /= l; return this; }
+}
+
+// ---------- QR: teks bita, koreksi M, versi 3 sampai 6 (paling panjang 106 huruf) ----------
+const QV = { 3: [1, 44, 26], 4: [2, 32, 18], 5: [2, 43, 24], 6: [4, 27, 16] };
+function qr(teks) {
+  const D = new TextEncoder().encode(teks), ver = [3, 4, 5, 6].find(v => QV[v][0] * QV[v][1] >= D.length + 2); if (!ver) return null; const [nb, nd, ne] = QV[ver], N = 17 + ver * 4, bit = []; const isi = (v, n) => { for (let i = n - 1; i >= 0; i--) bit.push(v >> i & 1); };
+  isi(4, 4); isi(D.length, 8); for (const b of D) isi(b, 8); const K = nb * nd * 8; isi(0, Math.min(4, K - bit.length)); while (bit.length & 7) bit.push(0); for (let i = 0; bit.length < K; i++) isi(i & 1 ? 17 : 236, 8); const B = []; for (let i = 0; i < K; i += 8) { let v = 0; for (let j = 0; j < 8; j++) v = v << 1 | bit[i + j]; B.push(v); }
+  const E = new Uint8Array(512), L = new Uint8Array(256); for (let i = 0, x = 1; i < 255; i++) { E[i] = E[i + 255] = x; L[x] = i; x = x << 1 ^ (x & 128 ? 285 : 0); } const kali = (a, b) => a && b ? E[L[a] + L[b]] : 0; let g = [1]; for (let i = 0; i < ne; i++) { const h = Array(g.length + 1).fill(0); g.forEach((c, j) => { h[j] ^= c; h[j + 1] ^= kali(c, E[i]); }); g = h; }
+  const bl = [], ec = []; for (let b = 0; b < nb; b++) { const d = B.slice(b * nd, b * nd + nd), r = [...d, ...Array(ne).fill(0)]; for (let i = 0; i < nd; i++) { const c = r[i]; if (c) for (let j = 0; j < g.length; j++) r[i + j] ^= kali(g[j], c); } bl.push(d); ec.push(r.slice(nd)); }
+  const W = []; for (let i = 0; i < nd; i++) for (const b of bl) W.push(b[i]); for (let i = 0; i < ne; i++) for (const b of ec) W.push(b[i]);
+  const M = Array.from({ length: N }, () => Array(N).fill(-1)), taruh = (y, x, v) => { if (y >= 0 && x >= 0 && y < N && x < N) M[y][x] = v; }; for (const [a, b] of [[0, 0], [0, N - 7], [N - 7, 0]]) for (let y = -1; y < 8; y++) for (let x = -1; x < 8; x++) taruh(a + y, b + x, y >= 0 && y < 7 && x >= 0 && x < 7 && (y % 6 === 0 || x % 6 === 0 || y > 1 && y < 5 && x > 1 && x < 5) ? 1 : 0);
+  const c = N - 7; for (let y = -2; y < 3; y++) for (let x = -2; x < 3; x++) M[c + y][c + x] = Math.max(Math.abs(x), Math.abs(y)) === 1 ? 0 : 1; for (let i = 8; i < N - 8; i++) M[6][i] = M[i][6] = i & 1 ? 0 : 1;
+  const F = []; for (let i = 0; i < 9; i++) { F.push([8, i], [i, 8]); if (i < 8) F.push([8, N - 1 - i], [N - 1 - i, 8]); } for (const [y, x] of F) if (M[y][x] < 0) M[y][x] = 0; M[N - 8][8] = 1;
+  const kosong = M.map(r => r.map(v => v < 0)); let k = 0; for (let x = N - 1, naik = true; x > 0; x -= 2, naik = !naik) { if (x === 6) x--; for (let i = 0; i < N; i++) { const y = naik ? N - 1 - i : i; for (const u of [x, x - 1]) if (kosong[y][u]) { M[y][u] = k < W.length * 8 ? W[k >> 3] >> 7 - (k & 7) & 1 : 0; k++; } } }
+  const T = [(y, x) => (y + x) % 2, y => y % 2, (y, x) => x % 3, (y, x) => (y + x) % 3, (y, x) => ((y >> 1) + (x / 3 | 0)) % 2, (y, x) => y * x % 2 + y * x % 3, (y, x) => (y * x % 2 + y * x % 3) % 2, (y, x) => ((y + x) % 2 + y * x % 3) % 2]; let baik = null, nb0 = 1e9;
+  for (let m = 0; m < 8; m++) { const Q = M.map((r, y) => r.map((v, x) => kosong[y][x] && !T[m](y, x) ? v ^ 1 : v)); let f = m; let e = f << 10; for (let i = 14; i >= 10; i--) if (e >> i & 1) e ^= 0x537 << i - 10; f = (f << 10 | e) ^ 0x5412; const b = i => f >> i & 1;          // koreksi M = 00
+    for (let i = 0; i < 6; i++) { Q[i][8] = b(i); Q[8][5 - i] = b(9 + i); } Q[7][8] = b(6); Q[8][8] = b(7); Q[8][7] = b(8); for (let i = 0; i < 8; i++) Q[8][N - 1 - i] = b(i); for (let i = 8; i < 15; i++) Q[N - 15 + i][8] = b(i);
+    let s = 0, hitam = 0; for (const G of [Q, Q[0].map((_, x) => Q.map(r => r[x]))]) for (const r of G) { let n = 1; for (let i = 1; i <= N; i++) if (i < N && r[i] === r[i - 1]) n++; else { if (n > 4) s += n - 2; n = 1; } const t = r.join(''); for (const p of ['10111010000', '00001011101']) for (let i = t.indexOf(p); i >= 0; i = t.indexOf(p, i + 1)) s += 40; } for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { hitam += Q[y][x]; if (y && x && Q[y][x] === Q[y - 1][x] && Q[y][x] === Q[y][x - 1] && Q[y][x] === Q[y - 1][x - 1]) s += 3; } s += Math.floor(Math.abs(hitam / N / N - .5) * 20) * 10; if (s < nb0) { nb0 = s; baik = Q; } }
+  return baik;
+}
+return { buka, muat, kodeBaru, kodeSah, bacaGerak, Bayang, qr, MAKS, PERANTARA };
+})();

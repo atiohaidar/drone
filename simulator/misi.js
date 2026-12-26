@@ -141,7 +141,7 @@ c+=${`vec3(${(window.Suasana ? Suasana.matahari : [.88, .79, .7]).map(e => e.toF
   function terap() { const g = M.mode === 'gerbang'; for (const c of COURSE) if (c.m) c.m.setEnabled(g); }
 
   // ---------- memotret ----------
-  let minta = false, simpanLihat = null; function ambil() { if (D.menu || minta || simpanLihat) return; if (K.keadaan.putus) return pesan('Sinyal hilang, belum bisa ambil foto.'); if (!K.keadaan.motor) return pesan('Terbang dulu. Tekan T atau tombol Lepas landas.'); if (Pm && Pm.foto) Pm.foto(); minta = true; gelap.style.transition = 'none'; gelap.style.opacity = 1; M.bunyi && M.bunyi(); }
+  let minta = false, simpanLihat = null; function ambil() { if (M.tembak) { if (!D.menu) { if (Pm && Pm.foto) Pm.foto(); M.tembak(); } return; } if (D.menu || minta || simpanLihat) return; if (K.keadaan.putus) return pesan('Sinyal hilang, belum bisa ambil foto.'); if (!K.keadaan.motor) return pesan('Terbang dulu. Tekan T atau tombol Lepas landas.'); if (Pm && Pm.foto) Pm.foto(); minta = true; gelap.style.transition = 'none'; gelap.style.opacity = 1; M.bunyi && M.bunyi(); }
   M.ambil = ambil;
   M.sebelum = () => { if (!minta) return; minta = false; simpanLihat = [D.fpv, D.pemain]; D.fpv = true; D.pemain = false; };      // satu bingkai digambar dari kamera drone, tertutup rana hitam
   M.sesudah = () => {

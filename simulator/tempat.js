@@ -161,7 +161,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     const n = path.length, d = path.d; s = (s % path.L + path.L) % path.L; if (bab >= n || d[bab] > s) bab = 0; while (bab + 1 < n && d[bab + 1] <= s) bab++; const a = path[bab], b = path[(bab + 1) % n], f = (s - d[bab]) / ((bab + 1 < n ? d[bab + 1] : path.L) - d[bab]); o.x = a.x + (b.x - a.x) * f; o.y = a.y + (b.y - a.y) * f; o.z = a.z + (b.z - a.z) * f; return bab;
   };
   World.terbang = dt => {
-    if (!K || TEST.shot) return false; cekKereta(); gerakTabrak(dt); if (World.baru) { World.baru = false; if (World.dariTanah && World.keTanah) World.keTanah(); else K.ulang(D); } K.tongkat(stick.l[0], -stick.l[1], stick.r[0], -stick.r[1]);
+    if (!K || TEST.shot) return false; cekKereta(); gerakTabrak(dt); if (World.baru) { World.baru = false; if (World.dariTanah && World.keTanah) World.keTanah(); else K.ulang(D); } if (D.menu) K.tongkat(0, 0, 0, 0); else K.tongkat(stick.l[0], -stick.l[1], stick.r[0], -stick.r[1]);
     if (D.auto) {                                                    // pesawat mengejar titik yang berjalan di jalur, dengan fisika yang sama seperti terbang tangan. Titik menunggu kalau pesawat tertinggal
       const i = letak(D.s, tuju), v = path.laju[i] * Math.max(0, Math.min(1, 1.6 - Math.hypot(tuju.x - D.p.x, tuju.y - D.p.y, tuju.z - D.p.z) / 5)); letak(D.s + 7, tuju2); const yaw = Math.atan2(tuju2.x - tuju.x, tuju.z - tuju2.z); letak(D.s + v * .6, tuju3); letak(D.s + v * .6 + 1, tuju2);   // arah laju diambil 0,6 detik di depan supaya tidak melebar di tikungan
       const x = tuju2.x - tuju3.x, y = tuju2.y - tuju3.y, z = tuju2.z - tuju3.z, l = v / (Math.hypot(x, y, z) || 1); K.sasaran(tuju.x, tuju.y, tuju.z, x * l, y * l, z * l, yaw); D.s += v * dt;
@@ -298,7 +298,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     } else document.querySelector('#menu .ctl').innerHTML = '<b>Papan tik siap.</b> Kiri W A S D, kanan tombol panah. Gamepad juga bisa dipakai.';
     pasangRemote();
     for (const m of mainScene.meshes) if (m.subMeshes && m.getTotalVertices() > 0) for (const s of m.subMeshes) try { s.setBoundingInfo(m.getBoundingInfo()); } catch (e) { catat('batas ' + m.name, e); }      // modul yang memangkas indexCount (LOD) kehilangan batas submesh, lalu pengurutan benda tembus pandang galat
-    pasangPilihanMutu(); pasangPemain(); pasangMisi(); pasangBot(); pasangBalap();
+    pasangPilihanMutu(); pasangPemain(); pasangMisi(); pasangBot(); pasangBalap(); pasangBareng();
     engine.runRenderLoop(sekali);
   };
   // remote DJI asli lewat kabel USB (remote.js)
@@ -338,6 +338,9 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     let t0 = 0; bagi('bot'); World.gantiPandangan = () => !!Bt && Bt.gantiPandangan(); World.letakBot = () => Bt && Bt.keadaan.nyala ? Bt.D.p : null; perbaruan.push(['bot', (E, t) => { if (Bt) Bt.perbarui(Math.max(0, Math.min(.1, t - t0))); t0 = t; }]);
   }
   // mode balapan (balap.js): di sini hanya tombolnya, lintasan dan drone bot dibuat saat pertama dibuka
+  function pasangBareng() {
+    if (!K || !window.Bareng) return; try { const Br = API.modul.bareng = Bareng.pasang({ D, K, cam, engine, balap: () => Bl, jadwal: API.modul.jadwal, misi: () => Ms, jatuhP: () => API.modul.jatuh, catat }); perbaruan.push(['bareng', () => Br.perbarui()]); World.jalanTerus = () => !!(Bl && Bl.fase && Bl.bersama); } catch (e) { catat('bareng', e); }
+  }
   function pasangBalap() {
     if (!K || !window.Balap || !API.modul.tabrak) return; try { Bl = API.modul.balap = Balap.pasang({ scene: mainScene, cam, engine, D, K, tinggi: T ? T.tinggi : groundAt, tajuk, batas: API.batasTerbang, T: API.modul.tabrak, misi: () => Ms, bot: () => Bt, jatuhP: () => API.modul.jatuh, nyata: () => benturNyata, suara: () => API.modul.suara, udara: cahaya, cahaya: C, dasar: MODUL, lokasi: window.Lokasi ? Lokasi.nama : 'lembah-kereta', benih: +new URLSearchParams(location.search).get('benih') || undefined, catat }); } catch (e) { catat('balap', e); return; }
     if (!Bl) return; let t0 = 0; perbaruan.push(['balap', (E, t) => { Bl.perbarui(Math.max(0, Math.min(.1, t - t0))); t0 = t; }]);

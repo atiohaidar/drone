@@ -717,6 +717,7 @@ function pasang(o = {}) {
     foto,
     get pip() { return hitungPip; },
     get ctx() { return ctx; },
+    get bus() { return utama; },
     get bisu() { return bisu; },
     set bisu(v) { bisu = !!v; },
     buang() {
