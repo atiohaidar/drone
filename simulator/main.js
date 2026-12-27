@@ -188,7 +188,7 @@ function frame() {
   if (World.lod) World.lod(); else if (!OPT[opt].flat && (lodT -= dt) <= 0) { lod(); lodT = .4; }
   const E = cam.position, W = engine.getRenderWidth(), Hh = engine.getRenderHeight(); World.tiapFrame?.(E); for (const m of mats) { m.setVector3('eye', E); m.setFloat('time', time); } M.water.material.setVector2('res', new BABYLON.Vector2(W, Hh)); M.prop.setFloat('spin', TEST.shot ? .6 : time * 31);
   COURSE.forEach((g, i) => { if (g.m) g.m.material.setColor3('paint', i === D.gate ? new BABYLON.Color3(.9, .13, .025) : new BABYLON.Color3(.62, .62, .58)); });
-  scene.render(); World.sesudahBingkai?.(); hud(raw);
+  scene.render(); World.sesudahBingkai?.(); hud(raw); window.Info?.bingkai(raw, performance.now() - now);
 }
 // ---------- HUD ----------
 let fr = [], pt = 0, menuWas, kaliHud = 0; const vals = document.querySelectorAll('[data-v]');

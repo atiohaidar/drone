@@ -4,6 +4,8 @@ Terbaru di atas. Keputusan yang berubah tidak dihapus: barisnya ditandai "digant
 
 | Waktu | Keputusan | Alasan |
 |---|---|---|
+| 27 Des 2026, 13:01 WIB | Di mode ruangan, kalau yang masuk lebih dari 5 orang, semua pemain ditanya mau jadi server atau tidak, lengkap dengan risikonya. Yang pertama setuju jadi server dan pertanyaan di pemain lain langsung hilang. Sampai 5 orang tetap seperti sekarang. | Jadi server menghabiskan kuota lebih banyak, jadi harus setuju dulu. |
+| 27 Des 2026, 13:01 WIB | Tambah pilihan di menu untuk menampilkan info real time: FPS, prosesor, kuota terpakai, dan lainnya. Datanya harus asli, 0 juga tidak apa-apa. | Biar tahu penggunaannya berapa. |
 | 27 Des 2026, 11:40 WIB | Tambah mode grafik yang jauh lebih ringan dari Ringan (Super ringan) | Di HP vivo Y19s sangat tersendat |
 | 27 Des 2026, 11:40 WIB | Layar loading berisi info drone disetujui, boleh terbit | "aku suka gitu loading nya" |
 | 27 Des 2026, 11:22 WIB | Informasi di layar loading lebih ke hal teknis dan sparepart drone, bukan aturan. | |
