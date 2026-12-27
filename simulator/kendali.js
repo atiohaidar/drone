@@ -315,6 +315,7 @@ function buat(opsi) {
     mode(n) { const i = NAMA.indexOf(n); if (i >= 0) modeDipilih = i; return NAMA[modeDipilih]; },
     sasaran(x, y, z, vx, vy, vz, yaw) { jalan.ada = true; jalan.x = x; jalan.y = y; jalan.z = z; jalan.vx = vx; jalan.vy = vy; jalan.vz = vz; jalan.yaw = yaw; },      // terbang otomatis: drone mengejar titik ini dengan fisika yang sama (dipanggil tiap bingkai selama D.auto)
     rumah(x, z, yaw) { rumah.ada = true; rumah.x = x; rumah.z = z; rumah.y = tinggi(x, z); if (yaw !== undefined) rumah.yaw = yaw; }, batal: batalPulang, remote(r) { remote = r; }, benturan(j) { if (jatuh) { if (jatuh.aktif) s.pt = s.rl = s.ptr = s.rlr = s.yr = 0; jatuh.ulang(); } jatuh = j || null; nyata = false; },
+    pindah(D) { const { x, y, z, yaw } = rumah, ada = rumah.ada; ulang(D); if (ada) { rumah.x = x; rumah.y = y; rumah.z = z; rumah.yaw = yaw; } },          // terbang di letak baru, titik pulang tetap
     lanjut(D) { const a = jatuh && jatuh.titikUlang(); if (!a) return false; const x = rumah.x, y = rumah.y, z = rumah.z, w = rumah.yaw; D.p.x = a.x; D.p.y = a.y; D.p.z = a.z; D.yaw = a.yaw; ulang(D); rumah.x = x; rumah.y = y; rumah.z = z; rumah.yaw = w; jatuh.tandai(a); return true; },
     aktif(ya) { aktif = !!ya; if (!aktif) netral(); }, angin(v) { angin = Math.max(0, angka(v)); }, buang() { for (const f of bersih) f(); bersih.length = 0; netral(); } };
 }

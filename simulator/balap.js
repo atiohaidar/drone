@@ -330,8 +330,10 @@ function pasang(o) {
     tp.langkah(dt); const M = Ms(), Jp = o.jatuhP(); if (M) M.baterai = 100; if (Jp && (Jp.celaka() || Jp.diam)) { P0.tJ += dt; if (P0.tJ > JEDA_JATUH && !tp.tunggu(P0)) kembaliBebas(); } else P0.tJ = 0;
   }
   // kotak peluru dan tempat kembali tersebar di sekitar alas. Urutannya tetap, jadi sama di semua perangkat
+  let amanE = null; BL.lapang = (x, y, z, r) => (amanE ||= aturAman())(x, y, z, r);
+  function aturAman() { const kosong = ambilJalur(daftar[0].id).kosong, rel = Tempat.modul.jalurRel || []; return (x, y, z, r) => { if (!kosong(x, y, z, r)) return false; for (const j of rel) { const d = j.terdekat(x, z); if (d.jarak < 4 && abs(y - j.letak(d.s)[1]) < 7) return false; } return true; }; }
   function arena() {
-    const A = Ms().alas, kosong = ambilJalur(daftar[0].id).kosong, rel = Tempat.modul.jalurRel || [], aman = (x, y, z, r) => { if (!kosong(x, y, z, r)) return false; for (const j of rel) { const d = j.terdekat(x, z); if (d.jarak < 4 && abs(y - j.letak(d.s)[1]) < 7) return false; } return true; }, sebar = (n, r0, r1, y0, dy, jarak, a0) => { const L = []; for (let i = 0; i < 90 && L.length < n; i++) { const r = r0 + (r1 - r0) * sqrt(i % 30 / 30), a = a0 + i * 2.39996, x = A.x + sin(a) * r, z = A.z - cos(a) * r; for (let k = 0; k < 4; k++) { const y = max(tinggi(x, z), A.y - 6) + y0 + (i % 3) * dy + k * 2.5; if (aman(x, y, z, 1.3)) { if (L.every(q => hypot(q.x - x, q.y - y, q.z - z) > jarak)) L.push({ i: 0, u: 0, x, y, z, t: 0, s: 1 }); break; } } } return L; };
+    const A = Ms().alas, aman = BL.lapang, sebar = (n, r0, r1, y0, dy, jarak, a0) => { const L = []; for (let i = 0; i < 90 && L.length < n; i++) { const r = r0 + (r1 - r0) * sqrt(i % 30 / 30), a = a0 + i * 2.39996, x = A.x + sin(a) * r, z = A.z - cos(a) * r; for (let k = 0; k < 4; k++) { const y = max(tinggi(x, z), A.y - 6) + y0 + (i % 3) * dy + k * 2.5; if (aman(x, y, z, 1.3)) { if (L.every(q => hypot(q.x - x, q.y - y, q.z - z) > jarak)) L.push({ i: 0, u: 0, x, y, z, t: 0, s: 1 }); break; } } } return L; };
     return { kotak: sebar(16, 9, 80, 2.4, 1.6, 11, .7), mulai: sebar(10, 22, 70, 5, 2, 12, 2), N: 1, lebar: [1], A };
   }
   function kembaliBebas() {          // di udara, di tempat yang paling jauh dari teman, menghadap ke tengah

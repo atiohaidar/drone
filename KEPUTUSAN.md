@@ -4,6 +4,7 @@ Terbaru di atas. Keputusan yang berubah tidak dihapus: barisnya ditandai "digant
 
 | Waktu | Keputusan | Alasan |
 |---|---|---|
+| 27 Des 2026, 07:20 WIB | Fitur mengikuti teman cukup Susul saja, dan user yang mau disusul bisa dipilih. Tonton teman tidak dibuat. | |
 | 27 Des 2026, 07:04 WIB | HUD dan menu dirapikan terus sampai mudah digunakan. | Terlalu banyak informasi, HUD tidak rapi, orang bisa bingung memakainya. |
 | 27 Des 2026, 06:55 WIB | Roda kamera atas bawah tampil di layar sentuh saat balapan dan tembak-tembakan, dan arah kamera tetap diingat sesudah jatuh. | |
 | 27 Des 2026, 06:08 WIB | Waktu main bareng, warna drone sendiri harus sama dengan warna pemainnya: kalau user biru, di layarnya juga biru. | Yang sekarang tidak konsisten. |
