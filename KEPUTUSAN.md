@@ -4,6 +4,7 @@ Terbaru di atas. Keputusan yang berubah tidak dihapus: barisnya ditandai "digant
 
 | Waktu | Keputusan | Alasan |
 |---|---|---|
+| 27 Des 2026, 10:56 WIB | Layar loading menampilkan informasi drone yang bermanfaat, misalnya regulasi, lengkap dengan sumbernya. Rencananya ditunjukkan lewat screenshot dulu sebelum diterbitkan. | Banyak orang mungkin belum tahu. |
 | 27 Des 2026, 07:49 WIB | Menu harus langsung dimengerti orang awam dan langsung terasa gamenya, dengan informasi yang seimbang. Dicek oleh agent yang berperan sebagai orang awam. | Orang tidak pusing karena kebanyakan informasi. |
 | 27 Des 2026, 07:49 WIB | Dicek dan diringankan untuk HP berspesifikasi rendah. | |
 | 27 Des 2026, 07:36 WIB | Pohon di kampus Tel-U, di sekitar TULT, dikurangi. Yang tiba-tiba muncul aneh dibetulkan. | Aslinya tidak selebat itu. |
