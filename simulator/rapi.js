@@ -1,0 +1,69 @@
+// Merapikan HUD dan menu. Dipasang tempat.js paling akhir, sesudah semua modul menaruh tombolnya: Rapi.pasang({ D, K, misi(), balap(), bot(), suara() }) -> { perbarui() }
+// Aturannya: di layar hanya yang dibutuhkan sekarang; semua pilihan ada di menu, dibagi empat tab. Baris pilihan tetap milik modulnya, di sini hanya dipindah.
+(() => {
+const GAYA = `
+.tempat .h2 .bar{gap:14px;padding:0 10px 0 16px}.tempat .h2 .bar .sembunyi,.tempat .h2 .bar [data-balap],.tempat .h2 .bar [data-bareng]:not(.ramai),.tempat .h2 .bar #bot-tonton:not(.ya){display:none!important}
+.tempat .h2 .bar button{padding:0 9px}.tempat .h2 .bar [data-a=menu]{background:#fff;color:#191a18;height:28px;border-radius:7px;padding:0 13px}.tempat .h2 .bar [data-bareng]::before{content:'';display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#7fd07a}
+body:not(.m-gerbang) .h2 .bar>[data-v=t],body:not(.m-gerbang) .h2 .bar>.barTugas{display:none!important}
+.tempat .h2 .tele{display:flex;gap:26px;align-items:baseline;white-space:nowrap}.tempat .h2 .tele small:first-child{margin:0 3px 0 0;opacity:.9}.tempat .h2 .tele b{font-size:22px}.tempat .h2 .tele .off{display:none}
+body:not(.touch) #roda{display:none}.balapan #petunjuk,.menonton #petunjuk,.touch #petunjuk,.tembakBebas #petunjuk{display:none}
+#petunjuk{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);display:flex;gap:8px 18px;align-items:center;padding:9px 15px;border-radius:9px;background:#191a18c8;color:#fff;font:500 14px Inter,system-ui,sans-serif;white-space:nowrap;transition:opacity .4s}#petunjuk.off{opacity:0}
+.kk{display:inline-flex;gap:3px;margin-right:6px;vertical-align:middle}.kk kbd{min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;border-radius:5px;font:600 12px/20px Inter,system-ui,sans-serif;text-align:center;border:1px solid currentColor}
+.tempat #menu{background:#191a1870}.tempat #menu .p{inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 24px));height:min(560px,calc(100% - 24px));padding:20px 22px 18px;border-radius:14px;background:#fcfcfa;box-shadow:0 8px 30px #0005;overflow:hidden;display:flex;flex-direction:column;gap:14px}
+.tempat #menu h1{font-size:clamp(20px,4vh,26px);margin:0;flex:none}#menu .tab{display:flex;flex:none;gap:4px;padding:3px;border-radius:10px;background:#ecece6}#menu .tab button{flex:1;height:36px;border-radius:7px;font:600 14px Inter,system-ui,sans-serif;color:#5c5c55;white-space:nowrap;padding:0 4px}#menu .tab button[aria-selected=true]{background:#fcfcfa;color:var(--ink);box-shadow:0 1px 3px #0003}
+#menu .isi{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain}#menu .isi>div{display:grid;gap:14px;align-content:start}#menu .isi>div[hidden]{display:none}#menu .isi .suasana,#menu .isi .ket,#menu .isi .daf,#menu .isi .dua{margin:0}
+#menu .isi .suasana{display:grid;grid-template-columns:1fr;gap:6px;font-size:14px}#menu .isi .suasana>span:first-child{font-weight:600}#menu .isi .mutu{font-weight:600}#menu .isi .suasana small{font-weight:400}#menu .isi .pilih{flex:none}#menu .isi .tmpt{display:grid;grid-template-columns:1fr 1fr}#menu .isi .ket{font-size:13px}
+#menu .kartu{display:grid;grid-template-columns:1fr 1fr;gap:9px}#menu .kartu button{display:grid;gap:2px;align-content:center;text-align:left;min-height:66px;padding:9px 13px;border:1.5px solid #d9d9d2;border-radius:11px;font:600 16px Inter,system-ui,sans-serif;color:var(--ink)}#menu .kartu span{font:400 13px/1.3 Inter,system-ui,sans-serif;color:#5c5c55}#menu .kartu button[aria-pressed=true]{border-color:var(--gate);box-shadow:inset 0 0 0 1px var(--gate)}@media(hover:hover){#menu .kartu button:hover{border-color:#8d8d84}}
+#menu .isi .mutu,#menu .isi .daf,#menu .isi .ctl{order:0}#menu .isi .pil{display:none}.balapan #menu .kartu,.balapan #menu .daf{display:none}body:not(.balapan) #menu .dua{display:none}.balapan #menu .barengT,.balapan #menu .kaki .go{display:none}.balapan #menu .balapT{flex-direction:column}.balapan #menu .balapT button{flex:none;height:48px}
+#menu .kaki{flex:none;display:flex;gap:8px}#menu .kaki .lanjut,#menu .kaki .go{position:static;box-shadow:none;margin:0;height:46px;font-size:15px;border-radius:10px}#menu .kaki .lanjut{flex:1.7}#menu .kaki .go{flex:1}
+#menu .isi .ctl{margin:0;padding:0;display:grid;gap:14px;justify-items:start}#menu .ctl p{margin:0}#menu .ctl .tk{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;margin:0;width:100%}#menu .ctl h2{font:600 14px Inter,system-ui,sans-serif;margin:0;color:var(--ink)}#menu .ctl .tk dt,#menu .ctl .tk dd{margin:0}
+@media(max-height:480px){.tempat #menu .p{padding:12px 16px;gap:9px;width:min(700px,calc(100vw - 24px))}#menu .kartu{grid-template-columns:1fr 1fr 1fr}#menu .kartu button{min-height:54px;padding:6px 11px;font-size:15px}#menu .kaki .lanjut,#menu .kaki .go{height:40px}#menu .tab button{height:32px}#menu .isi .tmpt{grid-template-columns:1fr 1fr 1fr}#petunjuk{bottom:50px}}
+@media(max-width:480px){.touch .h2 .tele{bottom:172px}#menu .tab button{flex:1 1 auto;font-size:13.5px}.tempat #menu .p{padding:16px 14px 14px}#menu .kartu button{padding:9px 11px;font-size:15px}.tempat .h2 .bar>.sp~.sp{display:block}.tempat .h2 .bar{gap:6px;padding:0 8px}.tempat .h2 .bar>span:has(.bat){display:inline!important}.balapan .h2 .bar>span:has(.bat){display:none!important}body:not(.balapan) .h2 .bar>b.st1:not(:empty){display:none!important}.touch .h2 .tele{justify-content:space-around}.tempat .h2 .tele b{font-size:18px}.tempat .h2 .bar [data-bareng].ramai{display:block}}
+@media(max-width:760px){#petunjuk{flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 32px)}}`;
+window.Rapi = { pasang(o) {
+  const { D, K } = o, $ = id => document.getElementById(id), buat = (t, a = {}, ...isi) => { const e = document.createElement(t); for (const k in a) k in e && k !== 'style' ? e[k] = a[k] : e.setAttribute(k, a[k]); e.append(...isi); return e; }, tulis = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+  document.head.append(buat('style', { textContent: GAYA })); const bar = document.querySelector('#h2 .bar'), p = document.querySelector('#menu .p'), cari = s => p.querySelector(s), kb = (...n) => buat('span', { className: 'kk' }, ...n.map(t => buat('kbd', {}, t)));
+  // ---------- bilah atas: baterai, keadaan khusus, C N S, Kamera, Menu ----------
+  const st = bar.querySelector('b:not(#bot-judul)'), angin = bar.querySelector('.wide'), bat = bar.querySelector('.bat').parentNode; st.classList.add('st1'); if (angin) angin.classList.add('sembunyi'); bar.prepend(bat); const jd = $('bot-judul'); if (jd) bar.prepend(jd);
+  const bb = bar.querySelector('[data-bareng]'), bt = $('bot-tonton'), jarakE = document.querySelector('#h2 .tele [data-v=d]').parentNode;
+  // ---------- menu ----------
+  const TAB = [['main', 'Main'], ['tempat', 'Tempat'], ['atur', 'Pengaturan'], ['tombol', 'Tombol']], isi = buat('div', { className: 'isi' }), tab = buat('div', { className: 'tab', role: 'tablist' }), P = {}, T = {};
+  const pilihTab = n => { for (const [k] of TAB) { P[k].hidden = k !== n; T[k].setAttribute('aria-selected', String(k === n)); } isi.scrollTop = 0; };
+  for (const [k, t] of TAB) { P[k] = buat('div', { id: 'tab-' + k, role: 'tabpanel' }); T[k] = buat('button', { type: 'button', role: 'tab' }, t); T[k].dataset.tab = k; T[k].onclick = () => pilihTab(k); tab.append(T[k]); isi.append(P[k]); }
+  const M = () => o.misi(), main = m => { const Ms = M(), mulai = !Ms.jalan || m === 'gerbang' || Ms.mode === 'gerbang' || D.auto; Ms.pilihMode(m); act(mulai ? 'fly' : 'menu'); };
+  const kartu = buat('div', { className: 'kartu' }), KT = [
+    ['bebas', 'Terbang bebas', 'Keliling sesukamu', () => main('bebas')],
+    ['bareng', 'Main bareng', 'Ajak teman lewat tautan', () => cari('.barengT').click(), () => o.bareng() && cari('.barengT')],
+    ['balap', 'Balapan', 'Lawan bot atau teman, biasa atau tempur', () => o.balap().buka(), () => o.balap()],
+    ['foto', '', '', () => main('foto')],
+    ['gerbang', 'Lewati gerbang', '10 gerbang, kejar waktu terbaik', () => main('gerbang')],
+    ['tonton', 'Tonton drone lain', 'Lihat cara menerbangkannya', () => { const b = o.bot(); b.atur(true); act(M().jalan ? 'menu' : 'fly'); b.tonton(true); }, () => o.bot()]
+  ].filter(k => !k[4] || k[4]()).map(([id, j, ket, f]) => { const b = buat('button', { type: 'button' }, buat('b', {}, j), buat('span', {}, ket)); b.dataset.main = id; b.onclick = f; kartu.append(b); return b; }), kt = n => KT.find(b => b.dataset.main === n);
+  const ambil = (n, ...s) => { for (const x of s) for (const e of p.querySelectorAll(x)) if (!P[n].contains(e)) P[n].append(e); };
+  P.main.append(kartu); ambil('main', '.dua', '.pil', '.daf'); ambil('tempat', '.suasana[aria-label="Tempat"]', '.suasana[aria-label="Suasana"]', '.ket');
+  ambil('atur', '.suasana.mutu', '.suasana[aria-label="Tabrakan"]', '.suasana[aria-label="Pemain lain"]', '.suasana[aria-label="Kontrol di layar"]'); { const l = P.atur.querySelector('[aria-label="Pemain lain"]'); if (l) { tulis(l.querySelector('span'), 'Drone lain yang terbang sendiri'); l.querySelector('.pilih').lastChild.hidden = true; } }
+  { const S = o.suara(); if (S) { const b = [['Nyala', false], ['Mati', true]].map(([t, v]) => { const e = buat('button', { type: 'button' }, t); e.onclick = () => { if (!!o.suara().bisu !== v) dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM' })); segar(); }; e.v = v; return e; }), q = buat('div', { className: 'suasana', role: 'group' }, buat('span', {}, 'Suara'), buat('div', { className: 'pilih' }, ...b)); q.setAttribute('aria-label', 'Suara'); P.atur.prepend(q); T.suara = b; } }
+  // tombol: tabel pendek, bukan paragraf
+  const ctl = cari('.ctl'), tabel = L => buat('dl', { className: 'tk' }, ...L.flatMap(([k, t]) => [buat('dt', {}, k), buat('dd', {}, t)])); for (const e of [...ctl.childNodes]) if (e.nodeType === 3 || e.tagName === 'B') e.remove();
+  const papan = [buat('h2', {}, 'Terbang'), tabel([[kb('W', 'S'), 'Naik, turun'], [kb('A', 'D'), 'Putar kiri, kanan'], [kb('↑', '↓', '←', '→'), 'Maju, mundur, geser. Lepas = mengerem'], [kb('T'), 'Lepas landas atau mendarat'], [kb('1', '2', '3'), 'C halus, N normal, S cepat'], [kb('Shift'), 'Cepat sementara'], [kb('H'), 'Pulang sendiri'], [kb('R'), 'Ulang dari awal, atau ke gerbang terakhir']]),
+    buat('h2', {}, 'Kamera'), tabel([[kb('Q', 'E'), 'Kamera ke atas, ke bawah (atau roda tetikus)'], [kb('C'), 'Ganti pandangan'], [kb('F'), 'Ambil foto. Di mode tempur: tembak'], [kb('V'), 'Dekatkan layar HP di remote'], [kb('B'), 'Tonton drone lain']]), buat('h2', {}, 'Lainnya'), tabel([[kb('Esc'), 'Menu'], [kb('M'), 'Suara']])];
+  const sentuhan = [buat('h2', {}, 'Layar sentuh'), tabel([['Lingkaran kiri', 'Naik turun dan putar'], ['Lingkaran kanan', 'Maju mundur dan geser. Lepas = mengerem'], ['Tombol bulat', 'Ambil foto. Di mode tempur: tembak'], ['Batang di kanan', 'Kamera ke atas, ke bawah'], ['Kamera', 'Ganti pandangan'], ['C N S', 'Halus, normal, cepat']])];
+  const wadahT = buat('div', { style: 'display:grid;gap:10px;width:100%' }); ctl.prepend(wadahT); ctl.append(buat('p', {}, 'Gamepad juga bisa dipakai.')); P.tombol.append(ctl);
+  const kaki = buat('div', { className: 'kaki' }, cari('.lanjut'), cari('.go')); p.querySelector('h1').after(tab, isi, kaki); pilihTab('main');
+  // ---------- petunjuk singkat untuk yang baru datang (papan tik saja, tiga kunjungan pertama) ----------
+  let kali = 0; try { kali = +localStorage.getItem('drone-petunjuk') || 0; localStorage.setItem('drone-petunjuk', kali + 1); } catch { }
+  const pt = buat('div', { id: 'petunjuk' }, ...[[['T'], 'lepas landas'], [['W', 'S'], 'naik turun'], [['A', 'D'], 'putar'], [['↑', '↓', '←', '→'], 'gerak'], [['Esc'], 'menu']].map(([k, t]) => buat('span', {}, kb(...k), t))); $('h2').append(pt); let sisa = kali < 3 ? 9 : 0, menuTadi = false, sentuhTadi = null, t0 = 0;
+  function segar() {
+    const Ms = M(), n = Ms.jumlahFoto(), J = o.bareng() && o.bareng().J; for (const b of KT) b.setAttribute('aria-pressed', String(Ms.jalan && b.dataset.main === Ms.mode)); const f = kt('foto'); tulis(f.firstChild, n.tugas ? 'Misi terbang' : 'Misi foto'); tulis(f.lastChild, n.ada + ' dari ' + n.semua + (n.tugas ? ' tugas beres' : ' foto terkumpul'));
+    const g = kt('gerbang'); if (n.terbaik) tulis(g.lastChild, 'Terbaikmu ' + n.terbaik); const b = kt('bareng'), r = o.bareng() ? o.bareng().kawan().length : 0; if (b) tulis(b.lastChild, r ? 'Sedang bareng ' + (r + 1) + ' orang' : J ? 'Ruangan terbuka, menunggu teman' : 'Ajak teman lewat tautan'); if (T.suara) for (const e of T.suara) e.setAttribute('aria-pressed', String(!!o.suara().bisu === e.v));
+    const s = document.body.classList.contains('touch') && matchMedia('(pointer:coarse)').matches; if (s !== sentuhTadi) { sentuhTadi = s; wadahT.replaceChildren(...(s ? sentuhan : papan)); } T.tombol.textContent = s ? 'Kontrol' : 'Tombol';
+  }
+  segar();
+  return { segar, pilihTab, perbarui() {
+    const t = performance.now(), dt = Math.min(.5, (t - t0) / 1000); if (dt < .2) return; t0 = t; const k = K.keadaan, Ms = M(), b = o.bareng(), bl = o.balap(), lomba = !!(bl && bl.fase), nonton = !!(o.bot() && o.bot().keadaan.menonton);
+    if (D.menu !== menuTadi) { menuTadi = D.menu; if (D.menu) { pilihTab('main'); segar(); } } else if (D.menu) segar();
+    const c = document.body.classList; c.toggle('m-gerbang', Ms.mode === 'gerbang' && !lomba); c.toggle('menonton', nonton); if (bb) bb.classList.toggle('ramai', !!(b && b.kawan().length) && !lomba); if (bt) bt.classList.toggle('ya', nonton); jarakE.classList.toggle('off', k.jarak < 30 || lomba);
+    if (sisa > 0 && !D.menu && !lomba && !k.darat) sisa -= dt; const l = !(sisa > 0) || D.menu || !!(World.adaPengendali && World.adaPengendali()); pt.classList.toggle('off', l); if (sisa <= 0 && !pt.hidden) setTimeout(() => { pt.hidden = true; }, 500);
+  } };
+} };
+})();

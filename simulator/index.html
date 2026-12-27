@@ -73,20 +73,20 @@ b{font-weight:600}.n{font-variant-numeric:tabular-nums}
  <div id="mark"><svg viewBox="0 0 18 18"><path d="M2 5l7 9 7-9z"/></svg><span class="n" id="md"></span></div>
  <section class="h1" id="h1" hidden>
   <div class="box tl"><b class="barTugas">Gerbang <span data-v="g"></span></b> <span class="n" data-v="t"></span><div class="dots" id="dots"></div></div>
-  <div class="box tr"><button data-a="cam">Kamera</button><button data-a="menu">Jeda</button></div>
+  <div class="box tr"><button data-a="cam">Kamera</button><button data-a="menu">Menu</button></div>
   <div class="box bc"><div><b class="n" data-v="s"></b><small>m/dtk</small></div><div><b class="n" data-v="h"></b><small>m tinggi</small></div><div><b class="n">82</b><small>% baterai</small></div></div>
  </section>
  <section class="h2" id="h2" hidden>
-  <div class="bar"><b>Mode P</b><span class="wide">Angin <span class="n" data-v="w"></span> m/dtk</span><span class="sp"></span><b class="barTugas">Gerbang <span data-v="g"></span></b><span class="n" data-v="t"></span><span class="sp"></span><span><span class="bat"><i></i></span>82%</span><span id="kecepatan" role="group" aria-label="Mode kecepatan" hidden><button data-m="tenang" title="C, halus: 4 m/dtk">C</button><button data-m="normal" title="N, normal: 8 m/dtk">N</button><button data-m="cepat" title="S, sport: 13 m/dtk">S</button></span><button data-a="layar" id="layar" hidden>Layar</button><button data-a="cam">Kamera</button><button data-a="menu">Jeda</button></div>
+  <div class="bar"><b>Mode P</b><span class="wide">Angin <span class="n" data-v="w"></span> m/dtk</span><span class="sp"></span><b class="barTugas">Gerbang <span data-v="g"></span></b><span class="n" data-v="t"></span><span class="sp"></span><span><span class="bat"><i></i></span>82%</span><span id="kecepatan" role="group" aria-label="Mode kecepatan" hidden><button data-m="tenang" title="C, halus: 4 m/dtk">C</button><button data-m="normal" title="N, normal: 8 m/dtk">N</button><button data-m="cepat" title="S, sport: 13 m/dtk">S</button></span><button data-a="layar" id="layar" hidden>Layar</button><button data-a="cam">Kamera</button><button data-a="menu">Menu</button></div>
   <div id="titik" hidden></div>
   <canvas id="mini" width="296" height="296"></canvas>
-  <div class="tele n"><div><small>T</small> <b data-v="h"></b><small>m</small></div><div><b data-v="s"></b><small>m/dtk</small></div><div><small>J</small> <b data-v="d"></b><small>m</small></div><div><b data-v="vs"></b><small>m/dtk <span class="wide">naik</span></small></div></div>
+  <div class="tele n"><div><small>Tinggi</small> <b data-v="h"></b><small>m</small></div><div><small>Laju</small> <b data-v="s"></b><small>m/dtk</small></div><div><small>Jarak</small> <b data-v="d"></b><small>m</small></div><div class="off" hidden><b data-v="vs"></b></div></div>
  </section>
  <section class="h3" id="h3" hidden>
   <div class="t"><span data-v="g"></span> &nbsp; <span class="n" data-v="t"></span></div>
   <div class="l n"><span data-v="s"></span><small>m/dtk</small></div><div class="r n"><span data-v="h"></span><small>m</small></div>
   <svg viewBox="-180 -60 360 120"><g id="hor"><path d="M-170 0H-60M60 0H170M-170 0v8M170 0v8"/></g></svg>
-  <div class="b">P &nbsp; 82%</div><button class="m" data-a="menu">Jeda</button>
+  <div class="b">P &nbsp; 82%</div><button class="m" data-a="menu">Menu</button>
  </section>
  <section id="menu" hidden><div class="p"><h1>Mau terbang di&nbsp;mana?</h1>
   <button class="map" aria-pressed="true">Tikungan Padalarang <span>10 gerbang</span></button><button class="map" aria-pressed="false">Hutan pinus <span>10 gerbang</span></button><button class="map" aria-pressed="false">Hanggar <span>8 gerbang</span></button>
@@ -108,7 +108,7 @@ document.documentElement.classList.toggle('tempat', aktif);
 // berkas gambar dan peta diminta sekarang juga, berbarengan. Modul memintanya lagi satu per satu nanti dan langsung dapat dari simpanan peramban
 if (aktif) for (const f of [...['peta.json', 'tinggi.bin', 'tanah.webp', 'kelas.png', 'petak.png'].map(f => Lokasi.p.dasar + f), ...['atlas.jpg', 'kereta-lok.jpg', 'kereta-gerbong.jpg', 'drone.json', 'drone.bin'].map(f => 'aset/modul/' + f)]) fetch(f).then(r => r.arrayBuffer()).catch(() => { });
 if (aktif) (window.Mutu && Mutu.siap || Promise.resolve()).then(() => fetch('aset/modul/atlas-tanaman3' + (window.Mutu && /^(ringan|sedang)$/.test(Mutu.nama) ? '-kecil' : '') + '.webp')).then(r => r.arrayBuffer()).catch(() => { });   // gambar pohon menurut tingkat grafik yang dipilih
-if (aktif) for (const s of ['suasana.js', 'bahan.js', 'cahaya.js', 'lensa.js', 'siaran.js', 'suara.js', 'aset/modul/kereta.js', 'aset/modul/bangunan.js', ...(Lokasi.p.modul || []).map(m => 'aset/modul/' + m + '.js'), 'aset/modul/tanaman.js', 'aset/modul/remote-sirip.js', 'tanah.js', 'rel.js', 'tabrak.js', 'jatuh.js', 'kendali.js', 'remote.js', 'drone.js', 'rusak.js', 'pemain.js', 'misi.js', 'orang.js', 'bot.js', 'tempur.js', 'balap.js', 'tempat.js']) document.write('<script src="' + s + '"><\/script>');
+if (aktif) for (const s of ['suasana.js', 'bahan.js', 'cahaya.js', 'lensa.js', 'siaran.js', 'suara.js', 'aset/modul/kereta.js', 'aset/modul/bangunan.js', ...(Lokasi.p.modul || []).map(m => 'aset/modul/' + m + '.js'), 'aset/modul/tanaman.js', 'aset/modul/remote-sirip.js', 'tanah.js', 'rel.js', 'tabrak.js', 'jatuh.js', 'kendali.js', 'remote.js', 'drone.js', 'rusak.js', 'pemain.js', 'misi.js', 'orang.js', 'bot.js', 'tempur.js', 'balap.js', 'rapi.js', 'tempat.js']) document.write('<script src="' + s + '"><\/script>');
 }</script>
 <script src="main.js"></script>
 </body></html>
