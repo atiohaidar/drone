@@ -12,8 +12,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfd6d6;color:var(--in
 button{font:700 14px Nunito,system-ui,sans-serif;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gate);outline-offset:2px}
 b{font-weight:600}.n{font-variant-numeric:tabular-nums}
-#load{position:fixed;inset:0;display:grid;place-content:end center;gap:10px;padding:24px 24px 12vh;background:#1c1d1b center/cover;color:#fff;text-align:center;z-index:9;text-shadow:0 1px 4px #000c}#load b{font:800 24px/1.2 Nunito,system-ui,sans-serif}#load p{margin:0;font-size:16px;max-width:30em;min-height:3em}
-#load i{display:block;width:min(320px,70vw);height:6px;margin:auto;border-radius:3px;background:#ffffff50}#load i i{width:0;margin:0;background:#fff}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:24px max(24px,calc(50vw - 320px)) max(28px,env(safe-area-inset-bottom));background:#1c1d1b center/cover;color:#fff;z-index:9}#load[hidden]{display:none}#load b{font:700 16px/1.3 Nunito,system-ui,sans-serif;text-shadow:0 1px 4px #000c}
+#load .fk{background:#fcfcfa;color:#292925;border-radius:14px;padding:20px 22px 16px;margin-bottom:18px;min-height:212px;display:flex;flex-direction:column;gap:8px}#load .fk small{font:700 14px Nunito,system-ui,sans-serif;color:#b8410f}#load .fk h2{margin:0;font:800 clamp(21px,5.6vw,26px)/1.25 Nunito,system-ui,sans-serif}#load .fk p{margin:0;font-size:16px;line-height:1.5;color:#555650}#load .kk2{margin-top:auto;padding-top:10px;display:flex;gap:14px;align-items:center;justify-content:space-between;border-top:1px solid #dadad3}#load .fk a{font-size:13px;line-height:1.4;color:#555650;text-underline-offset:3px}#load .fk button{flex:none;height:40px;padding:0 14px;border:1.5px solid #292925;border-radius:10px;font:700 14px Nunito,system-ui,sans-serif;color:#292925;background:none}@media(max-height:480px){#load .fk{min-height:0;padding:12px 18px;margin-bottom:6px;gap:5px}}
+#load i{display:block;width:100%;height:6px;margin:0;border-radius:3px;background:#ffffff50}#load i i{width:0;margin:0;background:#fff}
 /* bar prototipe: bukan bagian dari desain */
 #proto{position:fixed;left:0;right:0;bottom:0;height:44px;background:var(--ink);color:#f4f4f0;display:flex;align-items:stretch;z-index:6;overflow-x:auto}
 #proto button{flex:none;padding:0 14px;white-space:nowrap;color:#b8b8ae}
@@ -94,9 +95,10 @@ b{font-weight:600}.n{font-variant-numeric:tabular-nums}
  <div class="st" id="sl" hidden><i></i></div><div class="st" id="sr" hidden><i></i></div>
 </div>
 <nav id="proto" aria-label="Pilih opsi"><button data-o="1">1 Diorama</button><button data-o="2">2 Lembah pagi</button><button data-o="3">3 Sinematik sore</button><button data-a="menu">Menu awal</button><button data-a="touch">Joystick</button><span id="perf" class="n"></span></nav>
-<div id="load"><b>Menyiapkan tempat</b><i><i id="lp"></i></i><p></p></div>
+<div id="load"><b>Menyiapkan tempat</b><i><i id="lp"></i></i></div>
+<script src="fakta.js"></script>
 <script src="lokasi.js"></script>
-<script>document.getElementById('load').style.backgroundImage = 'linear-gradient(#10130f00 40%,#10130fc0),url(aset/sampul/' + Lokasi.nama + '.webp)'; document.querySelector('#load b').textContent = 'Menuju ' + Lokasi.p.judul; document.querySelector('#load p').textContent = matchMedia('(pointer:coarse)').matches ? 'Lingkaran kanan untuk maju dan geser. Lingkaran kiri untuk naik dan berputar.' : 'Tombol panah untuk maju dan geser. W S untuk naik turun, A D untuk berputar.';</script>
+<script>document.getElementById('load').style.backgroundImage = 'linear-gradient(#10130f00 55%,#10130fd0),url(aset/sampul/' + Lokasi.nama + '.webp)'; document.querySelector('#load b').textContent = 'Menuju ' + Lokasi.p.judul; Fakta.pasang(document.getElementById('load'));</script>
 <script src="jaring.js"></script><script src="bareng.js"></script>
 <script src="mutu.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"></script>

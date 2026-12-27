@@ -4,6 +4,8 @@ Terbaru di atas. Keputusan yang berubah tidak dihapus: barisnya ditandai "digant
 
 | Waktu | Keputusan | Alasan |
 |---|---|---|
+| 27 Des 2026, 11:40 WIB | Tambah mode grafik yang jauh lebih ringan dari Ringan (Super ringan) | Di HP vivo Y19s sangat tersendat |
+| 27 Des 2026, 11:40 WIB | Layar loading berisi info drone disetujui, boleh terbit | "aku suka gitu loading nya" |
 | 27 Des 2026, 11:22 WIB | Informasi di layar loading lebih ke hal teknis dan sparepart drone, bukan aturan. | |
 | 27 Des 2026, 10:56 WIB | Layar loading menampilkan informasi drone yang bermanfaat, misalnya regulasi, lengkap dengan sumbernya (isi regulasi diganti 27 Des 2026). Rencananya ditunjukkan lewat screenshot dulu sebelum diterbitkan. | Banyak orang mungkin belum tahu. |
 | 27 Des 2026, 07:49 WIB | Menu harus langsung dimengerti orang awam dan langsung terasa gamenya, dengan informasi yang seimbang. Dicek oleh agent yang berperan sebagai orang awam. | Orang tidak pusing karena kebanyakan informasi. |
