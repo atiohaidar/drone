@@ -487,6 +487,27 @@ float kotakb(vec2 p,vec2 h,float r){p=abs(p)-h+r;return length(max(p,0.))+min(ma
 float alur(float x){float i=floor(x),f=x-i;f*=f*(3.-2.*f);return mix(acak(vec2(i,7.)),acak(vec2(i+1.,7.)),f);}
 float garis(float x,float w,float px){return smoothstep(w+px,w*.4,x)*min(1.,w*2./max(px,.0001));}
 const float DK=.13; // batas dekat: lebar satu titik layar dalam meter (sekitar 140 m pada 1080p). Di luar itu semua rincian di bawah memang sudah rata, jadi tidak dihitung
+#ifdef HEMAT
+// Super ringan: warna atlas, kusen sederhana, roda, lalu cahaya. Tanpa bercak, siar, dan foto bahan
+void main(){if(vK>1.){gl_FragColor=vec4(udara(vC,vP),1.);return;}
+bool seng=vK>.75,genteng=vK>.55&&!seng,buka=vK>.4&&vK<.46,beton=vK>.03&&vK<.05,tembok=vK>.009&&vK<.03,silo=vK>.1&&vK<.14,barang=vK>.14&&vK<.2,mobil=vK>.2&&vK<.4;vec3 n=normalize(vN),a=texture2D(atlasT,vU).rgb,v=normalize(eye-vP);vec2 f=fwidth(vU);
+if(vB<0.){if(tembok||buka||beton){gl_FragColor=vec4(kabut*.12,1.);return;}n=-n;}
+if(buka||barang||vU.x>=2.||abs(vU.x*2048.-532.)<=12.&&abs(vU.y*2048.-1292.)<=12.)a=vec3(1.);a*=vC;float kc=0.;
+if(buka){int m=int((vK-.4)*100.+.5);float px=max(f.x,f.y),te=min(min(vU.x,vM.x-vU.x),m==3||m==5?vU.y:min(vU.y,vM.y-vU.y)),r=smoothstep(.07-px*.5,.07+px*.5,te);a=mix(a,a*(m==1?vec3(.16,.16,.165):m==2?vec3(.50):m==3?vec3(.70):m==4?vec3(.30):vec3(.78)),r);kc=m==1?r:0.;}
+else if(genteng){float lg=dot(a,vec3(.33));a=mix(a,vec3(1.16,.96,.85)*lg*1.08+.015,.36);}
+else if(beton){a=mix(a,vec3(dot(a,vec3(.33))*.75+.13)*vec3(1.03,1.,.95),.55);a=min(a,vec3(.70,.69,.66));}
+else if(silo)a=mix(a,vec3(1.18,1.18,1.155),.85);
+else if(seng){float lm=dot(a,vec3(.3,.55,.15)),b=smoothstep(.025,.10,a.b-a.r);a=mix(a,mix(vec3(lm),a,1.5)*1.05,b);}
+else if(mobil){float id=floor(vU.x/20.);vec2 c=vec2(vU.x-id*20.-10.,vU.y);int k=int(id+.5);if(vK<.32&&(k==1||k==8||k==12))a=mix(vec3(.075),vec3(.42),smoothstep(.60,.50,length(c)));kc=vK>.32?.6:0.;}
+if(!buka&&!mobil&&!barang){vec3 G=texture2D(kotorT,(abs(n.y)>.6?vP.xz:vec2(vP.x+vP.z,vP.y*.6))*.12).rgb-.5;a*=1.+(beton||vK>.07&&vK<.1?.95:.55)*G.r+.2*G.g*(1.-abs(n.y));if(beton||vK>.07&&vK<.1)a*=.90;}          // satu ambil: bercak dan alur air
+#ifdef CAHAYA
+float t=caTeduh(vP,n),l=caBuka(vP+n*.6);vec3 L0=silo?FOTO_TEMBOK:vK>.94?FOTO_TEDUH:tembok||buka?mix(FOTO_TEMBOK,FOTO_TANAH,.45):mix(beton?mix(FOTO_TEDUH*1.15,FOTO_TEMBOK*1.12,clamp(dot(n,CA_MATAHARI)*t*2.5,0.,1.)):FOTO_TEMBOK,FOTO_TANAH,smoothstep(.2,.8,abs(n.y)));a=caFoto(a,L0*(1.-.5*smoothstep(.25,.9,-n.y)),n,t,l);
+#else
+float l=1.;a*=(.66+.46*clamp(dot(n,sunDir)*.85+.2,0.,1.)+.05*n.y);
+#endif
+if(kc>0.){float q=1.-max(dot(n,v),0.);q*=q;a=mix(a,kabut*vec3(.72,.78,.80)*(.35+.65*l),kc*min(.09+.8*q*q,.85));}
+gl_FragColor=vec4(udara(min(a,vec3(1.15)),vP),1.);}
+#else
 vec3 lapuk(vec3 a,float br,float bc,float h){float lm=dot(a,vec3(.3,.55,.15));return mix(a,lm*vec3(.83,.98,1.10)+vec3(.050,.052,.050),br*clamp(.50+.4*bc+.10*(h-.5),.34,.64));} // cat biru sedikit pudar kena matahari, tidak rata
 void main(){if(vK>1.){gl_FragColor=vec4(udara(vC,vP),1.);return;}
 vec3 n=normalize(vN),n0,v=eye-vP;float jr=length(v),p0=jr*titik*2.;v/=jr;
@@ -650,7 +671,9 @@ float t=terang,l=1.;a*=(.66+.46*clamp(dot(n,sunDir)*.85+.2,0.,1.)+.05*n.y)*(vB<0
 if(kain||daun)a+=vC*SURYA*(.34*max(-dot(n0,sunDir),0.)*t);
 if(cermin>0.){vec3 r=reflect(-v,seng?normalize(n0+(n-n0)*.35):n);float nv=max(dot(n,v),0.),F=clamp((F0+(1.-F0)*pow(1.-nv,5.))*cermin,0.,.85);vec3 R;if(kasar<.05)R=lingkung(r,kasar);else{R=pantulLangit(r,kasar);R=mix(kabut*vec3(.36,.38,.30),R,smoothstep(-.12,.10,r.y));}a=mix(a,R*(.35+.65*l),F);}
 if(kilap>0.){float s=pow(max(dot(n,normalize(v+sunDir)),0.),tajam)*kilap*t;a+=SURYA*s*step(0.,dot(n0,sunDir));}
-gl_FragColor=vec4(udara(min(a,vec3(1.15)),vP),1.);}`;
+gl_FragColor=vec4(udara(min(a,vec3(1.15)),vP),1.);}
+#endif
+`;
   // ---------- daftar segitiga yang disusun menurut kamera ----------
   // Semua titik tinggal di kartu grafis; yang diganti hanya daftar nomor segitiganya. Disusun ulang kalau kamera sudah bergeser 3 m atau berputar 8 derajat, dengan pandangan yang dilebihkan sebesar itu, jadi tidak ada yang hilang di tepi layar.
   // Dua daftar per bahan: kamera utama dan kamera drone di layar HP pemain bergantian tanpa saling menyusun ulang

@@ -106,7 +106,13 @@ float ibuD(vec3 p){vec3 e=p-ibu[p.x>0.?1:4].xyz;if(dot(e,e)>.0072)return 1.;retu
 float ibuD(vec3 p){return 1.;}
 #endif
 float medan(vec3 p){vec3 q=(vec3(abs(p.x),p.yz)-lo)*uk;return min(max(max(abs(q.x-.5),abs(q.y-.5)),abs(q.z-.5))>.5?bayang.x*.65:(texture(medanT,q).r-.35)*bayang.x,ibuD(p));}
+
+#ifdef HEMAT
+float matahari(vec3 p,vec3 s,float j){return 1.;}
+#else
 float matahari(vec3 p,vec3 s,float j){float t=bayang.y*(.6+.8*j),r=1.;for(int i=0;i<10;i++){float d=medan(p+s*t);r=min(r,.5+.5*bayang.w*d/t);if(r<.02||t>.11)break;t+=clamp(d,bayang.z*.35,bayang.z);}r=clamp(r,0.,1.);return r*r*(3.-2.*r);}
+#endif
+
 vec3 benjol(vec3 p,vec3 n,float h){vec3 a=dFdx(p),b=dFdy(p),r=cross(b,n),q=cross(n,a);float d=dot(a,r);vec3 g=sign(d)*(dFdx(h)*r+dFdy(h)*q);return normalize(max(abs(d),1e-12)*n-g);}
 vec4 acak(vec2 u){return texture2D(acakT,u);}vec2 UA,UB;float kB;vec4 dua(float k,float g){if(kB<.02)return texture2D(acakT,UA*k+g);if(kB>.98)return texture2D(acakT,UB*k+g);return mix(texture2D(acakT,UA*k+g),texture2D(acakT,UB*k+g),kB);}vec4 lipat(vec2 k,float b){return mix(texture2D(acakT,UA*k,b),texture2D(acakT,UB*k,b),kB);}
 void main(){vec3 n=normalize(vN),p=vO,v=normalize(eye-vP);float jenis=floor(vW.a*10.+.5),h=0.,kilap=.04,kasar=.8,tembus=0.,lampu=0.;vec3 w=vW.rgb;
@@ -169,7 +175,13 @@ const VB = () => KEPALA() + cahayaGL() + `attribute vec3 position;attribute vec2
 const FB = () => KEPALA() + `varying vec2 vU;varying vec3 vP;varying float vT;uniform sampler2D bentukT;uniform vec4 pilih;uniform vec3 kaki;
 float ambil(float k,vec2 u){vec2 c=vec2(mod(k,8.),floor(k/8.));return texture2D(bentukT,(c+clamp(u,vec2(.01),vec2(.99)))/vec2(8.,2.)).r;}
 float isi(vec2 u){return mix(ambil(pilih.x,u),ambil(pilih.y,u),pilih.z);}
-void main(){float b=.012+.075*vU.y,a=.28*isi(vU);for(int i=0;i<6;i++){float t=float(i)*1.0472;a+=.12*isi(vU+vec2(cos(t),sin(t)*pilih.w)*b);}float s=length(vP.xz-kaki.xz);a*=smoothstep(0.,.03,min(min(vU.x,1.-vU.x),min(vU.y,1.-vU.y)));a=max(a*.66*vT,.55*exp(-s*s*22.));gl_FragColor=vec4(vec3(.05,.055,.05),a);}`;
+
+#ifdef HEMAT
+void main(){float s=length(vP.xz-kaki.xz),a=isi(vU)*smoothstep(0.,.03,min(min(vU.x,1.-vU.x),min(vU.y,1.-vU.y)));gl_FragColor=vec4(vec3(.05,.055,.05),max(a*.66*vT,.55*exp(-s*s*22.)));}
+#else
+void main(){float b=.012+.075*vU.y,a=.28*isi(vU);for(int i=0;i<6;i++){float t=float(i)*1.0472;a+=.12*isi(vU+vec2(cos(t),sin(t)*pilih.w)*b);}float s=length(vP.xz-kaki.xz);a*=smoothstep(0.,.03,min(min(vU.x,1.-vU.x),min(vU.y,1.-vU.y)));a=max(a*.66*vT,.55*exp(-s*s*22.));gl_FragColor=vec4(vec3(.05,.055,.05),a);}
+#endif
+`;
 
 function pasang({ scene, cam, engine, K, D, tinggi, kelas, penghalang, mulai, tempat, sunDir, sembunyi }) {          // tempat = [x, z] tetap dari paket; tanpa itu dicari di belakang mulai
   // ---------- tempat berdiri: pematang terdekat di belakang titik mulai yang lapang ----------
@@ -242,7 +254,7 @@ function pasang({ scene, cam, engine, K, D, tinggi, kelas, penghalang, mulai, te
     const D = dt3(n, J.up), q = kur(p, J.k), jau = dt3(q, J.ax) < -.03 || m > .003, ku = jau ? -4 : dt3(q, J.ax) / J.h * 1.1, kv = jau ? 4 * Math.sign(dt3(q, J.sm)) : dt3(q, J.sm) / J.l, lp = 1 - halus(.001, .011, dekat), Ts = .5 + (T - .5) * (1 - halus(.001, .009, m));
     let g = [0, 0]; if (j0 || T1 > .05 && d1 < .030) { const t = j0 ? T : Math.min(T1, 1.2); g = [10 + jepit(t, 0, 3), j0 && T > 1.3 ? 1 : 1 - halus(.0125, .029, d1)]; } else if (J === JARI[1]) g = [30 + jepit(T, 0, 3), lp];
     return [KULIT, [Ts, D * (j0 && T < 1 ? 1 : lp), ku, kv], g]; };
-  const HT = window.Mutu && Mutu.nama === 'ringan' ? .0032 : .0025;
+  const HT = window.Mutu && Mutu.p.hp ? .0032 : .0025;
   G.medan((x, y, z) => { const d = tangan(x, y, z), t = (x - .1475) * manset.ax[0] + (y + .063) * manset.ax[1] + (z - .033) * manset.ax[2]; return Math.max(d, t); }, [.036, -.110, -.080], [.195, .158, .060], HT, isiTangan, tangan);
   G.medan((x, y, z) => Math.max(manset.f(x, y, z), -.246 - y), [.090, -.252, -.022], [.265, -.004, .168], .0036, (p, n) => { const q = p.map((v, i) => v - manset.a[i]), t = q[0] * manset.ax[0] + q[1] * manset.ax[1] + q[2] * manset.ax[2]; return [[.215, .27, .345, .1], [t, Math.atan2(q[2] - manset.ax[2] * t, q[0] - manset.ax[0] * t), n[0] * manset.ax[0] + n[1] * manset.ax[1] + n[2] * manset.ax[2], 0], [0, 0]]; }, manset.f);
   { const n = G.p.length / 3, m = G.ix.length; for (let i = 0; i < n; i++) G.titik([-G.p[i * 3], G.p[i * 3 + 1], G.p[i * 3 + 2]], [-G.n[i * 3], G.n[i * 3 + 1], G.n[i * 3 + 2]], [G.w[i * 4], G.w[i * 4 + 1], G.w[i * 4 + 2], G.w[i * 4 + 3]], [G.s[i * 4], G.s[i * 4 + 1], G.s[i * 4 + 2], G.s[i * 4 + 3]], [G.g[i * 2] ? G.g[i * 2] + 10 : 0, G.g[i * 2 + 1]]); for (let i = 0; i < m; i += 3) G.ix.push(G.ix[i] + n, G.ix[i + 2] + n, G.ix[i + 1] + n); }
@@ -353,6 +365,7 @@ function pasang({ scene, cam, engine, K, D, tinggi, kelas, penghalang, mulai, te
   const H = { yaw: 0, siap: false, t: 0 }, bulat = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
   function hadap() {
     const t = performance.now() / 1000, dt = jepit(t - H.t, 0, .1), x = D.p.x - dx, z = D.p.z - dz, d = Math.hypot(x, z), a = d > .5 ? Math.atan2(x, z) : H.yaw; H.t = t; if (!H.siap) { H.yaw = a - .35; H.siap = true; }
+    if (!nyala && window.Mutu && Mutu.p.hemat) { const ya = d < 90; if (mO.isEnabled(false) !== ya) for (const m of badan) m.setEnabled(ya); }          // Super ringan: pilot sejauh ini tinggal beberapa titik layar
     let e = bulat(a - H.yaw); if (ab(e) > .55) H.yaw += (e - Math.sign(e) * .45) * (1 - Math.exp(-2.6 * dt)); e = bulat(a - H.yaw); H.yaw = bulat(H.yaw); const k = 1 - Math.exp(-7 * dt), ku = K.keadaan.masukan, lirik = halus(.55, .8, Math.sin(t * .37) * Math.sin(t * .23 + 1)) * .75;      // sesekali melirik layar HP
     kepalaV.x += (jepit(e, -1.15, 1.15) * (1 - lirik) - kepalaV.x) * k; kepalaV.y += (jepit(Math.atan2(D.p.y - kaki - 1.6, Math.max(d, .5)), -.45, .48) * (1 - lirik) - .42 * lirik - kepalaV.y) * k; kepalaV.z = Math.sin(t * 1.55); kepalaV.w = Math.sin(t * .47) * .006 + Math.sin(t * .81 + 1) * .003; orang.rotation.y = H.yaw;
     const q = ((H.yaw / (Math.PI * 2) * 16) % 16 + 16) % 16, i = Math.floor(q); pilih.x = i; pilih.y = (i + 1) % 16; pilih.z = halus(0, 1, q - i);

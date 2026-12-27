@@ -7,6 +7,7 @@ window.Kampus = (() => {
   const B = BABYLON, KEC = .0032;                                    // benda digambar selama ukurannya di atas KEC x jarak (sekitar 3 titik layar 1080p)
   const JARAK = { skuter: [10, 30, 80], mobil: [14, 38, 100] }, HABIS = { skuter: 330, mobil: 620 };
   const KALI = window.Mutu && Mutu.p && Mutu.p.jauh || 1;                                   // Ringan 0,7 sampai Ultra 1,5: seberapa jauh rincian masih digambar
+  const HMT = !!(window.Mutu && Mutu.p.hemat), KALIP = HMT ? .33 : KALI;                          // Super ringan: benda kecil di petak (di bawah 4 titik layar atau 25 cm) tidak digambar
   // ---------- shader. Warna semuanya warna layar; cahaya dari Cahaya, kabut dan pantulan langit dari Tanah
   const VAR = 'varying vec3 vP,vN,vC;varying vec2 vU;flat varying vec2 vJ;flat varying vec3 vK;';
   const VS = `precision highp float;attribute vec3 position,normal;attribute vec4 color;attribute vec2 uv,uv2;uniform mat4 viewProjection;uniform vec3 eye;${VAR}
@@ -25,6 +26,20 @@ uniform sampler2DArray lapisT${window.Bahan ? ',bahanT' : ''};uniform sampler2D 
 ${Tanah.GLSL_SERAGAM}${Tanah.GLSL_UDARA}${PANTUL()}${window.Bahan ? Bahan.GLSL : ''}${window.Cahaya ? Cahaya.GLSL_INTI : 'float caTeduh(vec3 p,vec3 n){return 1.;}float caBuka(vec3 p){return 1.;}vec3 caTerang(vec3 n,float t,float l){return vec3(.45+.55*max(dot(n,sunDir),0.));}vec3 caPasang(vec3 w,vec3 L){return w*L;}'}
 float ka(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float kn(vec2 p){vec2 i=floor(p),f=p-i;f*=f*(3.-2.*f);return mix(mix(ka(i),ka(i+vec2(1.,0.)),f.x),mix(ka(i+vec2(0.,1.)),ka(i+1.),f.x),f.y);}
+
+#ifdef HEMAT
+void main(){vec3 v=normalize(vP-eye),n=normalize(vN);if(dot(n,v)>0.)n=-n;float j=floor(vJ.y+.5),td=caTeduh(vP,n),l=caBuka(vP),kaca=j==1.||j==9.?1.:0.;vec3 w=vC;float e=fwidth(vU.x),ey=fwidth(vU.y);vec4 t=texture(lapisT,vec3(vU,vJ.x>254.?0.:vJ.x)),q=texture2D(atlasT,vU);if(vJ.x>254.)t=q;
+ if(vJ.x>.5)w*=t.rgb;
+#ifdef LUBANG
+ if(vJ.x>.5&&t.a<(vJ.x>254.?.45:.3))discard;
+#endif
+ if(j==5.)w=mix(vec3(.17,.17,.175),vec3(.80,.79,.76),mix(step(.5,fract(floor(vU.x)*.5)*2.),.5,smoothstep(.35,.9,e)));else if(j==6.)w=vec3(.62,.59,.54);
+ else if(j==1.&&vJ.x<.5&&vK.x>.01){vec2 S=vK.xy*2.,q2=vU+vK.xy,N=max(ceil(S/vec2(1.25,2.3)-.2),vec2(1.)),C=S/N,I=min(floor(q2/C),N-1.),b=min(q2-I*C,(I+1.)*C-q2);float px=max(e,ey),rg=smoothstep(.035+px*.5,.035-px*.5,min(b.x,b.y))*min(1.,.08/px);w=mix(w*(.9+.7*fract(vK.z*37.)),vec3(.36,.365,.37),rg);kaca=1.-rg;}
+ else if(vJ.x==15.&&n.y>.6)w=vec3(.27,.31,.14)*(.55+1.3*dot(vC,vec3(.3,.6,.1)));else if(j==0.||j==7.||j==8.)w*=1.08;
+ vec3 L=caTerang(n,td,l);if(j==7.)L+=caTerang(-n,td,l)*.35;vec3 c=caPasang(w,L);
+ if(kaca>0.){float f=1.-clamp(-dot(v,n),0.,1.),F=.21+.79*f*f*f*f;vec3 r=reflect(v,n);c=mix(c,mix(kabut*vec3(.40,.44,.34),langit(vec3(r.x,abs(r.y),r.z)),smoothstep(-.10,.06,r.y))*mix(.35,1.,l),kaca*min(F,.9));}
+ gl_FragColor=vec4(udara(c,vP),1.);}
+#else
 void main(){vec3 v=vP-eye,n=normalize(vN);float d=length(v);v/=d;if(dot(n,v)>0.)n=-n;float j=floor(vJ.y+.5);vec3 w=vC;vec4 t=vec4(1.);
  if(vJ.x>254.){t=texture2D(atlasT,vU);w*=t.rgb;}else if(vJ.x>.5){t=texture(lapisT,vec3(vU,vJ.x));w*=t.rgb;}
 #ifdef LUBANG
@@ -52,7 +67,9 @@ ${window.Bahan ? ` if(dekat>.01&&kaca<.5&&j!=2.&&j!=9.&&(j!=7.)){float L=j==8.?$
  if(kaca>0.||j==2.||j==9.){float f=clamp(-dot(v,n),0.,1.),q=1.-f,q2=q*q,F;if(kaca>0.){kasar=.05;F0=.21;}F=F0+(1.-F0)*q2*q2*q;if(j==9.)F*=.85;vec3 r=reflect(v,n);if(kaca>0.)r=normalize(r+vec3(kn(vP.xz*.7+vP.y*.4)-.5,(kn(vP.xz*.5+vP.y*.9+9.)-.5)*.5,kn(vP.zx*.6+vP.y*.5+5.)-.5)*.035+goyang);
   float bw=smoothstep(-.10,.06,r.y);vec3 R=mix(kabut*vec3(.40,.44,.34),pantulLangit(vec3(r.x,abs(r.y),r.z),kasar),bw)*mix(.35,1.,l);float K=kaca>0.?kaca*F:F;c=mix(c,R,clamp(K,0.,.92));
   float h=max(dot(r,sunDir),0.);h=j==2.?pow(h,24.)*.35:j==9.?pow(h,220.)*.9+pow(h,18.)*.10:pow(h,900.)*1.6*kaca;c+=vec3(1.,.95,.86)*h*td;}
- gl_FragColor=vec4(udara(c,vP),1.);}`;
+ gl_FragColor=vec4(udara(c,vP),1.);}
+#endif
+`;
   // ---------- berkas
   const ambil = async u => { const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status); return r; };
   async function gambar(u, lebar) { const b = await createImageBitmap(await (await ambil(u)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(lebar && { resizeWidth: lebar, resizeHeight: lebar, resizeQuality: 'high' }) }), k = document.createElement('canvas'); k.width = b.width; k.height = b.height; const g = k.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); const d = g.getImageData(0, 0, k.width, k.height); b.close?.(); return { d: new Uint8Array(d.data.buffer), w: d.width, h: d.height }; }
@@ -122,7 +139,7 @@ ${window.Bahan ? ` if(dekat>.01&&kaca<.5&&j!=2.&&j!=9.&&(j!=7.)){float L=j==8.?$
     H.perbarui = (waktu, mata) => {
       const cam = scene.activeCamera || o.kamera, e = mata || cam.position; for (const b of BH) b.setVector3('eye', e); if (lantai) { const ya = Math.hypot(e.x - lantai.x0, e.y, e.z - lantai.z0) < 120 + lantai.sisi * .5; if (lantai.m.isEnabled(false) !== ya) lantai.m.setEnabled(ya); } if (beku) return; const V = cam.getViewMatrix().m, t = scene.useRightHandedSystem ? -1 : 1; v.set(V[2] * t, V[6] * t, V[10] * t);
       if (!paksa && B.Vector3.DistanceSquared(e, px) < 1 && B.Vector3.Dot(v, hd) > .9985) return; paksa = false; px.copyFrom(e); hd.copyFrom(v);
-      for (const { m, h, penuh } of PT) { const a = h.pusat, r = h.r, d = Math.hypot(Math.max(0, Math.abs(e.x - a[0]) - r[0]), Math.max(0, Math.abs(e.y - a[1]) - r[1]), Math.max(0, Math.abs(e.z - a[2]) - r[2])) * KEC / KALI; let i = -1; while (i + 1 < K.ting.length && K.ting[i + 1] <= d) i++; const n = i < 0 ? penuh : h.lod[i] * 3; m.subMeshes[0].indexCount = Math.max(3, n); const ya = n > 0; if (m.isEnabled(false) !== ya) m.setEnabled(ya); }
+      for (const { m, h, penuh } of PT) { const a = h.pusat, r = h.r, d = Math.hypot(Math.max(0, Math.abs(e.x - a[0]) - r[0]), Math.max(0, Math.abs(e.y - a[1]) - r[1]), Math.max(0, Math.abs(e.z - a[2]) - r[2])) * KEC / KALIP; let i = HMT ? 1 : -1; while (i + 1 < K.ting.length && K.ting[i + 1] <= d) i++; const n = i < 0 ? penuh : h.lod[i] * 3; m.subMeshes[0].indexCount = Math.max(3, n); const ya = n > 0; if (m.isEnabled(false) !== ya) m.setEnabled(ya); }
       const tg = Math.tan(cam.fov / 2) * Math.hypot(1, E.getRenderWidth() / E.getRenderHeight()), cs = Math.cos(Math.min(3.1, Math.atan(tg) + .06)), sn = Math.sqrt(1 - cs * cs);
       for (const l of SL) l.n = 0; for (const u of UL) { const A = u.A; for (let i = 0; i < u.n; i++) { const q = i * 16, x = A[q + 12] - e.x, y = A[q + 13] + .7 - e.y, z = A[q + 14] - e.z, d = Math.sqrt(x * x + y * y + z * z); if (d > u.habis * KALI || d > u.r && x * v.x + y * v.y + z * v.z < d * cs - u.r * 1.2 * sn) continue; const J = u.J, k = d < J[0] * KALI ? 0 : d < J[1] * KALI ? 1 : d < J[2] * KALI ? 2 : 3, l = u.L[k], a = l.a, w = l.n++ * 16; for (let c = 0; c < 16; c++) a[w + c] = A[q + c]; } } kirim();
     };
@@ -138,10 +155,10 @@ ${window.Bahan ? ` if(dekat>.01&&kaca<.5&&j!=2.&&j!=9.&&(j!=7.)){float L=j==8.?$
   const FL = () => `precision highp float;precision highp sampler2DArray;varying vec3 vP;uniform vec4 letak;uniform sampler2D lantaiT;${window.Bahan ? 'uniform sampler2DArray bahanT;' : ''}
 ${Tanah.GLSL_SERAGAM}${Tanah.GLSL_UDARA}${window.Bahan ? Bahan.GLSL : ''}${window.Cahaya ? Cahaya.GLSL_INTI : 'float caTeduh(vec3 p,vec3 n){return 1.;}float caBuka(vec3 p){return 1.;}vec3 caTerang(vec3 n,float t,float l){return vec3(1.);}vec3 caPasang(vec3 w,vec3 L){return w*L;}'}
 void main(){vec2 u=(vP.xz-letak.xy)/letak.z+.5;vec4 t=texture2D(lantaiT,u);float d=distance(vP,eye),a=t.a*(1.-smoothstep(70.,120.,d));if(a<.01)discard;vec3 w=t.rgb,n=vec3(0.,1.,0.);
-${window.Bahan ? ` float px=max(length(dFdx(vP)),length(dFdy(vP))),k=1.-smoothstep(.008,.04,px);if(k>.01){vec4 b=texture(bahanT,vec3(vP.xz*.83,${Bahan.L.aspal}.)),r=texture(bahanT,vec3(vP.xz*.83,${Bahan.L.aspal + 1}.));w*=mix(1.,dot(bhWarna(b),vec3(.3,.6,.1))*(.5+.6*r.a),k*.5);vec2 m=bhMiring(r)*k*.5;n=normalize(vec3(-m.x,1.,-m.y));}` : ''}
+${window.Bahan && !(window.Mutu && Mutu.p.hemat) ? ` float px=max(length(dFdx(vP)),length(dFdy(vP))),k=1.-smoothstep(.008,.04,px);if(k>.01){vec4 b=texture(bahanT,vec3(vP.xz*.83,${Bahan.L.aspal}.)),r=texture(bahanT,vec3(vP.xz*.83,${Bahan.L.aspal + 1}.));w*=mix(1.,dot(bhWarna(b),vec3(.3,.6,.1))*(.5+.6*r.a),k*.5);vec2 m=bhMiring(r)*k*.5;n=normalize(vec3(-m.x,1.,-m.y));}` : ''}
  vec3 c=caPasang(w,caTerang(n,caTeduh(vP,vec3(0.,1.,0.)),caBuka(vP)));gl_FragColor=vec4(udara(c,vP),a);}`;
   async function pasangLantai(scene, o, H, BH) {
-    const L = window.Lokasi && Lokasi.p.lantai; if (!L) return null; const [x0, z0, sisi] = L, G = await gambar(o.dasar + 'lantai.webp', window.Mutu && Mutu.nama === 'ringan' ? 1536 : 0), t = B.RawTexture.CreateRGBATexture(G.d, G.w, G.h, scene, true, false, B.Texture.TRILINEAR_SAMPLINGMODE); t.wrapU = t.wrapV = B.Texture.CLAMP_ADDRESSMODE; t.anisotropicFilteringLevel = Math.min(8, scene.getEngine().getCaps().maxAnisotropy || 1);
+    const L = window.Lokasi && Lokasi.p.lantai; if (!L) return null; const [x0, z0, sisi] = L, G = await gambar(o.dasar + 'lantai.webp', window.Mutu && Mutu.p.hp ? 1536 : 0), t = B.RawTexture.CreateRGBATexture(G.d, G.w, G.h, scene, true, false, B.Texture.TRILINEAR_SAMPLINGMODE); t.wrapU = t.wrapV = B.Texture.CLAMP_ADDRESSMODE; t.anisotropicFilteringLevel = Math.min(8, scene.getEngine().getCaps().maxAnisotropy || 1);
     const b = new B.ShaderMaterial('kampusLantai', scene, { vertexSource: VL, fragmentSource: FL() }, { attributes: ['position'], uniforms: ['viewProjection', 'eye', 'letak', 'sunDir', 'kabut', 'haze', 'fogD', 'fogK', 'udaraArah'], samplers: ['lantaiT', ...(window.Bahan ? ['bahanT'] : [])], needAlphaBlending: true }); b.setTexture('lantaiT', t); if (window.Bahan) b.setTexture('bahanT', Bahan.tekstur(scene)); b.setVector4('letak', new B.Vector4(x0, z0, sisi, 0)); b.setVector3('eye', B.Vector3.Zero()); b.backFaceCulling = false; b.disableDepthWrite = true;
     const n = Math.round(sisi / .9375), P = new Float32Array((n + 1) * (n + 1) * 3), I = []; for (let j = 0, k = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = x0 - sisi / 2 + sisi * i / n, z = z0 - sisi / 2 + sisi * j / n; P[k++] = x; P[k++] = o.tinggi(x, z) + .004; P[k++] = z; if (i < n && j < n) { const a = j * (n + 1) + i; I.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); } }
     const m = new B.Mesh('kampusLantai', scene), d = new B.VertexData(); d.positions = P; d.indices = new Uint16Array(I); d.applyToMesh(m); m.material = b; m.isPickable = false; m.alphaIndex = -30; m.freezeWorldMatrix(); m._lantai = 1; H.mesh.push(m); H.bahanLain.push(b); BH.push(b); return { m, x0, z0, sisi };
@@ -151,7 +168,7 @@ ${window.Bahan ? ` float px=max(length(dFdx(vP)),length(dFdy(vP))),k=1.-smoothst
     let q = 77; const r = () => { q = q * 1664525 + 1013904223 >>> 0; return q / 4294967296; }, dr = (x, z) => Math.sin(x * .011 + 1.3) * Math.cos(z * .009 - .7) + .6 * Math.sin(x * .023 - z * .017) + .4 * Math.cos(z * .031 + x * .006), DD = [[.80, .77, .70], [.74, .72, .68], [.66, .60, .50], [.70, .74, .70], [.60, .50, .42]], AT = [[.52, .29, .22], [.46, .27, .21], [.40, .26, .21], [.50, .36, .29], [.55, .54, .52]], KL = new Map();
     for (let i = 0; i < 9000; i++) {
       const a = r() * 6.2832, R = 500 + 1000 * r() ** .8, x = Math.cos(a) * R, z = Math.sin(a) * R, w = 6 + r() * 5, l = 7 + r() * 8, h = 2.9 + (r() < .3 ? 3 : 0) + r() * .6, t = 1.4 + r() * 1.3, p = Math.round(r() * 4) * .7854 * .5 + .2 + (r() - .5) * .12, A = DD[r() * 5 | 0], T = AT[r() * 5 | 0], s = .85 + r() * .25; if (Math.max(Math.abs(x), Math.abs(z)) < 492 || dr(x, z) < .28 + (z < -300 && R < 800 ? .5 : 0)) continue;
-      const k = 0; if (!KL.has(k)) KL.set(k, { P: [], N: [], W: [], I: [] }); const g = KL.get(k), y = tinggi(Math.max(-478, Math.min(478, x)), Math.max(-478, Math.min(478, z))) - .4, c = Math.cos(p), e = Math.sin(p), W = w / 2, D = l / 2, O = .5;
+      const k = window.Mutu && Mutu.p.hp ? Math.min(7, a * 1.2732 | 0) : 0; if (!KL.has(k)) KL.set(k, { P: [], N: [], W: [], I: [] }); const g = KL.get(k), y = tinggi(Math.max(-478, Math.min(478, x)), Math.max(-478, Math.min(478, z))) - .4, c = Math.cos(p), e = Math.sin(p), W = w / 2, D = l / 2, O = .5;
       const muka = (T4, n, f) => { const o = g.P.length / 3; for (const v of T4) { g.P.push(x + v[0] * c - v[2] * e, y + v[1], z + v[0] * e + v[2] * c); g.N.push((n[0] * c - n[2] * e) * 127, n[1] * 127, (n[0] * e + n[2] * c) * 127, 0); g.W.push(f[0] * s * 255, f[1] * s * 255, f[2] * s * 255, 255); } g.I.push(o, o + 1, o + 2); if (T4.length > 3) g.I.push(o, o + 2, o + 3); };
       for (const u of [-1, 1]) { muka([[-W, 0, D * u], [W, 0, D * u], [W, h, D * u], [-W, h, D * u]], [0, 0, u], A); muka([[W * u, 0, -D], [W * u, 0, D], [W * u, h, D], [W * u, h, -D]], [u, 0, 0], A); muka([[-W, h, D * u], [W, h, D * u], [0, h + t, D * u]], [0, 0, u], A); const m = Math.hypot(t, W); muka([[(W + O) * u, h - O * t / W, -D - O], [(W + O) * u, h - O * t / W, D + O], [0, h + t, D + O], [0, h + t, -D - O]], [t / m * u, W / m, 0], T); }
     }

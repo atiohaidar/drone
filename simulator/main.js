@@ -112,7 +112,7 @@ async function boot() {
   if (!window.BABYLON) { $('load').textContent = 'Babylon.js gagal dimuat. Cek koneksi lalu muat ulang.'; return; }
   if (window.Mutu) await Mutu.siap;                                  // pengguna memilih mutu grafik dulu (mutu.js)
   await bakeHeight(bar); placeTrees();
-  engine = new BABYLON.Engine($('c'), true, { powerPreference: 'high-performance', preserveDrawingBuffer: !!TEST.shot, stencil: false }); scene = new BABYLON.Scene(engine); scene.useRightHandedSystem = true; scene.skipPointerMovePicking = true; scene.autoClear = false;
+  engine = new BABYLON.Engine($('c'), !(window.Mutu && Mutu.p.hemat), { powerPreference: 'high-performance', preserveDrawingBuffer: !!TEST.shot, stencil: false }); window.Hemat?.siapkan(engine); scene = new BABYLON.Scene(engine); scene.useRightHandedSystem = true; scene.skipPointerMovePicking = true; scene.autoClear = false;
   cam = new BABYLON.FreeCamera('cam', new V3(0, 20, 0), scene); cam.minZ = .16; cam.maxZ = 9000; cam.fov = .92;
   const hd = new Uint16Array(HN * HN * 4), hf = BABYLON.ToHalfFloat; for (let k = 0; k < HN * HN; k++) { hd[k * 4] = hf(World.h[k]); hd[k * 4 + 1] = hf(World.forest[k]); hd[k * 4 + 2] = hf(World.tea[k]); hd[k * 4 + 3] = 15360; }
   tex.h = new BABYLON.RawTexture(hd, HN, HN, 5, scene, false, false, 2, BABYLON.Constants.TEXTURETYPE_HALF_FLOAT); tex.h.wrapU = tex.h.wrapV = 0;
@@ -155,7 +155,7 @@ async function setOpt(n) {
     mir = new BABYLON.MirrorTexture('m', 512, scene, false); mir.mirrorPlane = new BABYLON.Plane(0, -1, 0, 0); mir.renderList = [M.sky, M.near, M.far, M.p1, M.l1, M.via, M.train]; mir.onBeforeRender = () => mats.forEach(m => m.setFloat('clipY', -.05)); mir.onAfterRender = () => mats.forEach(m => m.setFloat('clipY', -999)); M.water.material.setTexture('mirT', mir); M.water.material.setFloat('mirror', 1);
   }
   document.querySelectorAll('[data-o]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.o === n)); mini(); hud();
-  res = 1; scaling(); slow = 0;
+  if (!window.Tempat?.lancar) res = 1; scaling(); slow = 0;          // tempat.js sudah memilih ketajaman awal, jangan ditimpa
 }
 // Pohon dekat pakai model penuh, yang jauh pakai versi ringan
 let lodT = 0; function lod() { if (World.lod) return World.lod(true); const c = cam.position, r = (opt === 3 ? 130 : 75) ** 2; for (const [L, a, b, t] of [[World.pine, 'p0', 'p1', pTint], [World.leaf, 'l0', 'l1', lTint]]) { const n = [], f = []; for (const q of L) ((q[0] - c.x) ** 2 + (q[2] - c.z) ** 2 < r ? n : f).push(q); thin(M[a], n, t); thin(M[b], f, t); } }
@@ -195,7 +195,7 @@ let fr = [], pt = 0, menuWas, kaliHud = 0; const vals = document.querySelectorAl
 function hud(raw) {
   $('h1').hidden = D.menu || opt !== 1; $('h2').hidden = D.menu || opt !== 2; $('h3').hidden = D.menu || opt !== 3; $('menu').hidden = !D.menu; if (!raw) return;
   const alt = Math.max(0, D.p.y - Math.max(0, groundAt(D.p.x, D.p.z))), z = (n, k = 1) => (n.toFixed(k).replace(/^-(0(\.0+)?)$/, '$1')).replace('.', ','), t = D.t, V = { g: (D.gate + 1) + '/10', t: String(t / 60 | 0).padStart(2, '0') + '.' + String(t % 60 | 0).padStart(2, '0'), s: z(Math.hypot(D.v.x, D.v.z)), h: z(alt), w: '2,4', d: (World.jarak ? World.jarak() : Math.hypot(D.p.x - START[0], D.p.z - START[1])).toFixed(0), vs: z(D.v.y) }, putus = !!World.putus?.(); if (putus) V.s = V.h = V.d = V.vs = '–';          // sinyal hilang: tidak ada data dari drone
-  const ringan = !TEST.shot && window.Mutu && Mutu.nama === 'ringan', giliran = kaliHud++;          // HP lemah: angka tiap 4 bingkai, peta kecil tiap 3 bingkai
+  const ringan = !TEST.shot && window.Mutu && Mutu.p.hp, giliran = kaliHud++;          // HP lemah: angka tiap 4 bingkai, peta kecil tiap 3 bingkai
   if (!ringan || giliran % 4 === 0) vals.forEach(e => { const v = V[e.dataset.v]; if (e.textContent !== v) e.textContent = v; }); [...$('dots').children].forEach((e, i) => e.className = i < D.gate ? 'd' : i === D.gate ? 'a' : '');
   $('hor').setAttribute('transform', `rotate(${-D.roll * 57}) translate(0 ${D.pitch * 40})`);
   const el = $('mark'), w = $('ui').clientWidth, h = $('ui').clientHeight, U = World.tanda?.(), G = U ? U.p : COURSE[D.gate].p.add(new V3(0, D.gate === JB ? 0 : 3, 0)), q = V3.TransformCoordinates(G, cam.getViewMatrix()); el.hidden = D.menu || U === null;

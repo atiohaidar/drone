@@ -42,6 +42,8 @@ const FB8 = `precision highp float;varying vec2 vU;uniform sampler2D asal;unifor
 void main(){vec2 d=(pusat.xy-vU)*.075,u=vU+d*fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453);float s=0.,w=1.;for(int i=0;i<12;i++){vec2 g=(u-pusat.xy)*vec2(pusat.z,1.);s+=w*smoothstep(.72,.93,texture2D(asal,u).a)*exp(-dot(g,g)*5.);w*=.94;u+=d;}gl_FragColor=vec4(s*.115);}`;
 // bahu sorotan: awan dan tembok putih diturunkan paling banyak 3% supaya lekuknya tidak rata. Dikalikan sama ke tiga warna dan menurut warna terkecil, jadi rona tidak bergeser dan langit biru tidak ikut redup
 const BAHU = `{float p=min(min(c.r,min(c.g,c.b)),1.),p2=p*p;c*=1.-bahu*p2*p2*p*(1.-p);}`;
+const AKHIR = G.gain ? `// gain per warna lewat bahu lembut, kontras lembut di tengah, ujung gelap diangkat, warna yang sudah jenuh ditahan, lalu rona teduh dan terang
+vec3 warnaAkhir(vec3 c){c=1.-pow(1.-min(c,.997),${v3(G.gain)});c+=${G.kontras.toFixed(3)}*c*(1.-c)*(c*2.-1.);vec3 p=1.-c;p*=p;c+=${v3(G.angkat)}*p*p;float l=dot(c,LM),j=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)),g=1.-l;return max(mix(vec3(l),c,${G.jenuh.toFixed(3)}-.42*j)+${v3(G.teduh)}*(g*g*l*6.)+${v3(G.terang)}*(l*l*g*6.),0.);}` : `vec3 warnaAkhir(vec3 c){c+=.30*c*(1.-c)*(c*2.-1.);float l=dot(c,LM),j=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));return max(mix(vec3(l),c,.92-.34*j+.42*smoothstep(.05,.20,c.g-c.b)*smoothstep(-.02,.04,c.g-c.r)+.40*smoothstep(.10,.24,c.b-c.r))+vec3(.014,.002,-.018)*(l*(1.-l)*4.)*(1.-l*.6),0.);}`;
 // layar penuh. Lunak lensa (3x3) lalu penajaman lebar 1,5 piksel, setelannya dicocokkan ke pita halus frame asli. Butiran: acak bilangan bulat per piksel per bingkai, tidak ada petak yang berulang
 const FL = `precision highp float;precision highp int;varying vec2 vU;varying vec3 vE;uniform sampler2D asal,sorotT,kotorT,berkasT;uniform vec4 layar,tajam,nada,silau,silauP;uniform vec2 gerak;uniform float bibit,berkas,bahu;
 #ifdef SELA
@@ -50,8 +52,7 @@ uniform sampler2D selaT;uniform highp sampler2D dalamT;uniform vec4 selaK;unifor
 ${TERANG}
 #define T(x,y) texture2D(asal,u+vec2(x,y)*layar.zw).rgb
 // warna akhir: kontras lembut di tengah (gelap lebih dalam, terang lebih terang, ujungnya tetap), warna sedikit lebih penuh kecuali yang sudah jenuh, nada tengah hangat. Angkanya dicocokkan ke sebaran terang dan warna dua frame asli
-${G.gain ? `// gain per warna lewat bahu lembut, kontras lembut di tengah, ujung gelap diangkat, warna yang sudah jenuh ditahan, lalu rona teduh dan terang
-vec3 warnaAkhir(vec3 c){c=1.-pow(1.-min(c,.997),${v3(G.gain)});c+=${G.kontras.toFixed(3)}*c*(1.-c)*(c*2.-1.);vec3 p=1.-c;p*=p;c+=${v3(G.angkat)}*p*p;float l=dot(c,LM),j=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)),g=1.-l;return max(mix(vec3(l),c,${G.jenuh.toFixed(3)}-.42*j)+${v3(G.teduh)}*(g*g*l*6.)+${v3(G.terang)}*(l*l*g*6.),0.);}` : `vec3 warnaAkhir(vec3 c){c+=.30*c*(1.-c)*(c*2.-1.);float l=dot(c,LM),j=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));return max(mix(vec3(l),c,.92-.34*j+.42*smoothstep(.05,.20,c.g-c.b)*smoothstep(-.02,.04,c.g-c.r)+.40*smoothstep(.10,.24,c.b-c.r))+vec3(.014,.002,-.018)*(l*(1.-l)*4.)*(1.-l*.6),0.);}`}
+${AKHIR}
 uint aduk(uint v){v=v*747796405u+2891336453u;v=((v>>((v>>28u)+4u))^v)*277803737u;return (v>>22u)^v;}
 void main(){vec2 u=vU,q=vU*2.-1.;float r2=dot(q*vec2(1.,layar.y/layar.x),q*vec2(1.,layar.y/layar.x));
 if(gerak.x>0.)u.x+=gerak.x*sin(vU.y*31.+gerak.y)*layar.z;
@@ -298,5 +299,7 @@ function suasana(scene, o = {}) {
     buang() { for (const k in M) M[k].dispose(); for (const k in bh) bh[k].dispose(); acakT.dispose(); }
   };
 }
-return { pasang, suasana };
+// warna akhir untuk hemat.js: dipasang di ujung shader benda, jadi tidak perlu menyalin layar. Sama dengan lintasan TIPIS
+const GLSL_WARNA = TERANG + AKHIR + `\nvec3 warnaLayar(vec3 c){c=warnaAkhir(clamp(c,0.,1.));const float bahu=${G.gain ? '.5' : '0.'};${BAHU}return c;}`;
+return { pasang, suasana, GLSL_WARNA };
 })();

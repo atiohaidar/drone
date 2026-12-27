@@ -183,7 +183,7 @@ ${w.gundulan ? `{vec3 f1=textureLod(fotoT,uv+(vec2(fb(P/1.9),fb(P/1.9+40.))-.5)*
  gl_FragColor=vec4(c,max(A.w*step(.01,A.w),sm*.3+.5*min(genang,1.)*step(.01,sm)));}`;
 const PANGGANG = panggangGL(null), siapkanPanggang = (engine, w = null) => { const W = new B.EffectWrapper({ engine, name: 'tanahPanggang', useShaderStore: false, fragmentShader: w ? panggangGL(w) : PANGGANG, uniformNames: ['scale', 'halaman', 'surya'], samplerNames: ['fotoT', 'kelasA', 'kelasB', 'butirT', 'warnaT', 'halamanT', ...(w ? ['lahanT', 'normalT', 'tinggiT'] : [])] }), siap = new Promise((ok, no) => { W.effect.onErrorObservable.add(() => no(Error('tanah panggang: ' + W.effect.getCompilationError()))); W.effect.executeWhenCompiled(() => ok(W)); }); siap.catch(() => { }); return siap; };
 function panggang(engine, scene, W, tekstur, halaman, surya) {
-  const C = B.Constants, n = tekstur.fotoT.getSize().width / (window.Mutu && Mutu.nama === 'ringan' ? 2 : 1), sasar = engine.createRenderTargetTexture({ width: n, height: n }, { generateMipMaps: true, generateDepthBuffer: false, type: C.TEXTURETYPE_UNSIGNED_BYTE, format: C.TEXTUREFORMAT_RGBA, samplingMode: B.Texture.TRILINEAR_SAMPLINGMODE, label: 'tanah' }), R = new B.EffectRenderer(engine);
+  const C = B.Constants, n = tekstur.fotoT.getSize().width / (window.Mutu && Mutu.p.hp ? 2 : 1), sasar = engine.createRenderTargetTexture({ width: n, height: n }, { generateMipMaps: true, generateDepthBuffer: false, type: C.TEXTURETYPE_UNSIGNED_BYTE, format: C.TEXTUREFORMAT_RGBA, samplingMode: B.Texture.TRILINEAR_SAMPLINGMODE, label: 'tanah' }), R = new B.EffectRenderer(engine);
   engine.bindFramebuffer(sasar, 0, undefined, undefined, true); engine.setAlphaMode(C.ALPHA_DISABLE); engine.depthCullingState.depthTest = false; engine.depthCullingState.depthMask = false; engine.depthCullingState.cull = false; engine.enableEffect(W._drawWrapper); R.bindBuffers(W.effect); W.effect.setFloat2('scale', 1, 1); W.effect.setVector4('halaman', halaman); W.effect.setFloat3('surya', ...surya); for (const k in tekstur) W.effect.setTexture(k, tekstur[k]);
   engine._gl.viewport(0, 0, n, n); R.draw(); engine.unBindFramebuffer(sasar); engine._viewportCached && (engine._viewportCached.x = -1); engine.wipeCaches(true); W.dispose(); R.dispose(); return new B.BaseTexture(scene, sasar.texture);
 }
@@ -197,7 +197,21 @@ const frag = m2 => { const bk = m2 && m2.bukit, JAUH_ = bk ? JAUH_B : JAUH, TEPI
 uniform sampler2D tanahT,kelasA,kelasB,normalT,butirT,riakT,padiT,warnaT,halamanT;uniform vec4 tn,baris,luar,halaman;uniform vec3 padi;${m2 && m2.warna.cermin ? `
 // cermin rel di luar peta: diganti foto tanah di sebelahnya (tekstur yang sama), sisi yang tidak berjalan atau berel
 vec3 cerminLain(vec2 uv,vec2 tx,vec2 ty){vec2 g=vec2(${m2.warna.cermin.map(v => v.toFixed(1)).join()})/${UK}.,k=textureLod(kelasB,uv+g,4.).rg;return textureGrad(tanahT,k.x+k.y>.02?uv-g:uv+g,tx,ty).rgb;}` : ''}
-${GLSL_SERAGAM}${GLSL_UDARA}${GLSL_AWAN}${GLSL_LATAR}${GLSL_BARIS}${PEMATANG}${cahayaGL()}void main(){
+${GLSL_SERAGAM}${GLSL_UDARA}${GLSL_AWAN}${GLSL_LATAR}${GLSL_BARIS}${PEMATANG}${cahayaGL()}
+#ifdef HEMAT
+// Super ringan: gambar tanah jadi + satu tekstur butir di semua jarak, satu bayangan, pantulan langit sederhana di air
+void main(){vec3 v=vP-eye;float d=length(v);v/=d;vec2 P=vP.xz,uv=P/${UK}.+.5,gx=dFdx(P),gy=dFdy(P);vec4 B=texture2D(tanahT,uv),D=texture2D(butirT,P/4.6);float R=length(P),px=length(dFdx(v.xz)),l2=max(dot(gx,gx),dot(gy,gy));tnLb=.5*log2(max(l2,1e-9));
+ if(R>=${JAUH_[1]}.){gl_FragColor=vec4(latar(v,px),1.);return;}
+ float tp=max(abs(P.x),abs(P.y)),ld=smoothstep(${TEPI_[0]}.,${TEPI_[1]}.,tp)${bk ? '' : '*(1.-smoothstep(12.,28.,vP.y-luar.x))'};vec3 c=vec3(0.);
+ if(ld<1.){c=B.rgb;float air=max(B.a*5.-4.,0.),sm=min(B.a*3.33,1.),genang=clamp(B.a*2.-.6,0.,1.)*(1.-air),hj=smoothstep(-.05,.06,c.g-c.r),tm;
+  c*=1.+(1.-air)*(1.-.4*genang)*mix((D.b-.5)*.75+(D.g-.5)*.45,(D.r-.5)*1.05+(D.b-.5)*.2,hj)*mix(1.,.7,sm);
+  if(tp>${UK / 2 - 2}.){vec2 k=textureLod(kelasB,uv,2.).rg${m2 && m2.warna.cermin ? '+textureLod(kelasB,uv,4.3).rg*4.' : ''};c=mix(c,${m2 && m2.warna.cermin ? 'cerminLain(uv,gx/' + UK + '.,gy/' + UK + '.)' : 'vec3(.37,.38,.215)'},smoothstep(.05,.3,k.x+k.y)*smoothstep(${UK / 2 - 2}.,${UK / 2 + 14}.,tp));}
+  c+=vec3(.08,-.20,.04)*max(c.g-max(c.r,c.b)-.075,0.)*sm;c=tnSinar(max(c,0.)*tn.z*(1.-.14*max(udHadap(v),0.)),vP,d,sm*sm*smoothstep(70.,140.,d),tm);
+  if(genang+air>.03){float s=max(-v.y,.02),q=1.-s,F=q*q;F=(.025+.975*F*F*q)*(air+genang*exp(-.17*sqrt(1.-s*s)/s));c*=1.-.12*genang;if(F>.01){vec3 r=vec3(v.x,abs(v.y),v.z),S=langit(r)*mix(vec3(.62,.66,.58),vec3(1.),smoothstep(0.,.07,r.y));c=sqrt(c*c*(1.-F)+S*S*F);}}}
+ if(ld>0.){vec2 pj=P;${bk ? 'vec2 mr=abs(vMiring);if(max(mr.x,mr.y)>.3)pj-=(mr.x>mr.y?vec2(sign(vMiring.x),0.):vec2(0.,sign(vMiring.y)))*vP.y*.6;' : ''}vec3 q=dataran(pj,v.xz/max(length(v.xz),.001),d,max(${bk ? 'max(eye.y-vP.y,d*.55)' : 'eye.y-vP.y'},1.),px);${bk ? 'vec3 nl=normalize(vec3(vMiring.x,1.,vMiring.y));q*=mix(1.,clamp((max(dot(nl,sunDir),0.)+.36)/(sunDir.y+.36),.62,1.35),.85);' : ''}c=mix(c,q,ld);}
+ c=udara(c,vP);if(R>${JAUH_[0]}.)c=mix(c,latar(v,px),smoothstep(${JAUH_[0]}.,${JAUH_[1]}.,R));gl_FragColor=vec4(c,1.);}
+#else
+void main(){
  vec3 v=vP-eye;float d=length(v);v/=d;vec2 P=vP.xz,gx=dFdx(P),gy=dFdy(P);float R=length(P),px=length(dFdx(v.xz));if(R>=${JAUH_[1]}.){gl_FragColor=vec4(latar(v,px),1.);return;}                                                                 // paling luar seluruhnya latar jauh
  vec3 gn=cross(dFdx(vP),dFdy(vP));float yx=dFdx(vP.y),yy=dFdy(vP.y),cu=0.;vec2 Q=P,qx=gx,qy=gy;                                                                  // cu = tebing curam, Q = letak di muka lereng (m), di tempat landai sama dengan P
  float tp=max(abs(P.x),abs(P.y)),ld=smoothstep(${TEPI_[0]}.,${TEPI_[1]}.,tp)${bk ? '' : '*(1.-smoothstep(12.,28.,vP.y-luar.x))'},l2=max(dot(gx,gx),dot(gy,gy)),lb=sqrt(l2);tnLb=.5*log2(l2);vec3 c=vec3(0.);
@@ -278,7 +292,9 @@ ${m2 ? `if(kb>.02){float a1=texelFetch(kelasB,ivec2(clamp(uv,0.,.9999)*${N}.),0)
 #endif
   c=mix(c,q,ld);}
  c=udara(c,vP);if(R>${JAUH_[0]}.)c=mix(c,latar(v,px),smoothstep(${JAUH_[0]}.,${JAUH_[1]}.,R));
- gl_FragColor=vec4(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.,1.);}`; };
+ gl_FragColor=vec4(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.,1.);}
+#endif
+`; };
 
 const LVERT = `precision highp float;attribute vec3 position;uniform mat4 view,projection;varying vec3 vA;
 void main(){float s=projection[2][3];vA=transpose(mat3(view))*vec3((position.xy-s*projection[2].xy)/vec2(projection[0][0],projection[1][1]),s);gl_Position=vec4(position.xy,1.,1.);}`;

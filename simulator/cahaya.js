@@ -29,15 +29,23 @@ const GLSL_INTI = `
 #ifdef CAHAYA
 uniform highp sampler2D caBayang,caLangit;uniform highp vec4 caA,caB,caS[6];
 float caTepi(vec2 w){vec2 a=abs(w);return smoothstep(caB.y,caB.z,max(a.x,a.y));}
+#ifdef HEMAT
+float caAwan(vec2 w){return 1.;}
+#else
 float caAwan(vec2 w){vec2 q=w*.0029+vec2(caB.w+0.26,0.52-caB.w*.41);float b=floor(q.y);q.x+=fract(b*.618)*1.7;vec2 i=vec2(floor(q.x),b),f=q-i-.5;vec3 h=fract(sin(vec3(dot(i,vec2(12.99,78.23)),dot(i,vec2(39.35,11.14)),dot(i,vec2(73.16,52.24))))*437.585);
 f-=(h.xy-.5)*vec2(.16,.2);float a=h.z*6.28;vec2 g=vec2(cos(a)*.17,sin(a)*.13),k=q*vec2(13.,12.)+a;float d=min(length(f-g),length(f+g)*1.35)+.045*sin(k.x+1.6*sin(k.y*.6))+.022*sin(k.y*2.3+1.3*sin(k.x*1.4))+.012*sin(k.x*3.9+k.y*3.1),r=h.z<.08?-1.:.20+.10*h.x;return mix(.60,1.,smoothstep(r-.10,r+.07,d));}
+#endif
 float caHitung(vec2 m,float y,float s){float d=y-m.x,v=max(m.y,s);return d>=0.?1.:clamp((v/(v+d*d)-.12)*1.136,0.,1.);}
 float caDunia(vec3 p,vec2 w,float y,float l){vec2 a=w*caA.w+.5,e=abs(a-.5);a.y*=caS[0].w;return max(caHitung(textureLod(caBayang,a,l+caS[4].x).rg,y+.16,.012),max(caTepi(p.xz),smoothstep(.485,.498,max(e.x,e.y))));}
+#ifdef HEMAT
+float caBayangan(vec3 p,vec3 n,float g,float h){vec3 q=p+n*.22,v=p-caS[3].xyz;float y=q.y-caA.z;return caDunia(p,q.xz-caA.xy*y,y+g,.5*log2(max(dot(v,v)*caS[3].w,1e-9)));}
+#else
 float caPetak(vec4 s,vec2 u,float i,float y,float l){return caHitung(textureLod(caBayang,vec2((i+.5+u.x)*caS[5].x,caS[5].y+(.5+u.y)*caS[5].z),clamp(l+caS[4].y,0.,3.)).rg,y-s.z+.03,.0004);}
 float caIsi(vec4 s,vec2 u){vec2 e=abs(u);return s.w*(1.-smoothstep(.40,.47,max(e.x,e.y)));}
 float caBayangan(vec3 p,vec3 n,float g,float h){vec3 q=p+n*.22,v=p-caS[3].xyz;float y=q.y-caA.z,r=dot(v,v),b=abs(dot(n,v)),l=.5*log2(max(r*caS[3].w*(b>0.?min(sqrt(r)/b,12.):1.),1e-9)),t=1.,a=0.,c=0.,z=0.;vec2 w=q.xz-caA.xy*y,A=vec2(0.),C=A;
 if(caS[1].w+caS[2].w>0.){q=p+n*.045;z=q.y-caA.z;A=q.xz-caA.xy*z;C=(A-caS[2].xy)*caS[4].z;A=(A-caS[1].xy)*caS[4].z;z+=h;a=caIsi(caS[1],A);c=caIsi(caS[2],C);}
 if(a<1.){if(c<1.)t=caDunia(p,w,y+g,l);if(c>0.)t=mix(t,caPetak(caS[2],C,1.-caS[4].w,z,l),c);}if(a>0.)t=mix(t,caPetak(caS[1],A,caS[4].w,z,l),a);return t*caAwan(w);}
+#endif
 float caTeduh(vec3 p,vec3 n){return caBayangan(p,n,0.,0.);}
 float caRimbun(vec3 p,float r){p+=caS[0].xyz*r;float y=p.y-caA.z;vec2 w=p.xz-caA.xy*y;return caDunia(p,w,y,-caS[4].x)*caAwan(w);}
 float caTeduhTanah(vec3 p,float jarak){return caBayangan(p,vec3(0.,1.,0.),min(jarak*.005,1.5)*caS[0].y,min(jarak*.002,.12)*caS[0].y);}
