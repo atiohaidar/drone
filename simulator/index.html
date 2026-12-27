@@ -12,8 +12,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfd6d6;color:var(--in
 button{font:700 14px Nunito,system-ui,sans-serif;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gate);outline-offset:2px}
 b{font-weight:600}.n{font-variant-numeric:tabular-nums}
-#load{position:fixed;inset:0;display:grid;place-content:center;gap:10px;background:#e9e9e4;text-align:center;z-index:9}
-#load i{display:block;width:220px;height:4px;background:var(--line)}#load i i{width:0;background:var(--ink)}
+#load{position:fixed;inset:0;display:grid;place-content:end center;gap:10px;padding:24px 24px 12vh;background:#1c1d1b center/cover;color:#fff;text-align:center;z-index:9;text-shadow:0 1px 4px #000c}#load b{font:800 24px/1.2 Nunito,system-ui,sans-serif}#load p{margin:0;font-size:16px;max-width:30em;min-height:3em}
+#load i{display:block;width:min(320px,70vw);height:6px;margin:auto;border-radius:3px;background:#ffffff50}#load i i{width:0;margin:0;background:#fff}
 /* bar prototipe: bukan bagian dari desain */
 #proto{position:fixed;left:0;right:0;bottom:0;height:44px;background:var(--ink);color:#f4f4f0;display:flex;align-items:stretch;z-index:6;overflow-x:auto}
 #proto button{flex:none;padding:0 14px;white-space:nowrap;color:#b8b8ae}
@@ -73,11 +73,11 @@ b{font-weight:600}.n{font-variant-numeric:tabular-nums}
  <div id="mark"><svg viewBox="0 0 18 18"><path d="M2 5l7 9 7-9z"/></svg><span class="n" id="md"></span></div>
  <section class="h1" id="h1" hidden>
   <div class="box tl"><b class="barTugas">Gerbang <span data-v="g"></span></b> <span class="n" data-v="t"></span><div class="dots" id="dots"></div></div>
-  <div class="box tr"><button data-a="cam">Kamera</button><button data-a="menu">Menu</button></div>
+  <div class="box tr"><button data-a="cam">Pandangan</button><button data-a="menu">Menu</button></div>
   <div class="box bc"><div><b class="n" data-v="s"></b><small>m/dtk</small></div><div><b class="n" data-v="h"></b><small>m tinggi</small></div><div><b class="n">82</b><small>% baterai</small></div></div>
  </section>
  <section class="h2" id="h2" hidden>
-  <div class="bar"><b>Mode P</b><span class="wide">Angin <span class="n" data-v="w"></span> m/dtk</span><span class="sp"></span><b class="barTugas">Gerbang <span data-v="g"></span></b><span class="n" data-v="t"></span><span class="sp"></span><span><span class="bat"><i></i></span>82%</span><span id="kecepatan" role="group" aria-label="Mode kecepatan" hidden><button data-m="tenang" title="C, halus: 4 m/dtk">C</button><button data-m="normal" title="N, normal: 8 m/dtk">N</button><button data-m="cepat" title="S, sport: 13 m/dtk">S</button></span><button data-a="layar" id="layar" hidden>Layar</button><button data-a="cam">Kamera</button><button data-a="menu">Menu</button></div>
+  <div class="bar"><b>Mode P</b><span class="wide">Angin <span class="n" data-v="w"></span> m/dtk</span><span class="sp"></span><b class="barTugas">Gerbang <span data-v="g"></span></b><span class="n" data-v="t"></span><span class="sp"></span><span><span class="bat"><i></i></span>82%</span><span id="kecepatan" role="group" aria-label="Mode kecepatan" hidden><button data-m="tenang" title="C, halus: 4 m/dtk">C</button><button data-m="normal" title="N, normal: 8 m/dtk">N</button><button data-m="cepat" title="S, sport: 13 m/dtk">S</button></span><button data-a="layar" id="layar" hidden>Layar</button><button data-a="cam">Pandangan</button><button data-a="menu">Menu</button></div>
   <div id="titik" hidden></div>
   <canvas id="mini" width="296" height="296"></canvas>
   <div class="tele n"><div><small>Tinggi</small> <b data-v="h"></b><small>m</small></div><div><small>Laju</small> <b data-v="s"></b><small>m/dtk</small></div><div><small>Jarak</small> <b data-v="d"></b><small>m</small></div><div class="off" hidden><b data-v="vs"></b></div></div>
@@ -94,9 +94,9 @@ b{font-weight:600}.n{font-variant-numeric:tabular-nums}
  <div class="st" id="sl" hidden><i></i></div><div class="st" id="sr" hidden><i></i></div>
 </div>
 <nav id="proto" aria-label="Pilih opsi"><button data-o="1">1 Diorama</button><button data-o="2">2 Lembah pagi</button><button data-o="3">3 Sinematik sore</button><button data-a="menu">Menu awal</button><button data-a="touch">Joystick</button><span id="perf" class="n"></span></nav>
-<div id="load"><b>Menyiapkan lembah</b><i><i id="lp"></i></i></div>
+<div id="load"><b>Menyiapkan tempat</b><i><i id="lp"></i></i><p></p></div>
 <script src="lokasi.js"></script>
-<script>if (!Lokasi.bawaan) document.querySelector('#load b').textContent = 'Menyiapkan ' + Lokasi.p.judul.toLowerCase();</script>
+<script>document.getElementById('load').style.backgroundImage = 'linear-gradient(#10130f00 40%,#10130fc0),url(aset/sampul/' + Lokasi.nama + '.webp)'; document.querySelector('#load b').textContent = 'Menuju ' + Lokasi.p.judul; document.querySelector('#load p').textContent = matchMedia('(pointer:coarse)').matches ? 'Lingkaran kanan untuk maju dan geser. Lingkaran kiri untuk naik dan berputar.' : 'Tombol panah untuk maju dan geser. W S untuk naik turun, A D untuk berputar.';</script>
 <script src="jaring.js"></script><script src="bareng.js"></script>
 <script src="mutu.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"></script>

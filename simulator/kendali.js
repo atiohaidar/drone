@@ -74,6 +74,8 @@ function buat(opsi) {
     if (tekanRc(0, r.foto)) aksi?.('foto', 'gamepad'); if (tekanRc(1, r.fn)) tekan('kamera', 'gamepad'); if (tekanRc(2, r.pulang)) pulang();
   }
   function tongkat(a, b, c, d) { if (!fokus || !aktif) { st.fill(0); return; } st[0] = lengkung(mati(b, .06), .3); st[1] = lengkung(mati(a, .08), .45); st[2] = lengkung(mati(d, .06), .3); st[3] = lengkung(mati(c, .06), .3); }
+  // tuntunan (balapan tingkat Mudah): niat = yang diminta pemain dari semua alat; kalau ada tuntunan, itulah yang dikirim ke drone
+  const niat = new Float32Array(4); let tuntun = null; const tuntunan = a => { tuntun = a && [lengkung(mati(a[1], .06), .3), lengkung(mati(a[0], .08), .45), lengkung(mati(a[2], .06), .3), lengkung(mati(a[3], .06), .3)]; };
   // Dari stik ke drone ada jeda TUNDA (kirim radio + olah di drone), sama untuk semua tongkat dan rem. jari = posisi stik sekarang (dipakai gambar jempol), u = yang baru sampai di drone.
   let iAntre = 0, remSampai = false;
   function kosongAntre() { antre.fill(0); remSampai = false; }
@@ -83,7 +85,7 @@ function buat(opsi) {
       const a = i ? i === 1 ? tk[3] - tk[2] : i === 2 ? tk[4] - tk[5] : tk[7] - tk[6] : tk[0] - tk[1], q = a * kb2[i] <= 0 ? LEPAS : i < 2 ? NAIK * 1.7 : NAIK, w = H / q;      // dua saringan beruntun = kurva S
       kb1[i] += (a - kb1[i]) * w; kb2[i] += (kb1[i] - kb2[i]) * w; if (!a && Math.abs(kb2[i]) < 1e-3 && Math.abs(kb1[i]) < 1e-3) kb1[i] = kb2[i] = 0;
       const j = jepit(gp[i] + st[i] + rc[i], -1, 1); sn[i] += (j - sn[i]) * H / .035; if (!j && Math.abs(sn[i]) < 1e-3) sn[i] = 0;
-      const v = jepit(sn[i] + kb2[i] * (i === 1 ? putarKb : 1), -1, 1); jari[i] = v;
+      const v = jepit(sn[i] + kb2[i] * (i === 1 ? putarKb : 1), -1, 1); niat[i] = v; jari[i] = tuntun ? tuntun[i] : v;
     }
     const l = Math.hypot(jari[2], jari[3]); if (l > 1) { jari[2] /= l; jari[3] /= l; }
     const q = iAntre * 5; remSampai = antre[q + 4] > .5; for (let i = 0; i < 4; i++) { u[i] = remSampai ? 0 : antre[q + i]; antre[q + i] = putus ? 0 : jari[i]; } antre[q + 4] = rem ? 1 : 0; iAntre = (iAntre + 1) % NT;
@@ -307,7 +309,7 @@ function buat(opsi) {
     th = jepit(th, -1.5706, 1.5); O.x = x; O.y = y; O.z = z; A.x = -th; A.y = Math.PI - yaw; A.z = 0; keluar.fov = fov; if (T) { const h = Math.cos(th) * 6; T.x = x + Math.sin(yaw) * h; T.y = y + Math.sin(th) * 6; T.z = z - Math.cos(yaw) * h; }
   }
 
-  return { langkah, tongkat, kamera, pulang, ulang, keadaan, arahPutar: [1, -1, -1, 1],
+  return { langkah, tongkat, niat, tuntunan, kamera, pulang, ulang, keadaan, arahPutar: [1, -1, -1, 1],
     // tombol lepas landas dan mendarat: naik sendiri ke 1,2 m, atau turun pelan di tempat. Tekan lagi = batal
     lomba(ya) { balapan = !!ya; if (ya) { batalPulang(); tugas = 0; } },          // selama balapan: tanpa batas sinyal, pulang otomatis, dan tombol landas
     landas(paksa) { if (balapan) return 'batal'; if (putus && !paksa) return 'putus'; if (tahap) batalPulang(); if (tugas) { tugas = 0; return 'batal'; } const q = darat || !!(jatuh && jatuh.diam); if (jatuh && jatuh.diam && !jatuh.layak()) return 'patah'; tugas = q ? 1 : 2; return q ? 'naik' : 'turun'; }, roda(v) { rd = jepit(angka(v), -1, 1); }, rem(v) { remTk = !!v; },
