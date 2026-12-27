@@ -168,7 +168,7 @@ function pasang(o) {
       for (let i = 0; i <= JUMLAH; i++) { const k = tempat(i), u = k * jarakBaris(), d = 7.6 + abs(k) * 1.1; let q = null; for (const [a, b] of [[d, u], [d - 1.5, u], [d, u * .8], [6.4, u * .7], [10, .9 * sign(k)], [10, -.9 * sign(k)], [12, 0], [12.5, 1.6 * sign(k)], [5, 0]]) if (bebas(a, b)) { q = [a, b]; break; } P.push(q || [d, u * .6]); } }
     return jal.petak[no];
   }
-  function baris(q, no) { const g = jal.G[0], [d, u] = petak(no), x = g.p[0] - g.ax * d + g.nx * u, z = g.p[2] - g.az * d + g.nz * u; q.D.p.set(x, max(g.p[1] - .5, tinggi(x, z) + 1.3), z); q.D.v.set(0, 0, 0); q.D.yaw = atan2(g.ax, -g.az); q.D.pitch = q.D.roll = 0; if (q.jauh) q.D.sikap = null; q.K.ulang(q.D); q.mx = q.D.p.x; q.my = q.D.p.y; q.mz = q.D.p.z; q.myaw = q.D.yaw; }
+  function baris(q, no) { const g = jal.G[0], [d, u] = petak(no), x = g.p[0] - g.ax * d + g.nx * u, z = g.p[2] - g.az * d + g.nz * u; q.D.p.set(x, max(g.p[1] - .5, tinggi(x, z) + 1.3), z); q.D.v.set(0, 0, 0); q.D.yaw = atan2(g.ax, -g.az); q.D.pitch = q.D.roll = 0; if (q.jauh) q.D.sikap = null; ulangArah(q); q.mx = q.D.p.x; q.my = q.D.p.y; q.mz = q.D.p.z; q.myaw = q.D.yaw; }
   const sisi = (q, g) => (q.D.p.x - g.p[0]) * g.ax + (q.D.p.z - g.p[2]) * g.az, gerbangNya = q => jal.G[q.n % jal.G.length], total = () => putaran * jal.G.length + 1;
   function mulaiLagi() {
     BL.waktu = 0; hitung = BR ? (BR.t0 - performance.now()) / 1000 : 3.4; BL.fase = 'hitung'; susunKursi(); BL.laporan = null; tahanan = null; for (const q of semua) { q.n = 0; q.selesai = q.penalti = q.jatuh = q.macet = 0; q.tJ = q.tK = 0; q.tg.fill(0); baris(q, q.kursi); q.a = sisi(q, jal.G[0]); q.urut = q.kursi + 1; Tb.letak(q.id, NaN); }
@@ -177,11 +177,12 @@ function pasang(o) {
     K.mode('cepat'); K.rem(false); D.fpv = simpanan ? simpanan.lihat : true; D.pemain = false; D.auto = false; World.baru = false; World.gantiKamera && World.gantiKamera(); World.pandangBaru && World.pandangBaru(); gil.set(0, 1); tampak(true); if (tp) tp.mulai(ingat.t, benih); tH = 9; hud(true);
   }
   // kembali ke gerbang terakhir yang dilewati
+  const ulangArah = q => { const g = q.D.gimbal; q.K.ulang(q.D); if (q === P0 && isFinite(g)) q.D.gimbal = g; };          // arah kamera pilihan pemain tetap sesudah jatuh
   function pulihkan(q) {
     if (tp) { tp.kembali(q); if (q === P0 && o.nyata && !o.nyata()) World.benturan && World.benturan(); }
     const g = jal.G[(q.n + jal.G.length - 1) % jal.G.length], mula = q.n === 0; if (mula) { baris(q, q.kursi); q.a = sisi(q, jal.G[0]); q.tJ = q.tK = 0; if (q !== P0) { q.i = jal.N - 6; q.f = 0; } return; }
     let s = 0, dapat = false; const i = jal.I(g.i + 1), lb = max(.1, g.L / 2 - .8); for (const u of [0, 1.1, -1.1, 1.9, -1.9]) { if (abs(u) > lb) continue; let ok = true; for (const e of semua) if (e !== q && hypot(e.D.p.x - jal.px[i] - g.nx * u, e.D.p.y - jal.py[i], e.D.p.z - jal.pz[i] - g.nz * u) < 1.6) ok = false; if (ok) { s = u; dapat = true; break; } } if (!dapat && q !== P0 && q.tJ < JEDA_JATUH + 6) return;
-    q.D.p.set(jal.px[i] + g.nx * s, jal.py[i], jal.pz[i] + g.nz * s); q.D.v.set(0, 0, 0); const j = jal.I(i + 3); q.D.yaw = atan2(jal.ax[j], -jal.az[j]); q.D.pitch = q.D.roll = 0; q.K.ulang(q.D); q.tJ = q.tK = 0; q.a = sisi(q, gerbangNya(q)); Tb.letak(q.id, NaN);
+    q.D.p.set(jal.px[i] + g.nx * s, jal.py[i], jal.pz[i] + g.nz * s); q.D.v.set(0, 0, 0); const j = jal.I(i + 3); q.D.yaw = atan2(jal.ax[j], -jal.az[j]); q.D.pitch = q.D.roll = 0; ulangArah(q); q.tJ = q.tK = 0; q.a = sisi(q, gerbangNya(q)); Tb.letak(q.id, NaN);
     if (q === P0) { World.pandangBaru && World.pandangBaru(); tahanan = null; } else { q.i = i; q.f = 0; q.o = q.ot = s; q.vy = 0; q.lm = m.laju; q.pulih = 1; q.stik.fill(0); q.rawan = true; q.sm = 0; }
   }
   // lewat bidang gerbang: di dalam bukaan = sah, di luar (paling jauh 25 m) = terlewat, waktu ditambah dan balapan jalan terus
@@ -335,7 +336,7 @@ function pasang(o) {
   }
   function kembaliBebas() {          // di udara, di tempat yang paling jauh dari teman, menghadap ke tengah
     let g = null, n = -1; for (const s of bebas.J.mulai) { let d = 99; for (const b of BL.bot) if (b.by && !b.usai) d = min(d, hypot(b.D.p.x - s.x, b.D.p.y - s.y, b.D.p.z - s.z)); d += R() * 12; if (d > n) { n = d; g = s; } } if (!g) { World.ulangi(); tp.kembali(P0); return; }
-    D.p.set(g.x, g.y, g.z); D.v.set(0, 0, 0); D.yaw = atan2(bebas.J.A.x - g.x, -(bebas.J.A.z - g.z)); D.pitch = D.roll = 0; D.auto = false; K.ulang(D); P0.tJ = 0; tp.kembali(P0); if (o.nyata && !o.nyata()) World.benturan && World.benturan(); World.pandangBaru && World.pandangBaru();
+    D.p.set(g.x, g.y, g.z); D.v.set(0, 0, 0); D.yaw = atan2(bebas.J.A.x - g.x, -(bebas.J.A.z - g.z)); D.pitch = D.roll = 0; D.auto = false; ulangArah(P0); P0.tJ = 0; tp.kembali(P0); if (o.nyata && !o.nyata()) World.benturan && World.benturan(); World.pandangBaru && World.pandangBaru();
   }
   BL.bebasAtur = ya => {
     if (ya === !!bebas) return; const J = window.Bareng && Bareng.J; if (ya) {
@@ -358,6 +359,7 @@ function pasang(o) {
   // ---------- layar ----------
   const gaya = document.createElement('style'); gaya.textContent = `
 #balapHud{position:absolute;left:50%;top:46px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;height:36px;padding:0 14px;border-radius:8px;background:#191a18b8;color:#fff;font:500 14px Inter,system-ui,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}#balapHud b{font:800 20px Nunito,sans-serif}#balapHud b small{font:600 13px Inter,sans-serif;opacity:.75}
+.touch.balapan:not(.tanpa-aksi) #aksi{display:flex!important}.touch.balapan:not(.tempur) #aksi .t{display:none}.touch.balapan:not(.tanpa-aksi) #roda,.touch.tempur:not(.tanpa-aksi) #roda{display:block!important;position:fixed;right:12px;top:150px;height:130px}@media(max-height:480px){.touch.balapan:not(.tanpa-aksi) #roda,.touch.tempur:not(.tanpa-aksi) #roda{top:52px;height:112px}}.balap-hasil #roda,.balap-buka #roda,.bareng-buka #roda{display:none!important}
 #tembakHud{position:absolute;left:50%;top:46px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;height:34px;padding:0 14px;border-radius:8px;background:#191a18b8;color:#fff;font:600 14px Inter,system-ui,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}#tembakHud[hidden]{display:none}@media(max-width:480px){.tembakBebas #balapKabar{top:156px;white-space:normal;width:max-content;max-width:calc(100vw - 32px);text-align:center}.tembakBebas #tempurBaris{top:196px}}.tembakBebas #rusak,.tembakBebas #pesan{display:none!important}.touch.tembakBebas.tempur:not(.tanpa-aksi) #aksi{display:flex!important;top:auto;right:56px;bottom:180px}@media(max-height:480px){#tembakHud{top:42px;height:30px}.touch.tembakBebas.tempur:not(.tanpa-aksi) #aksi{right:150px;bottom:40px}}@media(max-width:480px){.touch.tembakBebas.tempur:not(.tanpa-aksi) #aksi{right:56px;bottom:204px}}
 #balapAngka{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);color:#fff;font:800 clamp(54px,13vh,110px)/1 Nunito,sans-serif;text-shadow:0 2px 12px #0009;white-space:nowrap}#balapKabar{position:absolute;left:50%;top:92px;transform:translateX(-50%);padding:6px 13px;border-radius:8px;background:#191a18c8;color:#fff;font-size:14px;transition:opacity .2s;white-space:nowrap}#balapKabar.off{opacity:0}
 #balapArah{position:absolute;top:44%;display:flex;flex-direction:column;align-items:center;color:#fff;font:600 13px Inter,sans-serif;text-shadow:0 1px 3px #000b}#balapArah svg{width:46px;height:46px;fill:none;stroke:#f2622a;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #0009)}#balapArah.kiri{left:22px}#balapArah.kanan{right:22px}#balapArah.kanan svg{transform:scaleX(-1)}
