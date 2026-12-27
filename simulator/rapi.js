@@ -76,7 +76,7 @@ window.Rapi = { pasang(o) {
   let bukaBareng = false; try { bukaBareng = !!sessionStorage.getItem('drone-buka-bareng'); sessionStorage.removeItem('drone-buka-bareng'); } catch { }
   function segar() {
     const Ms = M(), n = Ms.jumlahFoto(), J = o.bareng() && o.bareng().J; for (const b of KT) b.setAttribute('aria-pressed', String(Ms.jalan && b.dataset.main === Ms.mode)); const f = kt('foto'); tulis(f.querySelector('b'), n.tugas ? 'Misi terbang' : 'Misi foto'); tulis(f.lastChild, n.ada + ' dari ' + n.semua + (n.tugas ? ' tugas beres' : ' foto terkumpul'));
-    const g = kt('gerbang'); if (n.terbaik) tulis(g.lastChild, 'Terbaikmu ' + n.terbaik); const b = kt('bareng'), r = o.bareng() ? o.bareng().kawan().length : 0; if (b) tulis(b.lastChild, r ? 'Sedang bareng ' + (r + 1) + ' orang' : J ? 'Ruangan terbuka, menunggu teman' : 'Ajak temanmu ke sini'); if (T.suara) for (const e of T.suara) e.setAttribute('aria-pressed', String(!!o.suara().bisu === e.v));
+    const g = kt('gerbang'); if (n.terbaik) tulis(g.lastChild, 'Terbaikmu ' + n.terbaik); const b = kt('bareng'), r = o.bareng() ? o.bareng().kawan().length : 0; if (b) tulis(b.lastChild, r ? 'Sedang bareng ' + (r + 1) + ' orang' : J ? Bareng.online ? 'Online, menunggu pemain lain' : 'Ruangan terbuka, menunggu teman' : 'Ajak teman, atau main online'); if (T.suara) for (const e of T.suara) e.setAttribute('aria-pressed', String(!!o.suara().bisu === e.v));
     const s = document.body.classList.contains('touch') && matchMedia('(pointer:coarse)').matches; if (s !== sentuhTadi) { sentuhTadi = s; wadahT.replaceChildren(...(s ? sentuhan : papan)); } 
   }
   segar();

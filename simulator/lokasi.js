@@ -19,7 +19,7 @@ window.Lokasi = (() => {
     ingat(id) { try { localStorage.setItem(SIMPAN, id); } catch (e) { } return id; },
     // alamat halaman ini dengan tempat lain. mutu diisi = layar awal dilewati (mutu.js membuang tandanya sesudah masuk)
     alamat(id, mutu) {          // bawa = sedang main bareng dan sengaja pindah tempat, jadi jangan ditarik balik ke tempat teman
-      const u = new URL(location.href); u.searchParams.set('lokasi', id); if (u.searchParams.has('ruang')) u.searchParams.set('bawa', '1'); if (mutu) { u.searchParams.set('grafik', mutu); u.searchParams.set('lanjut', '1'); } return u; },
+      const u = new URL(location.href); u.searchParams.set('lokasi', id); if (u.searchParams.has('ruang') || u.searchParams.has('online')) u.searchParams.set('bawa', '1'); if (mutu) { u.searchParams.set('grafik', mutu); u.searchParams.set('lanjut', '1'); } return u; },
     ganti(id) { if (!punya(id) || id === n) return; let simpan = false; try { localStorage.setItem(SIMPAN, id); simpan = localStorage.getItem(SIMPAN) === id; } catch (e) { } const u = L.alamat(id); if (simpan) u.searchParams.delete('lokasi'); history.replaceState(null, '', u); location.reload(); },
     kunci: s => n === BAWAAN ? s : s + ':' + n };          // nama simpanan per tempat (bintang foto, tangga kelancaran)
   return L;
