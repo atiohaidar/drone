@@ -191,15 +191,16 @@ function frame() {
   scene.render(); World.sesudahBingkai?.(); hud(raw);
 }
 // ---------- HUD ----------
-let fr = [], pt = 0, menuWas; const vals = document.querySelectorAll('[data-v]');
+let fr = [], pt = 0, menuWas, kaliHud = 0; const vals = document.querySelectorAll('[data-v]');
 function hud(raw) {
   $('h1').hidden = D.menu || opt !== 1; $('h2').hidden = D.menu || opt !== 2; $('h3').hidden = D.menu || opt !== 3; $('menu').hidden = !D.menu; if (!raw) return;
   const alt = Math.max(0, D.p.y - Math.max(0, groundAt(D.p.x, D.p.z))), z = (n, k = 1) => (n.toFixed(k).replace(/^-(0(\.0+)?)$/, '$1')).replace('.', ','), t = D.t, V = { g: (D.gate + 1) + '/10', t: String(t / 60 | 0).padStart(2, '0') + '.' + String(t % 60 | 0).padStart(2, '0'), s: z(Math.hypot(D.v.x, D.v.z)), h: z(alt), w: '2,4', d: (World.jarak ? World.jarak() : Math.hypot(D.p.x - START[0], D.p.z - START[1])).toFixed(0), vs: z(D.v.y) }, putus = !!World.putus?.(); if (putus) V.s = V.h = V.d = V.vs = '–';          // sinyal hilang: tidak ada data dari drone
-  vals.forEach(e => { const v = V[e.dataset.v]; if (e.textContent !== v) e.textContent = v; }); [...$('dots').children].forEach((e, i) => e.className = i < D.gate ? 'd' : i === D.gate ? 'a' : '');
+  const ringan = !TEST.shot && window.Mutu && Mutu.nama === 'ringan', giliran = kaliHud++;          // HP lemah: angka tiap 4 bingkai, peta kecil tiap 3 bingkai
+  if (!ringan || giliran % 4 === 0) vals.forEach(e => { const v = V[e.dataset.v]; if (e.textContent !== v) e.textContent = v; }); [...$('dots').children].forEach((e, i) => e.className = i < D.gate ? 'd' : i === D.gate ? 'a' : '');
   $('hor').setAttribute('transform', `rotate(${-D.roll * 57}) translate(0 ${D.pitch * 40})`);
   const el = $('mark'), w = $('ui').clientWidth, h = $('ui').clientHeight, U = World.tanda?.(), G = U ? U.p : COURSE[D.gate].p.add(new V3(0, D.gate === JB ? 0 : 3, 0)), q = V3.TransformCoordinates(G, cam.getViewMatrix()); el.hidden = D.menu || U === null;
   const fy = 1 / Math.tan(cam.fov / 2), full = h, beh = q.z > -.1, zz = Math.max(.1, Math.abs(q.z)); let X = (q.x * fy / zz) * full / 2 + w / 2, Y = full / 2 - (q.y * fy / zz) * full / 2; if (beh) { X = q.x > 0 ? w : 0; Y = h / 2; } X = Math.max(40, Math.min(w - 40, X)); Y = Math.max(88, Math.min(h - 170, Y)); el.style.transform = `translate(${X}px,${Y}px) translate(-50%,-100%)`; $('md').textContent = Math.round(U ? U.jarak : V3.Distance(D.p, COURSE[D.gate].p)) + ' m';
-  if (opt === 2 && !putus) mini(1);
+  if (opt === 2 && !putus && (!ringan || giliran % 3 === 1)) mini(1);
   fr.push(raw); if ((pt += raw) > 700) { const a = fr.reduce((x, y) => x + y) / fr.length, b = [...fr].sort((x, y) => y - x)[Math.floor(fr.length * .05)]; $('perf').textContent = `${Math.round(1000 / a)} fps · frame terlambat ${b.toFixed(0)} ms · resolusi ${Math.round(res * 100)}%`; fr = []; pt = 0; if (!TEST.shot && !document.hidden) { if (a > 21) { if (++slow > 1 && res > .5) { res = Math.max(.5, res - .12); scaling(); slow = 0; } } else slow = 0; } }
 }
 function scaling() { const d = Math.min(devicePixelRatio || 1, TEST.shot ? 2 : window.Mutu ? Mutu.p.dpr : 1.5); engine.setHardwareScalingLevel(1 / (d * res)); }

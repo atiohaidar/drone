@@ -4,6 +4,9 @@ Terbaru di atas. Keputusan yang berubah tidak dihapus: barisnya ditandai "digant
 
 | Waktu | Keputusan | Alasan |
 |---|---|---|
+| 27 Des 2026, 07:49 WIB | Menu harus langsung dimengerti orang awam dan langsung terasa gamenya, dengan informasi yang seimbang. Dicek oleh agent yang berperan sebagai orang awam. | Orang tidak pusing karena kebanyakan informasi. |
+| 27 Des 2026, 07:49 WIB | Dicek dan diringankan untuk HP berspesifikasi rendah. | |
+| 27 Des 2026, 07:36 WIB | Pohon di kampus Tel-U, di sekitar TULT, dikurangi. Yang tiba-tiba muncul aneh dibetulkan. | Aslinya tidak selebat itu. |
 | 27 Des 2026, 07:20 WIB | Fitur mengikuti teman cukup Susul saja, dan user yang mau disusul bisa dipilih. Tonton teman tidak dibuat. | |
 | 27 Des 2026, 07:04 WIB | HUD dan menu dirapikan terus sampai mudah digunakan. | Terlalu banyak informasi, HUD tidak rapi, orang bisa bingung memakainya. |
 | 27 Des 2026, 06:55 WIB | Roda kamera atas bawah tampil di layar sentuh saat balapan dan tembak-tembakan, dan arah kamera tetap diingat sesudah jatuh. | |
