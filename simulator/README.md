@@ -3,7 +3,7 @@
 Terbang di dunia yang tata letaknya mengikuti rekaman drone asli: sawah berpetak, rel dengan kereta, pabrik, kampung, jalan tol, dan bukit. Folder ini terbit sebagai halaman utama situs; aplikasi sebelumnya ada di `lama.html`.
 
 ## Menjalankan
-Sajikan folder ini lewat server web apa saja (peta dibaca dengan `fetch`, jadi tidak bisa dibuka langsung sebagai berkas), misalnya `npx vite simulator`. Babylon.js dimuat dari CDN.
+Sajikan folder ini lewat server web apa saja (peta dibaca dengan `fetch`, jadi tidak bisa dibuka langsung sebagai berkas), misalnya `npx vite simulator`. Semua berkas ada di folder ini, tidak ada yang diambil dari situs lain. Hanya Main bareng dan Main online yang menghubungi perantara di luar.
 
 ## Tombol
 W S naik turun, A D putar, panah maju mundur dan geser, 1 2 3 mode C/N/S (halus, normal, sport), Shift sport sementara, Spasi rem, T lepas landas atau mendarat, F ambil foto, Esc menu, Q E arah kamera, C ganti pandangan (belakang drone, kamera drone, pemain), V dekatkan layar HP, H pulang, R ulang, M suara.
@@ -43,6 +43,7 @@ Stik kiri naik turun dan putar, stik kanan maju mundur dan geser, roda = arah ka
 - `balap.js`: mode balapan, lintasan tiap tempat, dan bot balap.
 - `tempur.js`: balapan tempur, angka pengaturnya di atas berkas.
 - `jaring.js`, `bareng.js`: main bareng. `jaring.js` = sambungan, jam bersama, tebakan letak, dan pembuat QR; `bareng.js` = panel, tautan, nama, dan kaitnya ke dunia. Tiap perangkat menghitung dronenya sendiri; bot dihitung perangkat yang memulai dan diambil alih yang lain kalau ia keluar. Kena tembak diputuskan perangkat penembak.
+- `pustaka/babylon.js`: Babylon.js 7.54.3, lisensi Apache 2.0 (`pustaka/LISENSI-babylon.md`). Huruf Inter dan Nunito di `aset/huruf/`, lisensi SIL OFL 1.1.
 - `pustaka/trystero.js`: [Trystero](https://github.com/dmotz/trystero) 0.27.0 dan noble-secp256k1, keduanya lisensi MIT (`pustaka/LISENSI.txt`). Dimuat hanya waktu Main bareng dipakai.
 - `aset/sampul`: gambar layar awal dan menu, semuanya tangkapan layar simulator ini.
 - `rapi.js`: susunan HUD, menu, dan bimbingan kunjungan pertama. Di layar hanya yang dibutuhkan saat itu; pilihan lain masuk tab di Menu.

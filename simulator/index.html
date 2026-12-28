@@ -3,7 +3,7 @@
 <title>Simulator Drone</title>
 <meta name="claude:search" content="Prototipe simulator drone 3D di browser dengan tiga arah visual: diorama ringan, lembah pagi yang realistis, dan sinematik sore. Penonton bisa menerbangkan drone dengan keyboard atau joystick sentuh, ganti opsi, dan membaca FPS di perangkatnya sendiri.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Nunito:wght@700;800&display=swap">
+<style>@font-face{font-family:Inter;font-weight:400 600;font-display:swap;src:url(aset/huruf/inter.woff2) format("woff2")}@font-face{font-family:Nunito;font-weight:700 800;font-display:swap;src:url(aset/huruf/nunito.woff2) format("woff2")}</style>
 <style>
 :root{color-scheme:light;--paper:#fcfcfa;--ink:#292925;--mute:#6b6b64;--line:#dadad3;--gate:#f2622a}
 *{box-sizing:border-box;min-width:0}
@@ -101,7 +101,8 @@ b{font-weight:600}.n{font-variant-numeric:tabular-nums}
 <script>document.getElementById('load').style.backgroundImage = 'linear-gradient(#10130f00 55%,#10130fd0),url(aset/sampul/' + Lokasi.nama + '.webp)'; document.querySelector('#load b').textContent = 'Menuju ' + Lokasi.p.judul; Fakta.pasang(document.getElementById('load'));</script>
 <script src="jaring.js"></script><script src="bareng.js"></script>
 <script src="mutu.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"></script>
+<script>addEventListener('error', e => { const t = e.target; if (!t || t.tagName !== 'SCRIPT' || document.getElementById('gagalMuat')) return; const d = document.createElement('div'); d.id = 'gagalMuat'; d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:#1c1d1b;color:#f4f4f0;font:16px/1.5 Inter,system-ui,sans-serif'; d.innerHTML = '<b style="font:800 24px/1.3 Nunito,system-ui,sans-serif">Berkas game gagal dimuat</b><span>Internetmu terputus atau jaringan ini memblokirnya. Coba ganti jaringan, lalu muat ulang.</span><button type="button" style="height:46px;padding:0 22px;border-radius:10px;background:#fcfcfa;color:#292925;font-size:16px">Muat ulang</button>'; d.querySelector('button').onclick = () => location.reload(); document.body.append(d); }, true);</script>
+<script src="pustaka/babylon.js"></script>
 <script src="hemat.js"></script><script src="world.js"></script><script src="sawah.js"></script>
 <script>{ // dunia tempat asli (tempat.js) dimuat kalau alamat tanpa #opsi-. Sekarang bawaan; opsi lama tetap lewat #opsi-1, 2, 3
 const TEMPAT_BAWAAN = true, tempat = () => /^#tempat/.test(location.hash) || TEMPAT_BAWAAN && !/^#opsi-/.test(location.hash), aktif = tempat();
