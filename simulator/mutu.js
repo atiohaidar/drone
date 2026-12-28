@@ -98,7 +98,7 @@ ${window.Bareng ? '<div class="lembar" data-l="onl" role="dialog" aria-label="Ma
   async function langsungRuang() {
     const e = document.createElement('main'), t = document.createElement('p'); e.id = 'masukRuang'; e.style.cssText = 'position:fixed;inset:0;z-index:10;background:linear-gradient(#10130f80,#10130f80),url(aset/sampul/' + (Lk ? Lk.nama : 'lembah-kereta') + '.webp) center/cover #1c1d1b;color:#fff;display:grid;place-items:center;padding:24px;text-align:center;font:800 24px/1.3 Nunito,system-ui,sans-serif'; t.style.margin = 0; t.setAttribute('role', 'status'); t.textContent = Bareng.online ? 'Mencari pemain lain…' : 'Menyusul temanmu' + (Lk ? ' ke ' + Lk.p.judul : '') + '…'; e.append(t); document.body.append(e);
     await new Promise(r => setTimeout(r, 40)); const lama = ingat(), [h, r] = await Promise.all([PILIHAN[lama] ? null : tes().catch(() => null), Bareng.sebelumMuat(s => { t.textContent = s; })]); if (r === 'pindah') return; e.remove();
-    if (r === 'ok') { document.getElementById('c')?.focus(); janji(pakai(PILIHAN[lama] ? lama : h && h.ada ? saran(h) : 'ringan')); } else layar(r === 'penuh' ? 'Ruangan itu sudah penuh dan belum ada yang jadi server.' : 'Ruangan itu belum ada orangnya. Cek kodenya, atau minta temanmu membuka Main bareng dulu.');
+    if (r === 'ok') { document.getElementById('c')?.focus(); janji(pakai(PILIHAN[lama] ? lama : h && h.ada ? saran(h) : 'ringan')); } else layar(r === 'penuh' ? 'Ruangan itu sudah penuh dan belum ada yang jadi server.' : Bareng.pesanJaringan() || 'Ruangan itu belum ada orangnya. Cek kodenya, atau minta temanmu membuka Main bareng dulu.');
   }
   return M;
 })();

@@ -4,6 +4,8 @@ Terbaru di atas. Keputusan yang berubah tidak dihapus: barisnya ditandai "digant
 
 | Waktu | Keputusan | Alasan |
 |---|---|---|
+| 28 Des 2026, 12:54 WIB | Pemberitahuan jaringan juga mengarahkan solusinya, misalnya ganti jaringan, tergantung masalahnya. | |
+| 28 Des 2026, 12:49 WIB | Kalau jaringan memblokir main online, misalnya jaringan kampus, pemain diberi tahu. | Supaya pemain tidak bingung kenapa tidak ketemu siapa pun |
 | 27 Des 2026, 13:39 WIB | Main online acak tanpa kode dibuat. Alamat IP boleh terlihat oleh pemain lain. | "Gapapa IP keliatan" |
 | 27 Des 2026, 13:01 WIB | Di mode ruangan, kalau yang masuk lebih dari 5 orang, semua pemain ditanya mau jadi server atau tidak, lengkap dengan risikonya. Yang pertama setuju jadi server dan pertanyaan di pemain lain langsung hilang. Sampai 5 orang tetap seperti sekarang. | Jadi server menghabiskan kuota lebih banyak, jadi harus setuju dulu. |
 | 27 Des 2026, 13:01 WIB | Tambah pilihan di menu untuk menampilkan info real time: FPS, prosesor, kuota terpakai, dan lainnya. Datanya harus asli, 0 juga tidak apa-apa. | Biar tahu penggunaannya berapa. |

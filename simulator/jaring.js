@@ -5,6 +5,7 @@
 //   J.ubah({...}) kabarkan perubahan diri; J.kirim(jenis, isi, ke?) andal dan berurutan; J.kirimGerak(daftar) cepat, yang hilang dibiarkan; J.pada(nama, f): masuk, keluar, diri, penuh, gerak, dan jenis pesan apa pun; J.tutup()
 //   Lebih dari 5 orang: satu perangkat jadi server. Semua tetap saling tersambung; hanya data gerak (yang besar) dikirim lewat server, jadi kalau server hilang semua langsung kembali ke jalur langsung
 //   J.server = id server atau ''; J.maks; J.jadiServer(maks), J.lepasServer(), J.tolakServer(); J.pada('cariServer', ya) = butuh yang mau, 'server' = berganti, 'titip' (teman, v, o, w, t) = gerak lewat server
+//   await Jaring.cek() = 'ok' | 'offline' | 'perantara' (tidak ada perantara yang bisa dibuka) | 'udp' (sambungan langsung ke luar jaringan diblokir) | 'sulit' (nomor pintu keluar berganti tiap tujuan, sebagian orang tidak akan tersambung)
 //   Jaring.qr(teks) = matriks QR (larik baris 0/1)
 window.Jaring = (() => {
 'use strict';
@@ -15,10 +16,20 @@ let pustaka = null; const muat = () => pustaka || (pustaka = window.Trystero ? P
 const kodeBaru = () => { const a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= 4294000000); return String(a[0] % 1e6).padStart(6, '0'); };
 const kodeSah = s => { const k = String(s || '').replace(/\D/g, ''); return k.length === 6 ? k : ''; };
 
+// masuk lagi ke ruangan yang baru saja ditinggalkan: tunggu keluarnya selesai, lalu beri waktu perangkat lain melupakan sambungan lama. Tanpa jeda ini mereka baru mau tersambung lagi 15 detik kemudian
+const pergi = new Map(), JEDA_MASUK = 2000;
+// perantara mengirim lagi pesan 60 detik terakhir. Saat masuk ulang isinya ajakan dari sesi yang sudah ditutup; kalau dijawab, sambungan macet 23 detik. Jadi pesan simpanan (yang datang sebelum tanda EOSE) dibuang; yang baru tetap dibaca
+// Perantara yang lambat juga bisa mengantar ajakan lama sesudah orangnya keluar. Jadi tiap orang yang keluar dicatat waktunya menurut jam dia sendiri, dan pesan yang dibuat sebelum itu dibuang
+const jamDia = new Map(), matiSampai = new Map(), detikIni = () => Date.now() / 1000; const anggapKeluar = id => { const s = jamDia.get(id); if (s !== undefined) matiSampai.set(id, detikIni() - s); };
+const basi = d => { let e; try { e = JSON.parse(d)[2]; const id = JSON.parse(e.content).peerId, t = +e.created_at; if (typeof id !== 'string' || !t) return false; const s = detikIni() - t; if (!(jamDia.get(id) <= s)) { if (jamDia.size > 500) jamDia.clear(); jamDia.set(id, s); } return t <= matiSampai.get(id); } catch { return false; } };
+let buangSampai = 0; if (window.WebSocket) { const A = window.WebSocket; window.WebSocket = class extends A {
+  constructor(u, p) { p === undefined ? super(u) : super(u, p); const habis = this.habis = new Set(); this.addEventListener('message', e => { const d = e.data; if (typeof d !== 'string') return; const m = /^\s*\[\s*"(EVENT|EOSE)"\s*,\s*"([^"]+)"/.exec(d); if (!m) return; if (m[1] === 'EOSE') habis.add(m[2]); else if (!habis.has(m[2]) && kini() < buangSampai || basi(d)) e.stopImmediatePropagation(); }); }
+  send(d) { if (typeof d === 'string' && d.startsWith('["REQ","')) this.habis.delete(d.slice(8, d.indexOf('"', 8))); return super.send(d); }
+}; }
 async function buka(kode, diri, atur = {}) {
-  await muat(); const dengar = new Map(), kabarkan = (n, ...a) => { for (const f of dengar.get(n) || []) try { f(...a); } catch (e) { console.warn('jaring', n, e); } };
+  await muat(); const kunci = (atur.aplikasi || APLIKASI) + kode; for (let p; p = pergi.get(kunci);) { await p.selesai; if (kini() - p.t < 70000) buangSampai = kini() + 70000; const s = JEDA_MASUK - (kini() - p.t); if (s > 0) await new Promise(r => setTimeout(r, s)); if (pergi.get(kunci) === p) pergi.delete(kunci); } const dengar = new Map(), kabarkan = (n, ...a) => { for (const f of dengar.get(n) || []) try { f(...a); } catch (e) { console.warn('jaring', n, e); } };
   const J = { kode, id: '', diri: { nama: '', warna: 0, siap: false, ...diri, masuk: Date.now() }, teman: new Map(), hidup: true, pada(n, f) { if (!dengar.has(n)) dengar.set(n, []); dengar.get(n).push(f); return J; } };
-  const ruang = Trystero.joinRoom({ appId: atur.aplikasi || APLIKASI, password: kode, identity: 'none', relayConfig: { urls: atur.perantara || PERANTARA, warnOnRelayFailure: false } }, kode);
+  const ruang = Trystero.joinRoom({ appId: atur.aplikasi || APLIKASI, password: kode, identity: 'none', relayConfig: { urls: atur.perantara || window.__ujiPerantara || PERANTARA, warnOnRelayFailure: false } }, kode);
   const aDiri = ruang.makeAction('diri'), aAcara = ruang.makeAction('acara'), diam = p => p && p.catch && p.catch(() => { });
   ruang.getSelf().then(s => { J.id = s.peerId || s.id || ''; });
   J.server = ''; J.maks = MAKS; J.peta = []; let mencari = false, tSabar = 0, detik = 0; const nomor = new Map(), menolak = new Set();
@@ -54,7 +65,7 @@ async function buka(kode, diri, atur = {}) {
   const kirimBuf = (q, b) => { const c = q.jalur; if (c && c.readyState === 'open' && c.bufferedAmount < 4096) try { c.send(b); } catch { } };
   const ping = q => { if (!J.hidup || !J.teman.has(q.id)) return; const b = new DataView(new ArrayBuffer(9)); b.setUint8(0, 1); b.setFloat64(1, kini()); kirimBuf(q, b.buffer); setTimeout(ping, ++q.nPing < 10 ? 120 : 1500, q); };
   ruang.onPeerJoin(({ peerId }) => { const q = { id: peerId, diri: null, ping: 0, geser: 0, contoh: [], dengar: kini(), jalur: null, nPing: 0 }; J.teman.set(peerId, q); try { jalurCepat(q); } catch (e) { console.warn('jaring', e); } diam(aDiri.send(diriKu(), { target: peerId })); });
-  ruang.onPeerLeave(({ peerId }) => { const q = J.teman.get(peerId); if (!q) return; J.teman.delete(peerId); menolak.delete(peerId); if (q.diri) kabarkan('keluar', q); if (J.server === peerId) { J.server = ''; J.maks = MAKS; J.peta = []; kabarkan('server'); } else if (J.server === J.id && urut().length < MAKS) J.lepasServer(); periksa(); });
+  ruang.onPeerLeave(({ peerId }) => { const q = J.teman.get(peerId); if (!q) return; J.teman.delete(peerId); anggapKeluar(peerId); menolak.delete(peerId); if (q.diri) kabarkan('keluar', q); if (J.server === peerId) { J.server = ''; J.maks = MAKS; J.peta = []; kabarkan('server'); } else if (J.server === J.id && urut().length < MAKS) J.lepasServer(); periksa(); });
   ruang.onError(e => { J.galat = e.code; kabarkan('galat', e); });
   aDiri.onMessage((d, { peerId }) => { const q = J.teman.get(peerId); if (!q || !d || typeof d !== 'object') return; const baru = !q.diri; q.diri = { ...d, nama: String(d.nama || '').slice(0, 14), warna: Math.min(MAKS_SERVER - 1, Math.max(0, d.warna | 0)), masuk: +d.masuk || 0 };
     { const beda = (+d.umur || 0) - umur(); if (beda > 1500 && q.diri.masuk >= J.diri.masuk) { J.diri.masuk = q.diri.masuk + 1; diam(aDiri.send(diriKu())); } else if (beda < -1500 && q.diri.masuk <= J.diri.masuk) q.diri.masuk = J.diri.masuk + 1; }
@@ -72,7 +83,7 @@ async function buka(kode, diri, atur = {}) {
     const N = Math.min(60, A.reduce((s, a) => s + a[1], 0)), b = new Uint8Array(10 + N * UKURAN), w = new DataView(b.buffer); w.setUint8(0, 4); w.setUint8(1, N); w.setFloat64(2, t); let k = 0; for (const [v, n, tw, no] of A) for (let i = 0; i < n && k < N; i++, k++) { const o = 10 + k * UKURAN; b.set(new Uint8Array(v.buffer, v.byteOffset + 10 + i * UKURAN, UKURAN), o); w.setUint8(o + 32, no); w.setUint16(o + 34, Math.max(0, Math.min(65535, (t - tw) * 10))); }
     for (const q of J.teman.values()) kirimBuf(q, b.buffer);
   }
-  J.tutup = () => { if (!J.hidup) return Promise.resolve(); J.hidup = false; clearTimeout(tSabar); removeEventListener('pagehide', J.tutup); J.teman.clear(); return Promise.resolve(ruang.leave()).catch(() => { }); };
+  J.tutup = () => { if (!J.hidup) return Promise.resolve(); J.hidup = false; clearTimeout(tSabar); removeEventListener('pagehide', J.tutup); for (const id of J.teman.keys()) anggapKeluar(id); J.teman.clear(); const p = { t: kini(), selesai: Promise.resolve(ruang.leave()).catch(() => { }) }; pergi.set(kunci, p); return p.selesai; };
   addEventListener('pagehide', J.tutup); return J;
 }
 // membaca paket gerak; f(no, tanda, o, v) dengan o = letak datanya
@@ -108,5 +119,21 @@ function qr(teks) {
     let s = 0, hitam = 0; for (const G of [Q, Q[0].map((_, x) => Q.map(r => r[x]))]) for (const r of G) { let n = 1; for (let i = 1; i <= N; i++) if (i < N && r[i] === r[i - 1]) n++; else { if (n > 4) s += n - 2; n = 1; } const t = r.join(''); for (const p of ['10111010000', '00001011101']) for (let i = t.indexOf(p); i >= 0; i = t.indexOf(p, i + 1)) s += 40; } for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { hitam += Q[y][x]; if (y && x && Q[y][x] === Q[y - 1][x] && Q[y][x] === Q[y][x - 1] && Q[y][x] === Q[y - 1][x - 1]) s += 3; } s += Math.floor(Math.abs(hitam / N / N - .5) * 20) * 10; if (s < nb0) { nb0 = s; baik = Q; } }
   return baik;
 }
-return { buka, muat, kodeBaru, kodeSah, bacaGerak, Bayang, qr, MAKS, MAKS_SERVER, PERANTARA };
+// ---------- cek jaringan ----------
+const PENUNJUK = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'];
+// batas waktu yang hanya menghitung saat perangkat sempat bekerja: selama dunia dimuat halaman bisa macet berdetik-detik, dan itu bukan salah jaringan
+const batas = (f, ms) => { let n = 0; const t = setInterval(() => { if ((n += 100) >= ms) { clearInterval(t); f(); } }, 100); return t; };
+const adaPerantara = L => new Promise(ok => { let sisa = L.length; const W = [], usai = h => { clearInterval(t); for (const w of W) { w.onopen = w.onerror = w.onclose = null; try { w.close(); } catch { } } ok(h); }, t = batas(() => usai(false), 8000); for (const u of L) { let w; const gagal = () => { if (w && w.mati) return; if (w) w.mati = 1; if (--sisa < 1) usai(false); }; try { w = new WebSocket(u); W.push(w); w.onopen = () => usai(true); w.onerror = w.onclose = gagal; } catch { gagal(); } } });
+async function jalurKeluar(L) {          // tanya dua penunjuk: alamat dan pintu mana yang terlihat dari luar
+  if (!window.RTCPeerConnection) return 'udp'; let pc; const luar = [], galat = []; try {
+    pc = new RTCPeerConnection({ iceServers: L.map(urls => ({ urls })) }); pc.createDataChannel('cek'); let selesai = false; const beres = new Promise(r => { const t = batas(r, 6000); pc.onicecandidate = e => { if (!e.candidate) { selesai = true; clearInterval(t); r(); } else if (e.candidate.type === 'srflx') luar.push([e.candidate.address, e.candidate.port]); }; pc.onicecandidateerror = e => { if (e.errorCode >= 700 || e.errorCode === 0) galat.push(e.url); }; });
+    await pc.setLocalDescription(await pc.createOffer()); await beres; if (!luar.length) return selesai && !galat.length ? 'ok' : 'udp';
+    const P = new Map(); for (const [a, p] of luar) if (a && !a.includes(':')) P.set(a, (P.get(a) || new Set()).add(p)); return [...P.values()].some(s => s.size > 1) ? 'sulit' : 'ok';
+  } catch { return 'ok'; } finally { if (pc) pc.close(); }
+}
+async function cek() {
+  if (navigator.onLine === false) return 'offline'; const [w, u] = await Promise.all([adaPerantara(window.__ujiPerantara || PERANTARA), jalurKeluar(window.__ujiPenunjuk || PENUNJUK)]);
+  if (!w) { const s = await fetch(dasar + '?cek=' + Date.now(), { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined }).then(r => r.ok, () => false); return s ? 'perantara' : 'offline'; } return u;
+}
+return { buka, muat, cek, kodeBaru, kodeSah, bacaGerak, Bayang, qr, MAKS, MAKS_SERVER, PERANTARA };
 })();
