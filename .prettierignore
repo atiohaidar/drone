@@ -1,0 +1,12 @@
+# hanya kode simulator dan alatnya yang dirapikan
+/*
+!/simulator
+!/uji
+!/alat
+uji/node_modules
+*.md
+*.html
+*.json
+simulator/pustaka
+# isinya data, bukan kode
+simulator/aset/modul/remote-sirip.js
