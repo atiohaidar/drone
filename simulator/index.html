@@ -97,8 +97,15 @@ b{font-weight:600}.n{font-variant-numeric:tabular-nums}
 <nav id="proto" aria-label="Pilih opsi"><button data-o="1">1 Diorama</button><button data-o="2">2 Lembah pagi</button><button data-o="3">3 Sinematik sore</button><button data-a="menu">Menu awal</button><button data-a="touch">Joystick</button><span id="perf" class="n"></span></nav>
 <div id="load"><b>Menyiapkan tempat</b><i><i id="lp"></i></i></div>
 <script src="info.js"></script><script src="fakta.js"></script>
+<!-- daftar tempat, urutannya = urutan di layar awal. Tempat baru: satu folder di aset/lokasi/ dan satu baris di sini -->
+<script>window.DaftarTempat = [];</script>
+<script src="aset/lokasi/lembah-kereta/tempat.js"></script>
+<script src="aset/lokasi/lembah-jembatan/tempat.js"></script>
+<script src="aset/lokasi/viaduk-sawah/tempat.js"></script>
+<script src="aset/lokasi/stasiun-lereng/tempat.js"></script>
+<script src="aset/lokasi/kampus/tempat.js"></script>
 <script src="lokasi.js"></script>
-<script>document.getElementById('load').style.backgroundImage = 'linear-gradient(#10130f00 55%,#10130fd0),url(aset/sampul/' + Lokasi.nama + '.webp)'; document.querySelector('#load b').textContent = 'Menuju ' + Lokasi.p.judul; Fakta.pasang(document.getElementById('load'));</script>
+<script>document.getElementById('load').style.backgroundImage = 'linear-gradient(#10130f00 55%,#10130fd0),url(aset/lokasi/' + Lokasi.nama + '/sampul.webp)'; document.querySelector('#load b').textContent = 'Menuju ' + Lokasi.p.judul; Fakta.pasang(document.getElementById('load'));</script>
 <script src="jaring.js"></script><script src="bareng.js"></script>
 <script src="mutu.js"></script>
 <script>addEventListener('error', e => { const t = e.target; if (!t || t.tagName !== 'SCRIPT' || document.getElementById('gagalMuat')) return; const d = document.createElement('div'); d.id = 'gagalMuat'; d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:#1c1d1b;color:#f4f4f0;font:16px/1.5 Inter,system-ui,sans-serif'; d.innerHTML = '<b style="font:800 24px/1.3 Nunito,system-ui,sans-serif">Berkas game gagal dimuat</b><span>Internetmu terputus atau jaringan ini memblokirnya. Coba ganti jaringan, lalu muat ulang.</span><button type="button" style="height:46px;padding:0 22px;border-radius:10px;background:#fcfcfa;color:#292925;font-size:16px">Muat ulang</button>'; d.querySelector('button').onclick = () => location.reload(); document.body.append(d); }, true);</script>

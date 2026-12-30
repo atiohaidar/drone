@@ -2,7 +2,7 @@
 // Hanya dimuat kalau alamat dimulai #tempat (lihat index.html), setelah sawah.js dan sebelum main.js, lalu menimpa fungsi dunia lama. Satu nama global: Tempat.
 // Cara memakai dan mengukur: referensi/riset/pasang/CARA.md. Format paket: alat/paket.py.
 window.Tempat = (() => {
-  const MU = () => window.Mutu ? Mutu.p : { anak: 2, tanah: 1, bayang: 4096, dekat: 2048, jauh: 1 }, DASAR = window.Lokasi ? Lokasi.p.dasar : 'aset/peta/', MODUL = 'aset/modul/', LUAS = window.Lokasi ? Lokasi.ukuran : SIZE, TENGAH = LUAS / 2, BATAS = 17, RES_MIN = .55;   // BATAS = waktu bingkai yang masih dianggap lancar (ms)
+  const MU = () => window.Mutu ? Mutu.p : { anak: 2, tanah: 1, bayang: 4096, dekat: 2048, jauh: 1 }, DASAR = window.Lokasi ? Lokasi.p.dasar : 'aset/lokasi/lembah-kereta/', MODUL = 'aset/modul/', LUAS = window.Lokasi ? Lokasi.ukuran : SIZE, TENGAH = LUAS / 2, BATAS = 17, RES_MIN = .55;   // BATAS = waktu bingkai yang masih dianggap lancar (ms)
   const API = { masalah: [], udara: null, paket: null, modul: {}, bagian: {}, siap: null }, kosong = new Float32Array(HN * HN);
   let V2 = false, T = null, Rl = null, Bg = null, Tn = null, K = null, Dr = null, C = null, Ls = null, Su = null, Pm = null, Ms = null, Og = null, Rk = null, Bt = null, Bl = null, benturNyata = true, mainScene = null, siapOk; API.siap = new Promise(ok => siapOk = ok);
   const catat = (nama, e) => { const t = nama + ': ' + (e && e.message || e); if (!API.masalah.includes(t)) { API.masalah.push(t); console.warn('[tempat]', t); } };

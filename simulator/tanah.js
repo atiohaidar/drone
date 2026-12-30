@@ -560,7 +560,7 @@ const kirim=h=>postMessage(h,h.buffer?[h.buffer]:Object.values(h).filter(v=>v.bu
 // Medan versi 2 menyala kalau paket punya sekitar.jenis 'bukit', kunci lahan (warna, semuanya boleh tidak ada), atau kelas.png berisi 9 sampai 11. Warna bawaan diukur dari rekaman sore yang cerah
 const WARNA_LAHAN = { kebun: [.555, .385, .285], alang: [.500, .485, .240], semak: [.340, .388, .185], gundul: [.440, .400, .240], serasah: [.355, .285, .205], jerami: [.660, .560, .440], tebing: [.430, .300, .225], tajuk: [.225, .265, .140], bambu: [.300, .320, .150], muda: [.290, .420, .110], karet: [.340, .345, .270] };
 let glTinggi = GLSL_TINGGI, medan = null;
-async function pasang(scene, { dasar = 'aset/peta/', mutu = 1 } = {}) {
+async function pasang(scene, { dasar = 'aset/lokasi/lembah-kereta/', mutu = 1 } = {}) {
   if (mutu === 1 && window.Mutu && Mutu.nama === 'ultra') mutu = 2;
   const engine = scene.getEngine(), ambil = async (f, k) => { const r = await fetch(dasar + f); if (!r.ok) throw Error('paket peta: ' + f + ' ' + r.status); return r[k](); };
   const gambar = async (f, o) => createImageBitmap(await ambil(f, 'blob'), Object.assign({ colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, o));
