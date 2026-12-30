@@ -1,7 +1,7 @@
 /**
  * Unified input system — merges WebSocket DJI controller + Touch Screen Joystick + Keyboard fallback.
  */
-import type { ControllerState } from '../../shared/types';
+import type { ControllerState } from '../../../shared/types';
 import type { TouchController } from '../ui/TouchController';
 import { StickMode, STICK_MODE_CONFIGS, getSavedStickMode, saveStickMode } from './ControlMode';
 

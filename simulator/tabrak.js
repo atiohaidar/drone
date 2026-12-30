@@ -1,5 +1,5 @@
 // Tabrakan bentuk asli: segitiga dan batang bulat, bukan kisi puncak. Yang bolong benar-benar bisa dilewati. Tanpa Babylon, jalan juga di node.
-// Meter, y ke atas, putaran sama dengan bangunan.js: x' = c x - s z, z' = s x + c z.
+// Meter, y ke atas, putaran sama dengan bangunan/index.js: x' = c x - s z, z' = s x + c z.
 // T = Tabrak.buat({ sel: 2, petak: 16, batas: 500, simpan: 48, tinggi?(x,z), air?(x,z,y) }). tinggi hanya diisi kalau tanah mau ikut dilaporkan T.sentuh, T.cakram, dan T.lapang.
 // Isi (sekali saat muat): T.tambah(p, i, { jenis, dari, sampai, buang(t), kelompok }), T.batang(ax,ay,az, bx,by,bz, r, jenis, kelompok), T.kotak(x,yDasar,z, w,h,d, putar, jenis, kelompok), T.geo(g, { dari, sampai, jenis(t), kelompok }), lalu T.siap() atau T.siap(ms) sampai hasilnya true.
 // Benda bergerak: T.gerak(id, Tabrak.bentuk(...) ) sekali, T.letak(id, x,y,z, yaw, landai, dt) tiap bingkai, T.langkah(H) tiap langkah fisika. dt diisi = letaknya dijalankan halus selama dt.
@@ -734,7 +734,7 @@
     );
   }
 
-  // Geo dari bangunan.js: { p, i, c, w }. c.a = bahan. Batang (.5) di sana hanya garis sumbu yang ditebalkan kartu grafis, segitiganya tidak berluas, jadi di sini dijadikan batang bulat asli.
+  // Geo dari bangunan/index.js: { p, i, c, w }. c.a = bahan. Batang (.5) di sana hanya garis sumbu yang ditebalkan kartu grafis, segitiganya tidak berluas, jadi di sini dijadikan batang bulat asli.
   // Tidak ikut: bukaan .41 sampai .45 (tempelan 14 mm di depan dinding), daun pot .186 ke atas, dan bidang bayangan kendaraan (hanya kalau kendaraan = 1, k > .7)
   function uraiGeo(g, o = {}) {
     const { p, i, c, w } = g,

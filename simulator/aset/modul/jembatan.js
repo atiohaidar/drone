@@ -1,4 +1,4 @@
-// Jembatan, viaduk, dan mulut terowongan. Berkas ini hanya mengisi Bangunan.pembangun[jenis](g, b, alat): semua segitiga masuk ke Geo milik bangunan.js, tidak ada mesh, bahan, atau gambar baru.
+// Jembatan, viaduk, dan mulut terowongan. Berkas ini hanya mengisi Bangunan.pembangun[jenis](g, b, alat): semua segitiga masuk ke Geo milik bangunan/index.js, tidak ada mesh, bahan, atau gambar baru.
 // b.garis = [{ x, y, z, tx, tz, s }] sepanjang benda (y = kepala rel atau muka aspal). Boleh juga b.titik = [[x, y, z], ...] atau x, y, z, putar, panjang (titik tengah).
 // alat = { tinggi(x, z), sampel, rng, J, kabel, mutu }. Hanya tinggi yang wajib. g.geladak = [{ dari, sampai, tebal }]: nomor segitiga dek yang bisa dilewati di bawahnya.
 (function () {
@@ -865,7 +865,7 @@
       perutDari: 14,
     });
 
-  // ---------- rel di atas dek (viaduk cepat, dan jembatan baja kalau b.rel === 1; kait mengirim true, artinya digambar rel.js) ----------
+  // ---------- rel di atas dek (viaduk cepat, dan jembatan baja kalau b.rel === 1; kait mengirim true, artinya digambar rel/index.js) ----------
   // Bantalan hanya muka atas dan ujungnya; di bawahnya pita sewarna supaya dari jauh tetap terbaca saat bantalannya dibuang
   function sepur(g, a, b, o) {
     const L = Math.hypot(b.x - a.x, b.z - a.z),
@@ -1951,7 +1951,7 @@
     g.tempat();
   }
 
-  // Nama gaya di paket ("bagian") yang menunjuk jenis di sini, dan daftar benda dari jalur paket untuk kait di bangunan.js
+  // Nama gaya di paket ("bagian") yang menunjuk jenis di sini, dan daftar benda dari jalur paket untuk kait di bangunan/index.js
   const GAYA = {
     'baja-menara': ['jembatan-baja', { kecil: false }],
     'baja-kecil': ['jembatan-baja', { kecil: true }],

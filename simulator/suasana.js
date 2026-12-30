@@ -1,6 +1,6 @@
 // Suasana.js: SATU patokan cahaya dan udara untuk semua modul. Dimuat paling awal. Ganti waktu = simpan pilihan lalu muat ulang, karena bayangan, warna sawah, dan butiran tanah dipanggang sekali saat muat.
 //   arah = KE matahari (x timur, y atas, z selatan). matahari, langit, pantul = kuat cahaya (1 = tanah mendatar pada siang biasa). kabut, haze, fogD, fogK = rumus kabut KONTRAK.
-//   Warna langit dan awan per suasana ada di tanah.js, warna akhir per suasana ada di lensa.js; keduanya memilih menurut Suasana.nama.
+//   Warna langit dan awan per suasana ada di tanah/index.js, warna akhir per suasana ada di lensa.js; keduanya memilih menurut Suasana.nama.
 window.Suasana = (() => {
   const n3 = a => {
     const l = Math.hypot(...a);

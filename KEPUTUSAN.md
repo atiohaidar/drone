@@ -4,6 +4,8 @@ Terbaru di atas. Keputusan yang berubah tidak dihapus: barisnya ditandai "digant
 
 | Waktu | Keputusan | Alasan |
 |---|---|---|
+| 30 Des 2026, malam WIB | Kode dan peta diatur supaya mudah dirawat AI: satu folder per tempat, berkas besar dipecah kalau memang lebih efisien, kode lama dipisah ke `lama/`. | Nanti akan merekam dengan drone lagi lalu memperbarui petanya. |
+| 30 Des 2026, malam WIB | Pekerjaan dilakukan langsung di `main`. | |
 | 28 Des 2026, 12:54 WIB | Pemberitahuan jaringan juga mengarahkan solusinya, misalnya ganti jaringan, tergantung masalahnya. | |
 | 28 Des 2026, 12:49 WIB | Kalau jaringan memblokir main online, misalnya jaringan kampus, pemain diberi tahu. | Supaya pemain tidak bingung kenapa tidak ketemu siapa pun |
 | 27 Des 2026, 13:39 WIB | Main online acak tanpa kode dibuat. Alamat IP boleh terlihat oleh pemain lain. | "Gapapa IP keliatan" |

@@ -3,6 +3,7 @@
 !/simulator
 !/uji
 !/alat
+!/eslint.config.mjs
 uji/node_modules
 *.md
 *.html

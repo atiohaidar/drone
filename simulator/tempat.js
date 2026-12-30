@@ -1,4 +1,4 @@
-// Dunia "tempat asli" dari paket peta: menyatukan tanah.js, rel.js, dan modul di aset/modul/ jadi satu dunia yang bisa diterbangi.
+// Dunia "tempat asli" dari paket peta: menyatukan tanah/index.js, rel/index.js, dan modul di aset/modul/ jadi satu dunia yang bisa diterbangi.
 // Hanya dimuat kalau alamat dimulai #tempat (lihat index.html), setelah sawah.js dan sebelum main.js, lalu menimpa fungsi dunia lama. Satu nama global: Tempat.
 // Cara memakai dan mengukur: referensi/riset/pasang/CARA.md. Format paket: alat/paket.py.
 window.Tempat = (() => {
@@ -255,7 +255,7 @@ window.Tempat = (() => {
     grass: 0,
   };
   World.shaders = (S, COMMON) => {
-    const arah = window.Tanah && Tanah.GLSL_UDARA; // rumus kabut tanah.js kalau ada, kalau tidak rumus KONTRAK
+    const arah = window.Tanah && Tanah.GLSL_UDARA; // rumus kabut tanah/index.js kalau ada, kalau tidak rumus KONTRAK
     const UDARA =
       'uniform vec3 kabut;\n' +
       (arah
@@ -792,7 +792,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
   };
 
   // ---------- tabrakan bentuk asli (tabrak.js). Bangunan, tol, jembatan, dan kabel sudah masuk lewat dariPaket ----------
-  // nomor benda bergerak: 0.. kendaraan, 1000.. kereta, 2000.. gerbang lomba. Kelompok perlengkapan atap gerbong menurut jenisnya sama dengan KIT di kereta.js
+  // nomor benda bergerak: 0.. kendaraan, 1000.. kereta, 2000.. gerbang lomba. Kelompok perlengkapan atap gerbong menurut jenisnya sama dengan KIT di kereta/index.js
   const KIT_ATAP = { gelombang: 1, oranye: 1, ekonomi: 2, lux: 2, daya: 3, pano: 4 },
     bentukT = {},
     mobilAda = new Uint8Array(1000),
@@ -974,7 +974,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
   }
 
   // ---------- memasang modul, masing-masing dalam blok sendiri ----------
-  // kereta.js dan tanaman.js memakai rumus kabut polos. Sebelum dikompilasi shadernya diganti rumus tanah.js (lebih tebal dan putih ke arah matahari), supaya tidak ada benda yang tampak lebih jernih dari tanahnya
+  // kereta/index.js dan tanaman/index.js memakai rumus kabut polos. Sebelum dikompilasi shadernya diganti rumus tanah/index.js (lebih tebal dan putih ke arah matahari), supaya tidak ada benda yang tampak lebih jernih dari tanahnya
   function samakanKabut(awalan) {
     const G = window.Tanah && Tanah.GLSL_UDARA,
       S = BABYLON.Effect.ShadersStore,
@@ -997,7 +997,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
           S[k] = S[k].replace('uniform vec3 kabut;', '\nvarying vec3 vKabut;\n#define kabut vKabut\n');
       }
   }
-  // versi 2: sifat rel dari paket (jembatan, terowongan, bantalan, ...) diteruskan ke Rel.jalur, artinya ditulis di rel.js
+  // versi 2: sifat rel dari paket (jembatan, terowongan, bantalan, ...) diteruskan ke Rel.jalur, artinya ditulis di rel/index.js
   const sifatRel = j => {
     const o = {};
     if (V2)
@@ -1033,7 +1033,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     bar(0.3);
     T = M.tanah =
       (await blok('tanah', () =>
-        ada('Tanah', 'tanah.js').pasang(scene, { dasar: DASAR, mutu: MU().tanah }),
+        ada('Tanah', 'tanah/index.js').pasang(scene, { dasar: DASAR, mutu: MU().tanah }),
       )) || (await blok('tanahDarurat', () => tanahDarurat(scene, J)));
     if (T) {
       T.atur(cahaya());
@@ -1043,7 +1043,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     susunRintangan(J);
     const tinggi = T ? T.tinggi : groundAt;
     Rl = M.rel = await blok('rel', () => {
-      const R = ada('Rel', 'rel.js'),
+      const R = ada('Rel', 'rel/index.js'),
         q = J.jalur.filter(j => j.jenis === 'rel'),
         L = p => (Math.max(Math.abs(p[0]), Math.abs(p[2])) > TENGAH - 15 ? 1 : 0);
       M.jalurRel = q.map(j => R.jalur(j.titik, { tinggi, ...sifatRel(j) }));
@@ -1072,12 +1072,12 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
         segitigaPenuh: () => G.reduce((s, g) => s + g.segitigaPenuh(), 0),
         buang: () => G.forEach(g => g.buang()),
       };
-    }); // rel.js menggambar paling banyak empat jalur sekali bangun
+    }); // rel/index.js menggambar paling banyak empat jalur sekali bangun
     if (M.jalurRel) perbaruan.push(['rel', (E, t) => window.Rel.perbarui(t, E)]);
     bar(0.65);
     if (!V2 || J.jalur.some(j => j.jenis === 'rel'))
       M.kereta = await blok('kereta', () => {
-        const k = ada('Kereta', 'kereta.js').pasang(scene, { dasar: MODUL, ...cahaya() });
+        const k = ada('Kereta', 'kereta/index.js').pasang(scene, { dasar: MODUL, ...cahaya() });
         samakanKabut('kereta');
         return k;
       });
@@ -1111,7 +1111,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     Bg = M.bangunan = await blok('bangunan', () => {
       if (window.Kampus)
         return Kampus.pasang(scene, { dasar: DASAR, tinggi, tabrak: M.tabrak, udara: cahaya(), kamera: cam });
-      const B = ada('Bangunan', 'bangunan.js');
+      const B = ada('Bangunan', 'bangunan/index.js');
       if (!B.dariPaket) throw Error('dariPaket belum ada');
       return B.dariPaket(scene, J, {
         tabrak: M.tabrak,
@@ -1131,7 +1131,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     if (Bg) perbaruan.push(['bangunan', (E, t) => Bg.perbarui(t, E)]);
     bar(0.85);
     Tn = M.tanaman = await blok('tanaman', async () => {
-      const X = ada('Tanaman', 'tanaman.js'),
+      const X = ada('Tanaman', 'tanaman/index.js'),
         atlas = await X.muat(scene, MODUL),
         t = X.buat(scene, { atlas, sunDir: API.udara.sunDir });
       if (!t.dariPaket) {
@@ -1924,7 +1924,7 @@ gl_FragColor=vec4(udara(tone(c),vP),1.);}`;
     sebar();
   };
 
-  // tanah pengganti kalau tanah.js tidak ada: satu kisi 256 dengan foto, supaya dunia tetap bisa diterbangi
+  // tanah pengganti kalau tanah/index.js tidak ada: satu kisi 256 dengan foto, supaya dunia tetap bisa diterbangi
   async function tanahDarurat(scene, J) {
     let fotoT = null;
     const foto = await createImageBitmap((fotoT = await (await fetch(DASAR + 'tanah.webp')).blob())),

@@ -8,7 +8,7 @@ window.Cahaya = (() => {
 
   // ---------- potongan GLSL untuk modul lain ----------
   // Semua aktif hanya kalau bahan sudah lewat C.ikat() (define CAHAYA). Tanpa itu teduh = langit = 1 dan tidak ada tekstur yang diambil. Boleh dipakai di vertex maupun fragment.
-  // GLSL_INTI memakai nama berawalan ca supaya tidak bentrok dengan modul yang sudah punya teduh, langit, atau sinar sendiri (tanah.js, rel.js, bangunan.js). GLSL = GLSL_INTI + nama di KONTRAK.
+  // GLSL_INTI memakai nama berawalan ca supaya tidak bentrok dengan modul yang sudah punya teduh, langit, atau sinar sendiri (tanah/index.js, rel/index.js, bangunan/index.js). GLSL = GLSL_INTI + nama di KONTRAK.
   //   caTeduh(p,n)    = teduh: 1 kena matahari, 0 teduh.  n = arah permukaan (vec3(0.) untuk benda tipis)
   //   caRimbun(p,r)   untuk pohon: hanya teduh dari benda lain yang lebih dari r meter ke arah matahari
   //   Peta dunia dan petak dekat dipilih di caBayangan: di dalam petak satu ambil tekstur, di luar satu, hanya di pita tepinya (dan sebentar saat petak berganti) dua. Tingkat mip dihitung sendiri dari jarak mata,
@@ -206,7 +206,7 @@ a/=s;float v=max(b/s-a*a,0.),r=o.x+a;v=mix(v,min(v,.17*(r-o.a)*(r-o.a)),smoothst
     }
   }
 
-  // medan berbukit (paket versi 2, lihat tanah.js): lereng curam membuat cara mengulang meleset, dan drone di atas lembah tetap dekat dengan tebing atau dek
+  // medan berbukit (paket versi 2, lihat tanah/index.js): lereng curam membuat cara mengulang meleset, dan drone di atas lembah tetap dekat dengan tebing atau dek
   const medan = f => (f && f.medan) || (window.Tanah && Tanah.medan) || null;
   async function pasang(
     scene,

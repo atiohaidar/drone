@@ -1,26 +1,24 @@
-# DJI Mavic Mini 1 - Web Simulator
+# Simulator Drone
 
-This repository contains a full 3D and 2D dashboard simulator designed to emulate the flight characteristics and telemetry of the original DJI Mavic Mini (1st Generation).
+Simulator drone di browser. Dunianya mengikuti tempat nyata dari rekaman drone: Tikungan Padalarang, Jembatan Cikubang, Jembatan Cimeta, Stasiun Cilame, dan Kampus Tel-U. Bisa diterbangkan dengan papan tik, layar sentuh, gamepad, atau remote DJI asli.
 
-## Physics & Specifications References
+- Cara main, tombol, dan isi tiap berkas: [simulator/README.md](simulator/README.md)
+- Mengubah atau menambah peta: [simulator/aset/lokasi/README.md](simulator/aset/lokasi/README.md)
+- Panduan mengedit kode, juga untuk AI: [CLAUDE.md](CLAUDE.md)
+- Keputusan dan alasannya: [KEPUTUSAN.md](KEPUTUSAN.md)
 
-The physics engine is strictly tuned against the official specifications and flight behaviors of the DJI Mavic Mini 1 to ensure a realistic flight experience. 
+## Menjalankan
+```
+npm ci
+npx vite simulator     # simulator saja
+npm run dev            # dengan jembatan remote DJI, buka http://localhost:5173/simulator/
+```
 
-The following sources were used as the basis for the simulator's tuning (Top Speeds, Acceleration via Drag Coefficient limits, Yaw Rates, Wind Compensation, and Battery Dynamics):
+## Sebelum menyimpan perubahan
+```
+npm run rapi           # merapikan kode dan peta
+npm run cek            # memeriksa kode, peta, dan fisika
+```
+Setiap `main` di-push, GitHub menjalankan `npm run cek`, lalu menerbitkan situsnya. Kalau ada yang salah, situs yang lama tetap terbit.
 
-- **Official DJI Mavic Mini Support & Specs:** [https://www.dji.com/support/product/mavic-mini](https://www.dji.com/support/product/mavic-mini)
-- **DJI Mavic Mini User Manual (PDF):** [https://dl.djicdn.com/downloads/Mavic_Mini/Mavic_Mini_User_Manual_v1.0_en.pdf](https://dl.djicdn.com/downloads/Mavic_Mini/Mavic_Mini_User_Manual_v1.0_en.pdf)
-
-### Flight Modes Supported
-
-| Mode | DJI Name | Max Horizontal Speed | Max Ascent Speed | Max Yaw Rate |
-|------|----------|----------------------|------------------|--------------|
-| **C** | CineSmooth | 4 m/s (14.4 km/h) | 1.5 m/s | 30° / sec |
-| **P** | Positioning | 8 m/s (28.8 km/h) | 2.0 - 3.0 m/s | 130° / sec |
-| **S** | Sport | 13 m/s (46.8 km/h) | 4.0 m/s | 150° / sec |
-
-### Advanced Realistic Behaviors Implemented
-1. **Active Braking & GPS Hold:** Releasing the pitch/roll inputs applies a counter-acceleration to arrest horizontal movement quickly (just like real DJI GPS braking), rather than a slow aerodynamic glide.
-2. **Auto Wind-Compensation:** In outdoor modes, if the sticks are centered, the drone will automatically pitch/roll into the wind to maintain its exact GPS coordinates.
-3. **Battery Voltage Sag:** The drone features a simulated battery (drains over 5 minutes). Below 30% capacity, the virtual voltage sag scales down the maximum horizontal and climbing thrust linearly, forcing slower flight speeds.
-4. **Gimbal Horizon Lock:** The FPV camera counters the drone's aerodynamic tilt (pitch) to maintain a perfectly locked artificial horizon, identical to the mechanical 3-axis gimbal on a real Mavic Mini.
+Aplikasi sebelumnya ada di `lama/`, dan karya pihak lain dicatat di [lisensi/README.md](lisensi/README.md).

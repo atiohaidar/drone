@@ -1,6 +1,6 @@
 # Simulator Drone
 
-Terbang di dunia yang tata letaknya mengikuti rekaman drone asli: sawah berpetak, rel dengan kereta, pabrik, kampung, jalan tol, dan bukit. Folder ini terbit sebagai halaman utama situs; aplikasi sebelumnya ada di `lama.html`.
+Terbang di dunia yang tata letaknya mengikuti rekaman drone asli: sawah berpetak, rel dengan kereta, pabrik, kampung, jalan tol, dan bukit. Folder ini terbit sebagai halaman utama situs; aplikasi sebelumnya ada di `lama/`.
 
 ## Menjalankan
 Sajikan folder ini lewat server web apa saja (peta dibaca dengan `fetch`, jadi tidak bisa dibuka langsung sebagai berkas), misalnya `npx vite simulator`. Semua berkas ada di folder ini, tidak ada yang diambil dari situs lain. Hanya Main bareng dan Main online yang menghubungi perantara di luar.
@@ -35,7 +35,8 @@ Stik kiri naik turun dan putar, stik kanan maju mundur dan geser, roda = arah ka
 
 ## Isi
 - `remote.js`: sambungan ke remote DJI asli, langsung dari browser atau lewat jembatan.
-- `lokasi.js`: daftar tempat. Pilih di layar awal, atau lewat alamat: `?lokasi=lembah-kereta` (Tikungan Padalarang, bawaan), `lembah-jembatan` (Jembatan Cikubang dan Stasiun Sasaksaat), `viaduk-sawah` (Jembatan Cimeta), `stasiun-lereng` (Stasiun Cilame), atau `kampus` (Kampus Tel-U). Isi tiap tempat ada di `aset/lokasi/`; hanya tempat yang dipilih yang dimuat.
+- `lokasi.js`: memilih tempat, di layar awal atau lewat alamat: `?lokasi=lembah-kereta` (Tikungan Padalarang, bawaan), `lembah-jembatan` (Jembatan Cikubang dan Stasiun Sasaksaat), `viaduk-sawah` (Jembatan Cimeta), `stasiun-lereng` (Stasiun Cilame), atau `kampus` (Kampus Tel-U). Hanya tempat yang dipilih yang dimuat.
+- `aset/lokasi/ID/`: semua data satu tempat, termasuk lintasan balapnya. Cara mengubah dan menambah: `aset/lokasi/README.md`.
 - `tabrak.js`, `jatuh.js`, `rusak.js`: tabrakan. Bilah, lengan, dan badan diuji terpisah terhadap bentuk benda sebenarnya, jadi celah di jembatan rangka memang bisa dilewati. Baling yang rusak kehilangan tenaga dan sudut itu turun. Di menu bisa diganti ke mode Aman, atau lewat `?benturan=aman`.
 - `aset/modul/jembatan.js`, `stasiun.js`: jembatan rangka baja, jembatan pilar, terowongan, dan stasiun.
 - `kendali.js`: fisika dan masukan, angkanya disetel dari catatan laju Mavic Mini asli dan dari rekaman jempol di remote. Dari stik ke drone ada jeda 0,1 detik seperti aslinya: drone miring dulu, baru melaju.
@@ -45,19 +46,20 @@ Stik kiri naik turun dan putar, stik kanan maju mundur dan geser, roda = arah ka
 - `jaring.js`, `bareng.js`: main bareng. `jaring.js` = sambungan, jam bersama, tebakan letak, dan pembuat QR; `bareng.js` = panel, tautan, nama, dan kaitnya ke dunia. Tiap perangkat menghitung dronenya sendiri; bot dihitung perangkat yang memulai dan diambil alih yang lain kalau ia keluar. Kena tembak diputuskan perangkat penembak.
 - `pustaka/babylon.js`: Babylon.js 7.54.3, lisensi Apache 2.0 (`pustaka/LISENSI-babylon.md`). Huruf Inter dan Nunito di `aset/huruf/`, lisensi SIL OFL 1.1.
 - `pustaka/trystero.js`: [Trystero](https://github.com/dmotz/trystero) 0.27.0 dan noble-secp256k1, keduanya lisensi MIT (`pustaka/LISENSI.txt`). Dimuat hanya waktu Main bareng dipakai.
-- `aset/sampul`: gambar layar awal dan menu, semuanya tangkapan layar simulator ini.
+- `aset/sampul/` (gambar menu) dan `sampul.webp` di folder tiap tempat (layar awal), semuanya tangkapan layar simulator ini.
 - `rapi.js`: susunan HUD, menu, dan bimbingan kunjungan pertama. Di layar hanya yang dibutuhkan saat itu; pilihan lain masuk tab di Menu.
 - `misi.js`: permainan (alas lepas landas, baterai, daftar foto, lomba gerbang, tombol layar).
 - `pemain.js`: sudut pandang pemain di tanah, remote dengan HP yang menampilkan kamera drone (gambarnya terlambat sekitar 0,2 detik, seperti siaran aslinya), dan sosok pilot sederhana. Tangannya dibentuk dari kode, tanpa model atau foto dari luar. Ibu jarinya bertulang: mengikuti stik, pindah untuk menekan tombol atau menggeser sakelar mode, lalu kembali. Telunjuk kanan menekan tombol foto, telunjuk kiri memutar roda kamera.
+- `aset/modul/bangunan/`, `tanaman/`, `kereta/`: bentuk rumah, pabrik, kendaraan, pohon, dan kereta. Baris pertama tiap berkas menjelaskan isinya.
 - `aset/modul/remote-sirip.js`: remote "Remote Sirip", model 3D buatan pemilik proyek yang dibangun dari kode, tanpa foto. Hanya berisi bagian yang berguna: dua stik, roda kiri untuk kamera, tombol bahu kanan untuk foto, sakelar geser C N S, tombol panah untuk lepas landas atau mendarat, tombol rumah untuk pulang, tombol merah untuk rem. Semuanya bergerak mengikuti masukan dan bisa ditekan langsung dengan tetikus atau jari. Empat lampunya baterai. Layar kecilnya menampilkan sinyal (turun karena jarak dan penghalang), mode, baterai, arah pulang, tinggi, jarak, dan sudut kamera dari penerbangan yang sedang berjalan.
 - `mutu.js`: layar awal: tempat, tombol Terbang, Main online, Bareng teman, dan Pengaturan (suasana dan grafik). Grafik dipilihkan dari tes perangkat sekitar 1 detik. Dilewati lewat alamat: `?grafik=tinggi`.
 - `suasana.js`: waktu dan cuaca. Pilih di layar awal, di menu, atau lewat alamat: `?suasana=siang`, `sore`, atau `asli` (berkabut).
-- `orang.js`: hewan sawah dan benda garapan (kerbau, bebek, kuntul, jerami, bendera). Sosok manusia ada di kodenya, tetapi dimatikan.
+- `orang/`: hewan sawah dan benda garapan (kerbau, bebek, kuntul, jerami, bendera). Sosok manusia ada di kodenya, tetapi dimatikan.
 - `suara.js`: suara baling-baling, benturan, dan pip remote dari kode; 12 berkas audio asli 128 kbps yang aman di telinga (limiter anti-pecah) dari rekaman GoPro pemilik di `aset/suara/` (diolah lewat `alat/olah-suara.py`): kereta dua zona (lokomotif CC206 di kepala vs gerbong lurus/tikungan/decit flens), klakson S.35 terisolasi spektral (STFT Wiener), resonansi jembatan & gema terowongan, angin, sawah bersih, kicau burung, lalu lintas pinggir jalan spasial, dan klik rana kamera.
 - `siaran.js`: gambar kamera saat sinyal lemah dan hilang. Dekat tepi peta gambarnya mulai rusak, lalu sinyal hilang, dan sesudah 3 detik drone pulang sendiri (RTH) dengan bunyi pip.
 - Kontrol di layar hilang sendiri begitu controller atau remote terbaca. Di Menu, Pengaturan, ada pilihan Otomatis, Tampil, dan Sembunyi.
-- `tanah.js`, `rel.js`, `drone.js`, `cahaya.js`, `lensa.js`, `tempat.js`: tanah dan langit, rel dan kereta, drone, bayangan, efek kamera, dan penyatunya.
-- `aset/peta/`: peta. `tanah.jpg` di sini dilukis dari kode; di luar sawah hanya tersisa rona warna yang sudah dikaburkan, bukan foto lokasi.
+- `tanah/`, `rel/`, `drone.js`, `cahaya.js`, `lensa.js`, `tempat.js`: tanah dan langit, rel dan kereta, drone, bayangan, efek kamera, dan penyatunya.
+- `aset/lokasi/lembah-kereta/tanah.webp` dilukis dari kode; di luar sawah hanya tersisa rona warna yang sudah dikaburkan, bukan foto lokasi.
 - `main.js`, `world.js`, `sawah.js`: rangka bersama dari prototipe awal.
 
 ## Kredit denah

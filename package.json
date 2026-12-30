@@ -8,7 +8,9 @@
     "dev:client": "vite",
     "dev:bridge": "tsx watch server/index.ts",
     "build": "tsc && vite build && node alat/susun-situs.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "rapi": "prettier --write . && node alat/rapikan-peta.mjs",
+    "cek": "prettier --check . && node alat/rapikan-peta.mjs --cek && eslint simulator && node alat/cek-modul.mjs && node alat/cek-tempat.mjs && node uji/utama/kendali.cjs"
   },
   "dependencies": {
     "@babylonjs/core": "^7.0.0",
@@ -21,6 +23,10 @@
     "@babel/parser": "^8.1.9",
     "@types/ws": "^8.5.10",
     "concurrently": "^8.2.2",
+    "esbuild": "^0.28.1",
+    "eslint": "^9.39.5",
+    "espree": "^11.2.0",
+    "globals": "^17.15.1",
     "prettier": "^3.10.3",
     "tsx": "^4.7.0",
     "typescript": "^5.4.0",

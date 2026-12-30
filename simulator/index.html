@@ -118,7 +118,13 @@ document.documentElement.classList.toggle('tempat', aktif);
 // berkas gambar dan peta diminta sekarang juga, berbarengan. Modul memintanya lagi satu per satu nanti dan langsung dapat dari simpanan peramban
 if (aktif) for (const f of [...['peta.json', 'tinggi.bin', 'tanah.webp', 'kelas.png', 'petak.png'].map(f => Lokasi.p.dasar + f), ...['atlas.jpg', 'kereta-lok.jpg', 'kereta-gerbong.jpg', 'drone.json', 'drone.bin'].map(f => 'aset/modul/' + f)]) fetch(f).then(r => r.arrayBuffer()).catch(() => { });
 if (aktif) (window.Mutu && Mutu.siap || Promise.resolve()).then(() => fetch('aset/modul/atlas-tanaman3' + (window.Mutu && /^(hemat|ringan|sedang)$/.test(Mutu.nama) ? '-kecil' : '') + '.webp')).then(r => r.arrayBuffer()).catch(() => { });   // gambar pohon menurut tingkat grafik yang dipilih
-if (aktif) for (const s of ['suasana.js', 'bahan.js', 'cahaya.js', 'lensa.js', 'siaran.js', 'suara.js', 'aset/modul/kereta.js', 'aset/modul/bangunan.js', ...(Lokasi.p.modul || []).map(m => 'aset/modul/' + m + '.js'), 'aset/modul/tanaman.js', 'aset/modul/remote-sirip.js', 'tanah.js', 'rel.js', 'tabrak.js', 'jatuh.js', 'kendali.js', 'remote.js', 'drone.js', 'rusak.js', 'pemain.js', 'misi.js', 'orang.js', 'bot.js', 'tempur.js', 'balap.js', 'rapi.js', 'tempat.js']) document.write('<script src="' + s + '"><\/script>');
+// Urutan ini penting: yang di bawah memakai yang di atas. Berakhiran /index.js = modul ES yang mengimpor berkas lain di foldernya, sisanya skrip biasa. Semuanya "defer", jadi tetap berjalan berurutan
+if (aktif) for (const s of [
+  'suasana.js', 'bahan.js', 'cahaya.js', 'lensa.js', 'siaran.js', 'suara.js',
+  'aset/modul/kereta/index.js', 'aset/modul/bangunan/index.js', ...(Lokasi.p.modul || []).map(m => 'aset/modul/' + m + '.js'), 'aset/modul/tanaman/index.js', 'aset/modul/remote-sirip.js',
+  'tanah/index.js', 'rel/index.js', 'tabrak.js', 'jatuh.js', 'kendali.js', 'remote.js', 'drone.js', 'rusak.js', 'pemain.js',
+  'misi.js', 'orang/index.js', 'bot.js', 'tempur.js', 'balap.js', 'rapi.js', 'tempat.js'
+]) document.write('<script src="' + s + '" ' + (s.endsWith('/index.js') ? 'type="module"' : 'defer') + '><\/script>');
 }</script>
-<script src="main.js"></script>
+<script src="main.js" defer></script>
 </body></html>

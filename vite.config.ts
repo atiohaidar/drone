@@ -16,8 +16,8 @@ export default defineConfig({
     target: 'ES2020',
     rollupOptions: {
       input: {
-        main: resolve(__dirname, 'index.html'),
-        dashboard: resolve(__dirname, 'dashboard.html')
+        main: resolve(__dirname, 'lama/index.html'),
+        dashboard: resolve(__dirname, 'lama/dashboard.html')
       }
     }
   }

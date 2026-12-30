@@ -95,7 +95,7 @@ window.Drone = (() => {
   const SK = window.Suasana,
     v3 = (a, k) => 'vec3(' + a.map(v => (v * k).toFixed(4)).join(',') + ')';
   const TEDUH = () => (window.Cahaya && Cahaya.GLSL_INTI) || 'float caTeduh(vec3 p,vec3 n){return 1.;}';
-  // langit asli dari tanah.js, garis pohon di cakrawala, dan tanah yang kena matahari
+  // langit asli dari tanah/index.js, garis pohon di cakrawala, dan tanah yang kena matahari
   const pantulAda = () => /pantulLangit/.test((window.Tanah && Tanah.GLSL_UDARA) || '');
   const CAHAYA = () => `
 const vec3 SURYA=${SK ? v3(SK.matahari, 0.8) : 'vec3(.62,.595,.55)'},ATAS=${SK ? v3(SK.langit, 1.18) : 'vec3(.455,.47,.50)'},BAWAH=${

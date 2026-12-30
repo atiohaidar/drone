@@ -1,4 +1,4 @@
-// Benda tepi jalan dan stasiun untuk lokasi versi 2. Dimuat sesudah bangunan.js, hanya di lokasi yang memerlukannya. Tidak membuat mesh sendiri: semua segitiga masuk ke Geo milik bangunan.js.
+// Benda tepi jalan dan stasiun untuk lokasi versi 2. Dimuat sesudah bangunan/index.js, hanya di lokasi yang memerlukannya. Tidak membuat mesh sendiri: semua segitiga masuk ke Geo milik bangunan/index.js.
 // Bangunan.pembangun[jenis](g, b, alat): b = butir J.benda. Letak: x, z, putar (x' = x + cos u - sin v, z' = z + sin u + cos v), y boleh tidak ada. Yang memanjang memakai titik: [[x, y, z]...] (y = tinggi atas) atau [[x, z]...], atau jalur + dari, sampai, geser (meter ke kanan).
 (() => {
   const B = window.Bangunan,

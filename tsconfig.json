@@ -12,12 +12,12 @@
     "noEmit": true,
     "lib": ["ES2020", "DOM", "DOM.Iterable"],
     "paths": {
-      "@/*": ["./src/*"],
+      "@/*": ["./lama/src/*"],
       "@server/*": ["./server/*"],
       "@shared/*": ["./shared/*"]
     },
     "baseUrl": "."
   },
-  "include": ["src/**/*.ts", "shared/**/*.ts"],
+  "include": ["lama/src/**/*.ts", "shared/**/*.ts"],
   "exclude": ["node_modules", "dist", "server"]
 }
