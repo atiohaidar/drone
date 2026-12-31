@@ -44,7 +44,7 @@ Titik lintasan: `[x, z, tinggi dari tanah, lebar, tinggi bukaan, jenis]`. Hanya 
 | `pohon` | `[x, z, tinggi, lebar tajuk, merah, hijau, biru, jenis]`. Jenis yang sudah dipakai: kayu, bulat, bulatMuda, payung, pisang, bambu, sengon, kelapa, gundul. Daftar lengkap: `aset/modul/tanaman/jenis.js` |
 | `bangunan` | `jenis` (rumah, pabrik, gudang, gubuk, menara, gugusRumah), `x`, `z`, `y` tanah, `lebar`, `panjang`, `tinggi`, `putar`, `warna` |
 | `benda` | Bangunan khusus dan perabot: stasiun, peron, sinyal, gerbang-tol, tembok, papan-reklame, dan lainnya. Contoh ada di tempat yang sudah jadi |
-| `jalur` | Rel, tol, jalan, dan rel cepat: `jenis`, `lebar`, `titik` `[x, y, z]`, `bagian` (jembatan, terowongan, tembok, emplasemen; `dari` dan `sampai` = meter sepanjang jalur) |
+| `jalur` | Rel, tol, jalan, dan rel cepat: `jenis`, `lebar`, `titik` `[x, y, z]`, `bagian` (jembatan, terowongan, tembok, emplasemen; `dari` dan `sampai` = meter sepanjang jalur). Tol biasa boleh punya `geserTiang` `[[x, z, meter]]`: baris tiang terdekat dari titik itu digeser sepanjang jalur, supaya tidak berdiri di rel atau jalan |
 | `kereta` | Jalur yang dilewati, rangkaian, jeda, dan kecepatan |
 | `mulai`, `pulang`, `gerbang` | Titik lepas landas, titik jalan pulang, dan tepat 10 gerbang lomba `[x, z, tinggi]` |
 | `misi` | `id`, `judul`, `cek` (foto, lewatBawah, mendarat, gerbang, ikutKereta), `titik`, `jarak` |

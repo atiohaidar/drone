@@ -74,6 +74,7 @@ function jalanTol(
     bentang = 30.8,
     lampu = 1,
     muka = 1,
+    geserTiang = [],
   },
   g = new Geo(),
 ) {
@@ -199,8 +200,24 @@ function jalanTol(
     }
   }
   const rot = q => Math.atan2(q.tz, q.tx);
+  // geserTiang = [[x, z, meter], ...]: baris tiang terdekat dari x, z digeser sepanjang jalur, misalnya supaya tidak berdiri di rel
+  const geser = new Map();
+  for (const [x, z, m] of geserTiang) {
+    let k = 0;
+    for (let i = 0; i < Q.length; i += potong)
+      if (Math.hypot(Q[i].x - x, Q[i].z - z) < Math.hypot(Q[k].x - x, Q[k].z - z)) k = i;
+    geser.set(k, m);
+  }
+  const barisTiang = i => {
+    const q = Q[i],
+      m = geser.get(i);
+    if (!m) return q;
+    const n = Q[i + Math.sign(m)] || q,
+      f = Math.abs(m) / (Math.abs(n.s - q.s) || 1);
+    return X(q, n, f);
+  };
   for (let i = 0; i < Q.length; i += potong) {
-    const q = Q[i];
+    const q = barisTiang(i);
     for (const u of [K / 2, J / 2]) {
       const c = P(q, u, 0),
         y0 = Math.min(tanah(c[0], c[2]), tanah(c[0] + 2, c[2] + 2), tanah(c[0] - 2, c[2] - 2)) - 1,

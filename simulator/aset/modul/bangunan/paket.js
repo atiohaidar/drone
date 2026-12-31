@@ -906,6 +906,7 @@ function dariPaket(
               bentang: j.bentang,
               lampu: j.lampu,
               muka: j.muka,
+              geserTiang: j.geserTiang,
             },
             g,
           );
