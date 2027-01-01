@@ -62,7 +62,7 @@ function buat(scene, opsi = {}) {
     gl = engine._gl;
   const o = Object.assign(
     {
-      dekat: [18, 22],
+      dekat: [0, 0], // 0 = tidak ada pohon daun satu per satu di dekat kamera, supaya bentuknya tidak berubah
       habis: [2600, 3000],
       bayang: 200,
       maksDekat: 64,

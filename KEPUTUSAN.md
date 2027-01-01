@@ -4,6 +4,9 @@ Terbaru di atas. Keputusan yang berubah tidak dihapus: barisnya ditandai "digant
 
 | Waktu | Keputusan | Alasan |
 |---|---|---|
+| 2 Jan 2027, pagi WIB | Dicoba: pohon berbatang jadi benda 3D pejal (batang, dahan, tajuk bulatan) di semua jarak. | Supaya bentuknya tidak berubah saat didekati. |
+| 2 Jan 2027, pagi WIB | Pohon selalu memakai foto dari samping, juga saat dilihat dari atas. | Pergantian foto menurut sudut pandang terlihat seperti bentuknya berubah. |
+| 2 Jan 2027, pagi WIB | Pohon tetap memakai gambar versi sedang walau dekat, tidak berganti ke versi 3D. | Bentuk, jumlah daun, dan gambar daunnya berubah mendadak saat didekati. Versi sedang sudah bagus. |
 | 30 Des 2026, malam WIB | Kode dan peta diatur supaya mudah dirawat AI: satu folder per tempat, berkas besar dipecah kalau memang lebih efisien, kode lama dipisah ke `lama/`. | Nanti akan merekam dengan drone lagi lalu memperbarui petanya. |
 | 30 Des 2026, malam WIB | Pekerjaan dilakukan langsung di `main`. | |
 | 28 Des 2026, 12:54 WIB | Pemberitahuan jaringan juga mengarahkan solusinya, misalnya ganti jaringan, tergantung masalahnya. | |

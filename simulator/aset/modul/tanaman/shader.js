@@ -80,14 +80,14 @@ vU=vec4(K.xy+(P.xy+o*vec2(.24,-.24))*K.zw,0.,0.);vQ=vec4(0.);vD=vec4(0.);vS=vec3
 if(cara>.5&&cara<2.5){float e=fase(world3.z,LAMA_G);k*=cara<1.5?smoothstep(0.,.55,e):1.-smoothstep(.45,1.,e);}if(k<=0.)return;
 vec3 pd=d/jarak;float e=asin(clamp(pd.y,-1.,1.))*57.29578+(world2.x-.5)*7.;
 // dua pandangan yang bertetangga: samping -> serong -> tegak
-bool bebas=(fl&62)==0&&cara<1.5;float mu=bebas?29.:15.6,m=smoothstep(mu,mu+3.2,e),a2=smoothstep(56.5,59.5,e);int va=id,vb=id+1;if(a2>0.){va=id+1;vb=id+2;m=a2;}bool alas=(fl&48)>0;if(cara>1.5){va=vb=id;m=0.;}
+bool bebas=(fl&62)==0&&cara<1.5;float m=0.,a2=0.;int va=id,vb=id+1;if(a2>0.){va=id+1;vb=id+2;m=a2;}bool alas=(fl&48)>0;if(cara>1.5){va=vb=id;m=0.;}
 bool campur=m>0.&&m<1.;int v=m>=1.?vb:va,i=int(position.x+.5);
 #ifdef INTI
 if(k<1.||campur||tb(2,v).w<.5)return;
 #endif
 vec4 A=tb(1,va),B=tb(1,vb),ka=tb(0,va),kb=tb(0,vb);vec3 ua=ukur(A),ub=ukur(B);float kk=rapat?tb(1,id).w*smoothstep(45.,110.,jarak):0.,y0=mix(A.z,B.z,m)-kk*tb(1,id).y;vec2 q,w;
 if(campur){float g=float(i)*${(6.2831853 / KS).toFixed(6)};vec2 o=vec2(cos(g),sin(g));o*=min(1./max(abs(o.x),abs(o.y)),1.22);if(position.y>.5)o=vec2(0.);float at=max(ua.z,ub.z),bw=min(ua.z-ua.y*(1.-(va==id?kk:0.)),ub.z-ub.y);w=vec2(o.x*max(ua.x,ub.x)*.5,mix(bw,at,o.y*.5+.5));}
-else{vec4 P=tb(4+i,v);q=position.y<.5?P.xy:position.y>1.5||k<1.?tb(3,v).xy:P.zw;vec3 uv=m>=1.?ub:ua;if(v==id)q.y=min(q.y,1.-kk);w=vec2((q.x-.5)*uv.x*sg,uv.z-q.y*uv.y);}
+else{vec4 P=tb(4+i,v);q=position.y<.5?P.xy:position.y>1.5||k<1.?tb(3,v).xy:P.zw;if(v==id)q.y=min(q.y,1.-kk);vec3 uv=m>=1.?ub:ua;w=vec2((q.x-.5)*uv.x*sg,uv.z-q.y*uv.y);}
 vec3 r=normalize(vec3(pd.z,0.,-pd.x)+vec3(1e-4,0.,0.)),u=cross(pd,r);vec3 uk=m<.5?ua:ub;vec2 n2=vec2(w.x/uk.x,(w.y-uk.z)/uk.y+.5)*2.;
 // gerombol di medan berbukit (tanda 64) dilihat dari atas: gambarnya tampak samping yang lebar, jadi kalau selalu menghadap kamera semuanya berjajar melingkari kamera. Makin tegak dilihat, makin mengikuti arah acak yang tetap di dunia, setinggi lebarnya, dan rebah setinggi tajuk
 float at=(fl&64)==64?smoothstep(14.,46.,e):0.;if(at>0.){float az=world2.x*6.2831853-atan(pd.x,pd.z);az=(az-6.2831853*floor(az/6.2831853+.5))*at;vec3 r0=r;r=r0*cos(az)+u*sin(az);u=(u*cos(az)-r0*sin(az))*mix(1.,clamp(.8*uk.x*lb/uk.y,1.,4.),at);c.y+=5.5*s*at;}
@@ -149,6 +149,22 @@ void main(){vec4 t=texture2D(atlas,vU,-.4);float a=tepi(t.a,1.);if(vS.z>.01){flo
  float l=.10*(nd(r*28.)-.5)*h1+.12*(nd(r*105.+u*3.)-.5)*h2+.10*(nd(r*330.)-.5)*h3+.05*sin(r*42.+2.*sin(r*9.))*h1,tl=smoothstep(.016+px,.008,u);
  vec3 c=t.rgb*(1.+l);c*=1.-.16*smoothstep(.055,.016,u)*(1.-tl);c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(1.12,1.34,.66),tl*.7);t.rgb=mix(t.rgb,c,vS.z);}
  gl_FragColor=vec4(t.rgb*vT+vG,pudar(a,vK,t.rgb));}`;
+
+// pohon pejal (pejal.js). world0 kaki+skala, world1 warna+lebar, world2 cos sin putaran. color.a = 0 daun, 1 kulit kayu
+const pejalVS = () => `${UMUM}${teduhGL()}
+attribute vec3 position,normal;attribute vec4 color;
+#include<instancesDeclaration>
+uniform mat4 viewProjection;varying vec3 vT,vB,vL;varying vec2 vK;
+vec3 putar(vec3 v){return vec3(v.x*world2.x-v.z*world2.y,v.y,v.x*world2.y+v.z*world2.x);}
+void main(){float s=world0.w,lb=world1.w;vec3 q=putar(position),p=world0.xyz+q*vec3(lb,s,lb),n=normalize(putar(normal)*vec3(s,lb,s));
+vec3 v=eye-p;float j=length(v);v/=j;bool daun=color.a<.5;float kb=jernih(p);
+vT=color.rgb*world1.rgb*terang*(daun?tajuk(n,0.,v)*udaraDaun(j):vec3(1.+cahaya*(dot(n,sunDir)*1.5-.25)))*teduhPohon(p,daun?3.*s+1.:6.)*kb;
+vB=kabut*(1.-kb);vL=position*vec3(s);vK=vec2(color.a,1.-smoothstep(25.,120.,j));gl_Position=viewProjection*vec4(p,1.);}`;
+// corak daun dan serat kayu dari angka acak yang menempel di pohon, memudar di kejauhan
+const pejalFS = `precision highp float;varying vec3 vT,vB,vL;varying vec2 vK;
+float ha(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
+float bi(vec3 p){vec3 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(mix(ha(i),ha(i+vec3(1,0,0)),f.x),mix(ha(i+vec3(0,1,0)),ha(i+vec3(1,1,0)),f.x),f.y),mix(mix(ha(i+vec3(0,0,1)),ha(i+vec3(1,0,1)),f.x),mix(ha(i+vec3(0,1,1)),ha(i+vec3(1,1,1)),f.x),f.y),f.z);}
+void main(){float c=vK.x<.5?bi(vL*3.2)*.55+bi(vL*8.5)*.45:bi(vL*vec3(14.,2.5,14.));gl_FragColor=vec4(vT*mix(1.,.45+1.1*c,vK.y)+vB,1.);}`;
 
 // batang dan dahan: tabung meruncing dari a ke b. Ruas yang tegak memakai cincin mendatar, jadi ujung dua ruas yang bersambung persis sama dan batang tidak tampak terpotong-potong
 const batangVS = brs => `${UMUM}${teduhGL()}${TABEL}
@@ -282,6 +298,8 @@ export {
   batangFS,
   bayangVS,
   bayangFS,
+  pejalVS,
+  pejalFS,
   padiVS,
   rumputVS,
   rumputFS,
