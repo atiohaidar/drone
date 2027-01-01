@@ -4,6 +4,7 @@ Terbaru di atas. Keputusan yang berubah tidak dihapus: barisnya ditandai "digant
 
 | Waktu | Keputusan | Alasan |
 |---|---|---|
+| 2 Jan 2027, pagi WIB | Warna akhir suasana siang disetel: bayangan lebih dalam, hijau lebih kalem. | Warna di Nyetir terasa lebih nyata. |
 | 2 Jan 2027, pagi WIB | Dicoba: pohon berbatang jadi benda 3D pejal (batang, dahan, tajuk bulatan) di semua jarak. | Supaya bentuknya tidak berubah saat didekati. |
 | 2 Jan 2027, pagi WIB | Pohon selalu memakai foto dari samping, juga saat dilihat dari atas. | Pergantian foto menurut sudut pandang terlihat seperti bentuknya berubah. |
 | 2 Jan 2027, pagi WIB | Pohon tetap memakai gambar versi sedang walau dekat, tidak berganti ke versi 3D. | Bentuk, jumlah daun, dan gambar daunnya berubah mendadak saat didekati. Versi sedang sudah bagus. |
